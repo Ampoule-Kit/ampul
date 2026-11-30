@@ -6,6 +6,7 @@ import { doctorCommand } from './doctor/doctor.tsx'
 import { createHelpCommand } from './help.ts'
 import { listCommand } from './list.tsx'
 import { newProjectCommand } from './newProject.tsx'
+import { portsCommand } from './ports.tsx'
 import { purgeCommand } from './purge.tsx'
 import { rebuildCommand } from './rebuild.tsx'
 import { removeCommand } from './remove.tsx'
@@ -21,6 +22,7 @@ export function allCommands(): CommandDefinition[] {
     startCommand,
     stopCommand,
     listCommand,
+    portsCommand,
     configCommand,
     rebuildCommand,
     setupCommand,

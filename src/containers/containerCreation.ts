@@ -1,6 +1,7 @@
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { stopPortForwarding } from '../forwarding/portForwarding.ts'
 import { newTunnelToken } from '../forwarding/tunnel.ts'
+import { lanSupport, sharesHostNetwork } from '../lan/lanSupport.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { installationOrder } from '../modules/moduleSelection.ts'
 import { Problem } from '../problems/Problem.ts'
@@ -55,6 +56,7 @@ export async function createContainer(
     modules,
     tunnelToken: newTunnelToken(),
     timeZone: hostTimeZone(),
+    sharesHostNetwork: sharesHostNetwork(await lanSupport(engine), project),
   })
   const { exitCode, stderr } = await engine.capture(runArguments)
   context.output(stderr)

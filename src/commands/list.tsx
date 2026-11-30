@@ -3,6 +3,7 @@ import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
 import { allContainerStates, type ContainerState } from '../containers/containerState.ts'
 import { createEngine, diagnoseEngine } from '../engine/engineReadiness.ts'
 import { readReport } from '../forwarding/forwarderFiles.ts'
+import { formatPortKeyList } from '../lan/portKeys.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { moduleLabels } from '../modules/moduleSelection.ts'
 import type { Problem } from '../problems/Problem.ts'
@@ -40,7 +41,9 @@ function portsText({ project, state }: ProjectRow): string {
   if (!report) return '–'
   const inUse =
     report.unavailable.length > 0 ? `${formatPortList(report.unavailable)} in use here` : ''
-  return [formatPortList(report.forwarded), inUse].filter(Boolean).join(', ') || '–'
+  const onNetwork =
+    report.lan.open.length > 0 ? `network ${formatPortKeyList(report.lan.open)}` : ''
+  return [formatPortList(report.forwarded), onNetwork, inUse].filter(Boolean).join(', ') || '–'
 }
 
 function ProjectTable({ rows }: { rows: ProjectRow[] }) {
@@ -51,13 +54,13 @@ function ProjectTable({ rows }: { rows: ProjectRow[] }) {
   return (
     <Box flexDirection="column">
       <Box>
-        <Box width={nameWidth}>
+        <Box width={nameWidth} flexShrink={0}>
           <Text bold>PROJECT</Text>
         </Box>
-        <Box width={stateWidth}>
+        <Box width={stateWidth} flexShrink={0}>
           <Text bold>STATUS</Text>
         </Box>
-        <Box width={portsWidth}>
+        <Box width={portsWidth} flexShrink={0}>
           <Text bold>PORTS</Text>
         </Box>
         <Text bold>CODE</Text>
@@ -66,13 +69,13 @@ function ProjectTable({ rows }: { rows: ProjectRow[] }) {
         const { project, state } = row
         return (
           <Box key={project.name}>
-            <Box width={nameWidth}>
+            <Box width={nameWidth} flexShrink={0}>
               <Text color={colors.accent}>{project.name}</Text>
             </Box>
-            <Box width={stateWidth}>
+            <Box width={stateWidth} flexShrink={0}>
               <Text color={containerStateColor(state)}>{containerStateMarker(state)}</Text>
             </Box>
-            <Box width={portsWidth}>
+            <Box width={portsWidth} flexShrink={0}>
               <Text>{portsText(row)}</Text>
             </Box>
             <Text wrap="truncate-end">{describeCodeSource(project.codeSource)}</Text>
@@ -92,6 +95,7 @@ function printJson(rows: ProjectRow[]): void {
       tools: moduleLabels(project, moduleCatalog()),
       forwardedPorts: report?.forwarded ?? [],
       portsInUseOnThisMachine: report?.unavailable ?? [],
+      portsOpenToNetwork: report?.lan.open ?? [],
     }
   })
   process.stdout.write(JSON.stringify(output, null, 2) + '\n')
@@ -123,7 +127,7 @@ export const listCommand: CommandDefinition = {
   arguments: [],
   flags: [{ name: 'json', description: 'Print the projects as JSON, for scripts.' }],
   description: [
-    'Shows one line per project: its status (running, stopped, or no container), the ports forwarded from its container right now and where its code comes from. A port also used by another program on this machine shows as in use here.',
+    'Shows one line per project: its status (running, stopped, or no container), the ports forwarded from its container right now and where its code comes from. Ports open to your network (LAN access) show after the word network, as port/protocol. A port also used by another program on this machine shows as in use here.',
     'When the container engine is not running, the statuses show as unknown and ampul ls explains how to start it.',
   ],
   examples: [

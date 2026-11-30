@@ -61,9 +61,16 @@ export class PortForwarder {
   private pending: Promise<void> = Promise.resolve()
   private lastReport = ''
   private readonly options: PortForwarderOptions
+  private tunnel: TunnelEndpoint
 
   constructor(options: PortForwarderOptions) {
     this.options = options
+    this.tunnel = options.tunnel
+  }
+
+  // New connections go through this tunnel from now on; open ones keep the one they started on.
+  useTunnel(tunnel: TunnelEndpoint): void {
+    this.tunnel = tunnel
   }
 
   update(wanted: Map<number, TargetAddress>): Promise<void> {
@@ -128,7 +135,7 @@ export class PortForwarder {
   }
 
   private connect(client: net.Socket, port: number, forward: Forward): void {
-    const { tunnel } = this.options
+    const { tunnel } = this
     const upstream = net.connect({
       host: tunnel.host,
       port: tunnel.port,

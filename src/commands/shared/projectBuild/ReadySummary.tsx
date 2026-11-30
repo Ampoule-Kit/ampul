@@ -27,6 +27,12 @@ export function ReadySummary({ project, unclonedRepositories, warnings }: ReadyS
         <Bullet>~/work is your home folder on this machine, {homeDirectory}</Bullet>
       )}
       <Bullet>Every port an app listens on in the container is forwarded to localhost</Bullet>
+      {project.lan.enabled && (
+        <Bullet>
+          Ports apps listen on at all addresses (0.0.0.0) open to devices on your network. See them
+          with ampul ports {project.name}
+        </Bullet>
+      )}
       {unclonedRepositories.map((repository) => (
         <Bullet key={repository} color={colors.warning}>
           Not cloned: {repository}. Clone it yourself after connecting.

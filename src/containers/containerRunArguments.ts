@@ -22,6 +22,7 @@ export interface ContainerRunContext {
   modules: ModuleDefinition[]
   tunnelToken: string
   timeZone: string | undefined
+  sharesHostNetwork: boolean
 }
 
 function identityArguments(project: ProjectSettings): string[] {
@@ -63,7 +64,9 @@ export function timeZoneArguments(timeZone: string | undefined): string[] {
   return timeZone === undefined ? [] : ['--env', `TZ=${timeZone}`]
 }
 
-function tunnelArguments(context: ContainerRunContext): string[] {
+// A container on this machine's network needs no tunnel: its ports are this machine's ports.
+function networkArguments(context: ContainerRunContext): string[] {
+  if (context.sharesHostNetwork) return ['--network', 'host']
   return [
     '--publish',
     tunnelPublishArgument(),
@@ -89,7 +92,7 @@ export function containerRunArguments(
     ...userNamespaceArguments(context),
     ...hostMountArguments(context),
     ...moduleArguments(project, context),
-    ...tunnelArguments(context),
+    ...networkArguments(context),
     ...timeZoneArguments(context.timeZone),
     imageName(project.name),
   ]
