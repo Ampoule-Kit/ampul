@@ -1,8 +1,14 @@
+import { type PortKey, type PortProtocol, uniquePortKeys } from '../lan/portKeys.ts'
+
 export type TargetAddress = '127.0.0.1' | '::1'
 
-export interface ListeningSocket {
+export interface SocketAddress {
   address: string
   port: number
+}
+
+export interface ListeningSocket extends SocketAddress {
+  protocol: PortProtocol
 }
 
 const privilegedPortLimit = 1024
@@ -34,7 +40,7 @@ function ipv6Text(bytes: number[]): string {
   return groups.join(':')
 }
 
-export function parseSocketAddress(entry: string): ListeningSocket | undefined {
+export function parseSocketAddress(entry: string): SocketAddress | undefined {
   const [addressHex = '', portHex = ''] = entry.split(':')
   if (!hexPattern.test(addressHex) || !hexPattern.test(portHex)) return undefined
   const port = Number.parseInt(portHex, 16)
@@ -47,10 +53,26 @@ export function parseSocketAddress(entry: string): ListeningSocket | undefined {
   return undefined
 }
 
+const udpSectionMarker = 'udp'
+
 export function parseListenerReport(line: string): ListeningSocket[] | undefined {
   const [keyword, ...entries] = line.trim().split(/\s+/)
   if (keyword !== 'listening') return undefined
-  return entries.flatMap((entry) => parseSocketAddress(entry) ?? [])
+  let protocol: PortProtocol = 'tcp'
+  const sockets: ListeningSocket[] = []
+  for (const entry of entries) {
+    if (entry === udpSectionMarker) {
+      protocol = 'udp'
+      continue
+    }
+    const socket = parseSocketAddress(entry)
+    if (socket) sockets.push({ ...socket, protocol })
+  }
+  return sockets
+}
+
+export function isLoopbackAddress(address: string): boolean {
+  return address.startsWith('127.') || address === '::1'
 }
 
 function reachesIpv4Loopback(address: string): boolean {
@@ -66,10 +88,21 @@ export function forwardablePorts(
   excludedPorts: ReadonlySet<number>,
 ): Map<number, TargetAddress> {
   const targets = new Map<number, TargetAddress>()
-  for (const { address, port } of sockets) {
-    if (port < privilegedPortLimit || excludedPorts.has(port)) continue
+  for (const { address, port, protocol } of sockets) {
+    if (protocol !== 'tcp' || port < privilegedPortLimit || excludedPorts.has(port)) continue
     if (reachesIpv4Loopback(address)) targets.set(port, '127.0.0.1')
     else if (reachesIpv6Loopback(address) && !targets.has(port)) targets.set(port, '::1')
   }
   return new Map([...targets].toSorted(([first], [second]) => first - second))
+}
+
+export function lanCandidates(
+  sockets: ListeningSocket[],
+  excludedPorts: ReadonlySet<number>,
+): PortKey[] {
+  return uniquePortKeys(
+    sockets
+      .filter((socket) => !isLoopbackAddress(socket.address) && !excludedPorts.has(socket.port))
+      .map(({ port, protocol }) => ({ port, protocol })),
+  )
 }

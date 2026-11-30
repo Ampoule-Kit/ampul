@@ -4,7 +4,6 @@ import type { TargetAddress } from './listeningSockets.ts'
 export const tunnelContainerPort = 61_000
 export const tunnelTokenVariable = 'AMPUL_TUNNEL_TOKEN'
 export const tunnelPortVariable = 'AMPUL_TUNNEL_PORT'
-export const listenerWatchScript = '/opt/ampul/port-listeners.sh'
 
 const tokenBytes = 24
 

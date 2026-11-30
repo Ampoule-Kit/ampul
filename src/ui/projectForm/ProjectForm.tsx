@@ -1,4 +1,5 @@
 import { Box } from 'ink'
+import type { LanSupport } from '../../lan/lanSupport.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import { Header } from '../components/Header.tsx'
 import { answeredSteps, Wizard, type WizardStep } from '../components/Wizard.tsx'
@@ -7,6 +8,7 @@ import { CodeSourceStep, describeCodeSourceKind } from './CodeSourceStep.tsx'
 import { describeFolders, FoldersStep } from './FoldersStep.tsx'
 import { describeModulesAnswer, ModulesStep } from './ModulesStep.tsx'
 import { NameStep } from './NameStep.tsx'
+import { describeNetwork, NetworkStep } from './NetworkStep.tsx'
 import type { ProjectDraft } from './ProjectDraft.ts'
 import { describeRepositories, RepositoriesStep } from './RepositoriesStep.tsx'
 import { type ProjectFormAction, type ReviewContext, ReviewStep } from './ReviewStep.tsx'
@@ -26,12 +28,16 @@ interface ProjectFormProps {
   initialDraft: ProjectDraft
   askForName: boolean
   review: Pick<ReviewContext, 'mode' | 'runtimeDescription' | 'originalSettings'>
+  lanSupport: LanSupport
   finish: Finish<ProjectFormResult | undefined>
 }
 
-const stepsOfferedForChanges = new Set(['code', 'name', 'tools', 'versions'])
+const stepsOfferedForChanges = new Set(['code', 'name', 'tools', 'versions', 'network'])
 
-function questionSteps(askForName: boolean): WizardStep<ProjectDraft>[] {
+// The summary of answered steps never renders a step, so it needs no real LAN support.
+const summaryOnly: LanSupport = { available: true, mode: 'gvproxy' }
+
+function questionSteps(askForName: boolean, lanSupport: LanSupport): WizardStep<ProjectDraft>[] {
   return [
     {
       id: 'code',
@@ -77,13 +83,26 @@ function questionSteps(askForName: boolean): WizardStep<ProjectDraft>[] {
       summary: describeVersionsAnswer,
       render: (controls) => <VersionsStep {...controls} />,
     },
+    {
+      id: 'network',
+      title: 'Network',
+      summary: describeNetwork,
+      render: (controls) => <NetworkStep {...controls} lanSupport={lanSupport} />,
+    },
   ]
 }
 
-export function ProjectForm({ initialDraft, askForName, review, finish }: ProjectFormProps) {
-  const questions = questionSteps(askForName)
+export function ProjectForm({
+  initialDraft,
+  askForName,
+  review,
+  lanSupport,
+  finish,
+}: ProjectFormProps) {
+  const questions = questionSteps(askForName, lanSupport)
   const reviewContext: ReviewContext = {
     ...review,
+    lanSupport,
     editableSteps: questions
       .filter((step) => stepsOfferedForChanges.has(step.id) && !step.isSkipped?.(initialDraft))
       .map((step) => ({ id: step.id, title: step.title })),
@@ -123,5 +142,7 @@ export function ProjectFormSummary({
   draft: ProjectDraft
   askForName: boolean
 }) {
-  return <Box flexDirection="column">{answeredSteps(questionSteps(askForName), draft)}</Box>
+  return (
+    <Box flexDirection="column">{answeredSteps(questionSteps(askForName, summaryOnly), draft)}</Box>
+  )
 }

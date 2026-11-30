@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { forwardablePorts, parseListenerReport, parseSocketAddress } from './listeningSockets.ts'
+import {
+  forwardablePorts,
+  lanCandidates,
+  parseListenerReport,
+  parseSocketAddress,
+} from './listeningSockets.ts'
 
 describe('parseSocketAddress', () => {
   it('reads IPv4 addresses from /proc/net/tcp', () => {
@@ -35,13 +40,25 @@ describe('parseSocketAddress', () => {
 describe('parseListenerReport', () => {
   it('reads every socket in a report line', () => {
     assert.deepEqual(parseListenerReport('listening 0100007F:1F90 00000000:0050 '), [
-      { address: '127.0.0.1', port: 8080 },
-      { address: '0.0.0.0', port: 80 },
+      { address: '127.0.0.1', port: 8080, protocol: 'tcp' },
+      { address: '0.0.0.0', port: 80, protocol: 'tcp' },
     ])
+  })
+
+  it('reads the UDP sockets after the udp marker', () => {
+    assert.deepEqual(
+      parseListenerReport('listening 00000000:238C udp 00000000:238C 0100007F:1633'),
+      [
+        { address: '0.0.0.0', port: 9100, protocol: 'tcp' },
+        { address: '0.0.0.0', port: 9100, protocol: 'udp' },
+        { address: '127.0.0.1', port: 5683, protocol: 'udp' },
+      ],
+    )
   })
 
   it('reads a report with nothing listening', () => {
     assert.deepEqual(parseListenerReport('listening '), [])
+    assert.deepEqual(parseListenerReport('listening  udp '), [])
   })
 
   it('ignores other lines', () => {
@@ -53,10 +70,10 @@ describe('forwardablePorts', () => {
   it('forwards ports on loopback or every address, over IPv4 when it can', () => {
     const ports = forwardablePorts(
       [
-        { address: '::1', port: 17_199 },
-        { address: '127.0.0.1', port: 17_199 },
-        { address: '::', port: 5173 },
-        { address: '0.0.0.0', port: 3000 },
+        { address: '::1', port: 17_199, protocol: 'tcp' },
+        { address: '127.0.0.1', port: 17_199, protocol: 'tcp' },
+        { address: '::', port: 5173, protocol: 'tcp' },
+        { address: '0.0.0.0', port: 3000, protocol: 'tcp' },
       ],
       new Set(),
     )
@@ -73,13 +90,36 @@ describe('forwardablePorts', () => {
   it('leaves out ports below 1024, excluded ports and other addresses', () => {
     const ports = forwardablePorts(
       [
-        { address: '0.0.0.0', port: 80 },
-        { address: '0.0.0.0', port: 61_000 },
-        { address: '172.17.0.2', port: 8080 },
-        { address: '127.0.0.1', port: 9229 },
+        { address: '0.0.0.0', port: 80, protocol: 'tcp' },
+        { address: '0.0.0.0', port: 61_000, protocol: 'tcp' },
+        { address: '172.17.0.2', port: 8080, protocol: 'tcp' },
+        { address: '127.0.0.1', port: 9229, protocol: 'tcp' },
+        { address: '0.0.0.0', port: 5683, protocol: 'udp' },
       ],
       new Set([61_000, 9229]),
     )
     assert.deepEqual([...ports], [])
+  })
+})
+
+describe('lanCandidates', () => {
+  it('offers TCP and UDP ports that listen beyond loopback, once each', () => {
+    const candidates = lanCandidates(
+      [
+        { address: '0.0.0.0', port: 9100, protocol: 'tcp' },
+        { address: '::', port: 9100, protocol: 'tcp' },
+        { address: '0.0.0.0', port: 5683, protocol: 'udp' },
+        { address: '0.0.0.0', port: 502, protocol: 'tcp' },
+        { address: '127.0.0.1', port: 3000, protocol: 'tcp' },
+        { address: '::1', port: 5684, protocol: 'udp' },
+        { address: '0.0.0.0', port: 61_000, protocol: 'tcp' },
+      ],
+      new Set([61_000]),
+    )
+    assert.deepEqual(candidates, [
+      { port: 502, protocol: 'tcp' },
+      { port: 5683, protocol: 'udp' },
+      { port: 9100, protocol: 'tcp' },
+    ])
   })
 })

@@ -6,7 +6,8 @@ user_id=$2
 group_id=$3
 
 userdel --remove ubuntu 2>/dev/null || true
-existing_group=$(getent group "$group_id" | cut -d: -f1)
+# getent exits with 2 when no group has the id, such as 1000 once the ubuntu user is gone.
+existing_group=$(getent group "$group_id" | cut -d: -f1 || true)
 if [ -n "$existing_group" ]; then
   groupmod --new-name "$user_name" "$existing_group"
 else

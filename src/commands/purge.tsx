@@ -6,6 +6,7 @@ import {
   removeEveryAmpulVolume,
 } from '../containers/removal.ts'
 import { stopAllPortForwarding } from '../forwarding/portForwarding.ts'
+import { removeLanNetwork } from '../lan/lanNetwork.ts'
 import { deleteAllProjectSettings, listProjectNames } from '../projects/projectStore.ts'
 import { ampulPaths, displayPath } from '../system/platform.ts'
 import { LogFile } from '../tasks/LogFile.ts'
@@ -26,7 +27,7 @@ async function run(invocation: Invocation): Promise<number> {
       projectNames.length > 0
         ? `Every project container, with its cloned repositories: ${projectNames.join(', ')}`
         : 'Every ampul container',
-      'Every ampul image and volume, including the shared package cache',
+      'Every ampul image and volume, including the shared package cache, and the LAN network',
       `All project settings in ${displayPath(ampulPaths.projects)}`,
     ],
     kept: [
@@ -44,6 +45,7 @@ async function run(invocation: Invocation): Promise<number> {
         run: async () => {
           await stopAllPortForwarding()
           await removeEveryAmpulContainer(engine)
+          await removeLanNetwork(engine)
         },
       },
       { title: 'Remove every ampul image', run: () => removeEveryAmpulImage(engine) },

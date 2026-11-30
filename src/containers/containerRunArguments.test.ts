@@ -9,6 +9,7 @@ const project: ProjectSettings = {
   codeSource: { kind: 'repositories', repositories: [] },
   modules: [],
   moduleVersions: {},
+  lan: { enabled: false, closedPorts: [] },
 }
 
 const noHostSetup = {
@@ -17,6 +18,7 @@ const noHostSetup = {
   modules: [],
   tunnelToken: 'abc',
   timeZone: undefined,
+  sharesHostNetwork: false,
 }
 
 describe('containerRunArguments', () => {
@@ -26,6 +28,16 @@ describe('containerRunArguments', () => {
     assert.deepEqual(published, ['127.0.0.1::61000'])
     assert.ok(runArguments.includes('AMPUL_TUNNEL_PORT=61000'))
     assert.ok(runArguments.includes('AMPUL_TUNNEL_TOKEN=abc'))
+  })
+
+  it("shares this machine's network without a tunnel when asked", () => {
+    const shared = containerRunArguments(project, { ...noHostSetup, sharesHostNetwork: true })
+    assert.deepEqual(
+      shared.filter((_, index) => shared[index - 1] === '--network'),
+      ['host'],
+    )
+    assert.ok(!shared.includes('--publish'))
+    assert.ok(!shared.some((value) => value.startsWith('AMPUL_TUNNEL')))
   })
 
   it('runs privileged with the volumes of the modules only when a module asks for them', () => {

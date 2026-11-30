@@ -11,7 +11,7 @@ import { containerStateMarker } from '../containerStateDisplay.ts'
 import type { Finish } from '../terminal.tsx'
 import { colorOrTerminalDefault, colors, symbols } from '../theme.ts'
 
-export type HomeAction = 'start' | 'stop' | 'rebuild' | 'config' | 'rm' | 'new' | 'quit'
+export type HomeAction = 'start' | 'stop' | 'rebuild' | 'config' | 'ports' | 'rm' | 'new' | 'quit'
 
 export interface HomeChoice {
   action: HomeAction
@@ -22,11 +22,13 @@ interface HomeScreenProps {
   projects: ProjectSettings[]
   states: Map<string, ContainerState>
   runtimeDescription: string
+  focusedProjectName?: string | undefined
   finish: Finish<HomeChoice>
 }
 
 const actionKeys: Partial<Record<string, HomeAction>> = {
   s: 'stop',
+  p: 'ports',
   r: 'rebuild',
   e: 'config',
   x: 'rm',
@@ -56,8 +58,19 @@ function EmptyState({ finish }: { finish: Finish<HomeChoice> }) {
 const stopKey = 's'
 const stateColumnWidth = 16
 
-function ProjectList({ projects, states, finish }: Omit<HomeScreenProps, 'runtimeDescription'>) {
-  const navigation = useListNavigation(projects.length)
+function ProjectList({
+  projects,
+  states,
+  focusedProjectName,
+  finish,
+}: Omit<HomeScreenProps, 'runtimeDescription'>) {
+  const navigation = useListNavigation(
+    projects.length,
+    Math.max(
+      0,
+      projects.findIndex((project) => project.name === focusedProjectName),
+    ),
+  )
   const focusedProject = projects[navigation.focusedIndex]
   const focusedIsRunning =
     focusedProject !== undefined && states.get(focusedProject.name) === 'running'
@@ -79,6 +92,7 @@ function ProjectList({ projects, states, finish }: Omit<HomeScreenProps, 'runtim
     ['↑↓', 'move'],
     ['enter', 'connect'],
     ...hintWhen(focusedIsRunning, [stopKey, 'stop']),
+    ['p', 'ports'],
     ['e', 'configure'],
     ['r', 'rebuild'],
     ['x', 'remove'],
@@ -113,21 +127,32 @@ function ProjectList({ projects, states, finish }: Omit<HomeScreenProps, 'runtim
         )
       })}
       <Description>
-        {`Tools: ${describeTools(focusedProject)}\nPorts: ${describeForwardedPorts(focusedProject.name)}`}
+        {`Tools: ${describeTools(focusedProject)}\nPorts: ${describeForwardedPorts(focusedProject)}`}
       </Description>
       <KeyHints hints={hints} />
     </Box>
   )
 }
 
-export function HomeScreen({ projects, states, runtimeDescription, finish }: HomeScreenProps) {
+export function HomeScreen({
+  projects,
+  states,
+  runtimeDescription,
+  focusedProjectName,
+  finish,
+}: HomeScreenProps) {
   return (
     <Box flexDirection="column">
       <Header title="Projects" subtitle={runtimeDescription} />
       {projects.length === 0 ? (
         <EmptyState finish={finish} />
       ) : (
-        <ProjectList projects={projects} states={states} finish={finish} />
+        <ProjectList
+          projects={projects}
+          states={states}
+          focusedProjectName={focusedProjectName}
+          finish={finish}
+        />
       )}
     </Box>
   )

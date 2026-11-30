@@ -2,6 +2,7 @@ import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
 import { containerState } from '../containers/containerState.ts'
 import { containerName } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
+import { lanSupport } from '../lan/lanSupport.ts'
 import { Problem } from '../problems/Problem.ts'
 import { UserCancelled } from '../problems/UserCancelled.ts'
 import { projectNameFormatProblem } from '../projects/projectNames.ts'
@@ -57,6 +58,7 @@ async function run(invocation: Invocation): Promise<number> {
 
   const engine = await connectToEngine(true)
   const runtimeDescription = await describeRuntime(engine)
+  const support = await lanSupport(engine)
   const askForName = !givenName
 
   const result = await showInteractiveScreen<ProjectFormResult | undefined>(
@@ -65,6 +67,7 @@ async function run(invocation: Invocation): Promise<number> {
         initialDraft={emptyDraft(givenName)}
         askForName={askForName}
         review={{ mode: 'new', runtimeDescription }}
+        lanSupport={support}
         finish={finish}
       />
     ),
@@ -91,7 +94,7 @@ export const newProjectCommand: CommandDefinition = {
   ],
   flags: [],
   description: [
-    'Opens a short guided form: where the code comes from (git repositories to clone, folders on this machine to mount, or your whole home folder passed through), the project name and the tools it gets. It shows what is about to happen before anything is built.',
+    'Opens a short guided form: where the code comes from (git repositories to clone, folders on this machine to mount, or your whole home folder passed through), the project name, the tools it gets, and who can reach its apps: only this machine, or devices on your network too (LAN access). It shows what is about to happen before anything is built.',
     'It then builds the image, creates the container, links your dotfiles in, sets up the tools, git and SSH, and clones or mounts the code into ~/work. Every step shows its progress, and the full output is kept in a log file.',
     'Repositories that need a password or passphrase are cloned afterwards in the terminal, where git can ask for it.',
     'Cloned repositories live only in the container. Push your work before ampul rebuild or ampul rm, which both throw them away. Mounted folders stay on this machine.',
