@@ -6,7 +6,13 @@ import { containerCodeDirectory } from './naming.ts'
 import { codeMounts } from './projectCode.ts'
 
 function projectWith(codeSource: ProjectSettings['codeSource']): ProjectSettings {
-  return { name: 'api', codeSource, modules: [], moduleVersions: {} }
+  return {
+    name: 'api',
+    codeSource,
+    modules: [],
+    moduleVersions: {},
+    lan: { enabled: false, closedPorts: [] },
+  }
 }
 
 describe('codeMounts', () => {

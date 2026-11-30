@@ -1,5 +1,8 @@
 import { Text } from 'ink'
 import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
+import { containerState } from '../containers/containerState.ts'
+import { ensurePortForwarding } from '../forwarding/portForwarding.ts'
+import { lanSupport } from '../lan/lanSupport.ts'
 import { Problem } from '../problems/Problem.ts'
 import { UserCancelled } from '../problems/UserCancelled.ts'
 import { saveProject } from '../projects/projectStore.ts'
@@ -9,6 +12,7 @@ import {
   type ProjectFormResult,
   ProjectFormSummary,
 } from '../ui/projectForm/ProjectForm.tsx'
+import { needsRebuild } from '../ui/projectForm/ReviewStep.tsx'
 import { printElement, showInteractiveScreen } from '../ui/terminal.tsx'
 import { colors, symbols } from '../ui/theme.ts'
 import { confirmAndRebuild } from './rebuild.tsx'
@@ -31,6 +35,7 @@ async function run(invocation: Invocation): Promise<number> {
     question: 'Which project do you want to change?',
   })
   const runtimeDescription = await describeRuntime(engine)
+  const support = await lanSupport(engine)
 
   const result = await showInteractiveScreen<ProjectFormResult | undefined>(
     (finish) => (
@@ -38,6 +43,7 @@ async function run(invocation: Invocation): Promise<number> {
         initialDraft={draftFromSettings(original)}
         askForName={false}
         review={{ mode: 'config', runtimeDescription, originalSettings: original }}
+        lanSupport={support}
         finish={finish}
       />
     ),
@@ -49,6 +55,21 @@ async function run(invocation: Invocation): Promise<number> {
   saveProject(updated)
   if (result.action === 'save-and-rebuild') {
     return confirmAndRebuild(engine, updated, { ...invocation, flags: new Set(['yes']) })
+  }
+  if ((await containerState(engine, updated.name)) === 'running') {
+    await ensurePortForwarding(engine, updated.name)
+  }
+  if (!needsRebuild(original, updated, support)) {
+    printElement(
+      <Text>
+        <Text color={colors.success}>{symbols.success}</Text> Saved and applied.{' '}
+        <Text color={colors.muted}>
+          See who can reach each port with{' '}
+          <Text color={colors.accent}>ampul ports {updated.name}</Text>
+        </Text>
+      </Text>,
+    )
+    return 0
   }
   printElement(
     <Text>
@@ -63,7 +84,7 @@ async function run(invocation: Invocation): Promise<number> {
 
 export const configCommand: CommandDefinition = {
   name: 'config',
-  summary: 'Change where a project’s code comes from or its tools',
+  summary: 'Change where a project’s code comes from, its tools, or who can reach its apps',
   arguments: [
     {
       name: 'project',
@@ -74,7 +95,8 @@ export const configCommand: CommandDefinition = {
   flags: [],
   description: [
     'Opens the same form as ampul new, filled in with the project’s current settings. The review at the end marks what changed.',
-    'Changes apply when the container is rebuilt. You can rebuild right away from the review, or later with ampul rebuild.',
+    'Changes to the code or tools apply when the container is rebuilt. You can rebuild right away from the review, or later with ampul rebuild.',
+    'A change to who can reach the apps (LAN access) applies to the container right away on macOS. On Linux, it applies when the container is rebuilt.',
   ],
   examples: [
     {

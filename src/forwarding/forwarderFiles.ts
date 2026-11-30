@@ -3,12 +3,28 @@ import path from 'node:path'
 import { z } from 'zod'
 import { errorCode } from '../system/errorCodes.ts'
 import { ampulPaths } from '../system/platform.ts'
-import type { ForwardingReport } from './PortForwarder.ts'
 
 const lockSchema = z.object({ pid: z.int(), containerId: z.string() })
-const reportSchema = z.object({ forwarded: z.array(z.int()), unavailable: z.array(z.int()) })
+const reportSchema = z.object({
+  forwarded: z.array(z.int()),
+  unavailable: z.array(z.int()),
+  sockets: z
+    .array(z.object({ address: z.string(), port: z.int(), protocol: z.enum(['tcp', 'udp']) }))
+    .default([]),
+  lan: z
+    .object({
+      enabled: z.boolean(),
+      shared: z.boolean().default(false),
+      address: z.string().optional(),
+      error: z.string().optional(),
+      open: z.array(z.string()),
+      unavailable: z.array(z.string()),
+    })
+    .default({ enabled: false, shared: false, open: [], unavailable: [] }),
+})
 
 export type ForwarderLock = z.infer<typeof lockSchema>
+export type PortsReport = z.infer<typeof reportSchema>
 
 function lockFile(projectName: string): string {
   return path.join(ampulPaths.forwarding, `${projectName}.pid`)
@@ -69,14 +85,14 @@ export function removeForwarderFiles(projectName: string): void {
   fs.rmSync(lockFile(projectName), { force: true })
 }
 
-export function writeReport(projectName: string, report: ForwardingReport): void {
+export function writeReport(projectName: string, report: PortsReport): void {
   const file = reportFile(projectName)
   const staging = `${file}.${process.pid}`
   fs.writeFileSync(staging, JSON.stringify(report) + '\n')
   fs.renameSync(staging, file)
 }
 
-export function readReport(projectName: string): ForwardingReport | undefined {
+export function readReport(projectName: string): PortsReport | undefined {
   if (!readLiveLock(projectName)) return undefined
   return readJson(reportFile(projectName), reportSchema)
 }

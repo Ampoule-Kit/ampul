@@ -3,6 +3,7 @@ import { copyConfigIntoContainer, runContainerSetup } from '../../../containers/
 import { buildImage } from '../../../containers/imageBuild.ts'
 import { cloneRepositories } from '../../../containers/projectCode.ts'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
+import { lanSupport, sharedNetworkConflict } from '../../../lan/lanSupport.ts'
 import type { ProjectSettings } from '../../../projects/ProjectSettings.ts'
 import type { Task } from '../../../tasks/TaskRunner.ts'
 import { pluralize } from '../../../text/prose.ts'
@@ -17,6 +18,11 @@ export function containerTask(engine: ContainerEngine, project: ProjectSettings)
     run: async (context) => {
       await removeContainer(engine, project.name)
       await createContainer(engine, project, context)
+      if (!project.lan.enabled) return
+      const support = await lanSupport(engine)
+      const conflict = sharedNetworkConflict(support, project)
+      if (!support.available) context.warn(`LAN access stays off: ${support.reason}`)
+      else if (conflict) context.warn(`LAN access stays off. ${conflict}`)
     },
   }
 }

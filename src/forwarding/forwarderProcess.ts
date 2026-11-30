@@ -1,23 +1,23 @@
+import fs from 'node:fs'
 import { PassThrough } from 'node:stream'
 import { containerName } from '../containers/naming.ts'
 import { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { runtimeNames } from '../engine/runtimeNames.ts'
+import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulSettings } from '../settings/settingsStore.ts'
 import { stopRunningProcesses } from '../system/processes.ts'
 import { LogFile } from '../tasks/LogFile.ts'
+import { ForwardingSession } from './ForwardingSession.ts'
 import { claimLock, releaseLock, writeReport } from './forwarderFiles.ts'
-import { forwardablePorts, parseListenerReport } from './listeningSockets.ts'
-import { PortForwarder, type TunnelEndpoint } from './PortForwarder.ts'
-import {
-  listenerWatchScript,
-  parsePublishedPort,
-  tokenFromEnvironment,
-  tunnelContainerPort,
-} from './tunnel.ts'
+import { type ListeningSocket, parseListenerReport } from './listeningSockets.ts'
+import type { TunnelEndpoint } from './PortForwarder.ts'
+import { sharedNetworkReport } from './sharedNetwork.ts'
+import { parsePublishedPort, tokenFromEnvironment, tunnelContainerPort } from './tunnel.ts'
 
 export const forwarderCommandName = '__forward-ports'
 
 const retryIntervalMilliseconds = 5000
+const settingsCheckMilliseconds = 1000
 const exitGraceMilliseconds = 1000
 const usageExitCode = 2
 const failureExitCode = 1
@@ -62,28 +62,27 @@ function ignoredPorts(): number[] {
   }
 }
 
+// The watcher script comes with this ampul rather than from the image, so containers built by
+// an earlier version report UDP ports too.
+function listenerWatchScript(): string {
+  return fs.readFileSync(resourcePath('container', 'port-listeners.sh'), 'utf8')
+}
+
 function engineFromArguments(runtime: string, executable: string): ContainerEngine | undefined {
   const name = runtimeNames.find((candidate) => candidate === runtime)
   if (!name || !executable) return undefined
   return new ContainerEngine({ name, executable, reason: 'Chosen by the ampul command.' })
 }
 
-async function forward(
+// Runs the watcher script in the container until the container stops or this process is
+// told to stop, passing on each report of listening sockets.
+async function watchSockets(
   engine: ContainerEngine,
-  projectName: string,
+  container: string,
+  execOptions: string[],
+  onSockets: (sockets: ListeningSocket[]) => void,
   log: (message: string) => void,
 ): Promise<void> {
-  const container = containerName(projectName)
-  const tunnel = await tunnelEndpoint(engine, container)
-  log(`Tunnel on 127.0.0.1:${tunnel.port}`)
-  const forwarder = new PortForwarder({
-    tunnel,
-    onChange: (report) => writeReport(projectName, report),
-    log,
-  })
-  writeReport(projectName, { forwarded: [], unavailable: [] })
-  const excluded = new Set([tunnelContainerPort, ...ignoredPorts()])
-  const retry = setInterval(() => void forwarder.retryUnavailable(), retryIntervalMilliseconds)
   const watcherInput = new PassThrough()
   const stop = () => {
     watcherInput.end()
@@ -93,17 +92,76 @@ async function forward(
   process.on('SIGINT', stop)
   process.on('SIGHUP', () => {})
 
-  const exitCode = await engine.stream(['exec', '--interactive', container, listenerWatchScript], {
-    input: watcherInput,
-    onLine: (line) => {
-      const sockets = parseListenerReport(line)
-      if (sockets) void forwarder.update(forwardablePorts(sockets, excluded))
-      else if (line.trim()) log(`Watcher: ${line}`)
+  const exitCode = await engine.stream(
+    ['exec', '--interactive', ...execOptions, container, 'bash', '-c', listenerWatchScript()],
+    {
+      input: watcherInput,
+      onLine: (line) => {
+        const sockets = parseListenerReport(line)
+        if (sockets) onSockets(sockets)
+        else if (line.trim()) log(`Watcher: ${line}`)
+      },
     },
-  })
+  )
   log(`The container stopped reporting its ports (exit code ${exitCode})`)
+}
+
+async function sharesHostNetwork(engine: ContainerEngine, container: string): Promise<boolean> {
+  const { stdout } = await engine.capture([
+    'container',
+    'inspect',
+    '--format',
+    '{{.HostConfig.NetworkMode}}',
+    container,
+  ])
+  return stdout.trim() === 'host'
+}
+
+// A container on this machine's network needs nothing forwarded: its ports are this machine's
+// ports. ampul only reports them, keeping to the sockets the container's own processes hold,
+// which takes a privileged exec to read their file descriptors.
+async function reportSharedNetwork(
+  engine: ContainerEngine,
+  projectName: string,
+  log: (message: string) => void,
+): Promise<void> {
+  log('The container shares this machine’s network')
+  writeReport(projectName, sharedNetworkReport([]))
+  await watchSockets(
+    engine,
+    containerName(projectName),
+    ['--privileged', '--user', 'root', '--env', 'AMPUL_OWN_SOCKETS_ONLY=1'],
+    (sockets) => writeReport(projectName, sharedNetworkReport(sockets)),
+    log,
+  )
+}
+
+async function forward(
+  engine: ContainerEngine,
+  projectName: string,
+  log: (message: string) => void,
+): Promise<void> {
+  const container = containerName(projectName)
+  if (await sharesHostNetwork(engine, container)) {
+    await reportSharedNetwork(engine, projectName, log)
+    return
+  }
+  const tunnel = await tunnelEndpoint(engine, container)
+  log(`Tunnel on 127.0.0.1:${tunnel.port}`)
+  const session = new ForwardingSession({
+    engine,
+    projectName,
+    tunnel,
+    excludedPorts: new Set([tunnelContainerPort, ...ignoredPorts()]),
+    log,
+  })
+  await session.start()
+  const retry = setInterval(() => void session.retryUnavailable(), retryIntervalMilliseconds)
+  const settingsCheck = setInterval(() => void session.refreshSettings(), settingsCheckMilliseconds)
+  await watchSockets(engine, container, [], (sockets) => void session.socketsChanged(sockets), log)
   clearInterval(retry)
-  await forwarder.close()
+  clearInterval(settingsCheck)
+  await session.close()
 }
 
 export async function runPortForwarder(args: string[]): Promise<number> {

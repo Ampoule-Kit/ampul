@@ -1,6 +1,7 @@
 import { Box, Text } from 'ink'
 import { useState } from 'react'
 import { imageName } from '../../containers/naming.ts'
+import { changesNeedRebuild, type LanSupport, sharedNetworkConflict } from '../../lan/lanSupport.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import { installationOrder, privilegedModuleLabels } from '../../modules/moduleSelection.ts'
 import { describeCodeSource } from '../../projects/codeSources.ts'
@@ -18,6 +19,7 @@ export type ProjectFormAction = 'create' | 'save' | 'save-and-rebuild'
 export interface ReviewContext {
   mode: 'new' | 'config'
   runtimeDescription: string
+  lanSupport: LanSupport
   originalSettings?: ProjectSettings
   editableSteps: { id: string; title: string }[]
   onAction: (action: ProjectFormAction, draft: ProjectDraft) => void
@@ -65,21 +67,41 @@ function codeStepDescription(source: CodeSource): string {
   return 'Mount your home folder from this machine at ~/work.'
 }
 
+function containerStepDescription(project: ProjectSettings): string {
+  return project.lan.enabled
+    ? 'Create the container. Every port an app listens on in it is forwarded to localhost on this machine, and opened to your network when the app listens on all addresses.'
+    : 'Create the container. Every port an app listens on in it is forwarded to localhost on this machine.'
+}
+
 function plannedSteps(project: ProjectSettings): string[] {
   return [
     `Build the image ${imageName(project.name)}. The first build downloads every tool and takes a few minutes; later builds reuse the cache.`,
-    'Create the container. Every port an app listens on in it is forwarded to localhost on this machine.',
+    containerStepDescription(project),
     setupStepDescription(project),
     codeStepDescription(project.codeSource),
   ]
 }
 
-function reviewChoices(mode: ReviewContext['mode']): SelectOption<ReviewChoice>[] {
+function reviewChoices(
+  mode: ReviewContext['mode'],
+  rebuildNeeded: boolean,
+): SelectOption<ReviewChoice>[] {
   if (mode === 'new') {
     return [
       { value: 'create', label: 'Create the project' },
       { value: 'change', label: 'Change an answer' },
       { value: 'cancel', label: 'Cancel', tone: 'danger' },
+    ]
+  }
+  if (!rebuildNeeded) {
+    return [
+      {
+        value: 'save',
+        label: 'Save',
+        description: 'Applies to the container right away, without a rebuild.',
+      },
+      { value: 'change', label: 'Change an answer' },
+      { value: 'cancel', label: 'Discard the changes', tone: 'danger' },
     ]
   }
   return [
@@ -112,6 +134,26 @@ function codeSourceText(settings: ProjectSettings): string {
   return describeCodeSource(settings.codeSource)
 }
 
+function networkText(settings: ProjectSettings): string {
+  return settings.lan.enabled ? 'This machine and devices on your network' : 'Only this machine'
+}
+
+const textsThatNeedRebuild = [codeSourceText, describeTools, describeVersions]
+
+export function needsRebuild(
+  original: ProjectSettings | undefined,
+  current: ProjectSettings,
+  lanSupport: LanSupport,
+) {
+  const changesThatNeedRebuild = changesNeedRebuild(lanSupport)
+    ? [...textsThatNeedRebuild, networkText]
+    : textsThatNeedRebuild
+  return (
+    original === undefined ||
+    changesThatNeedRebuild.some((describe) => hasChanged(original, describe, current))
+  )
+}
+
 export function ReviewStep({
   draft,
   jumpTo,
@@ -122,6 +164,9 @@ export function ReviewStep({
   const project = settingsFromDraft(draft)
   const privilegedLabels = privilegedModuleLabels(project, moduleCatalog())
   const original = context.originalSettings
+  const lanConflict = project.lan.enabled
+    ? sharedNetworkConflict(context.lanSupport, project)
+    : undefined
 
   if (choosingAnswer) {
     return (
@@ -161,6 +206,11 @@ export function ReviewStep({
             changed={hasChanged(original, describeVersions, project)}
           />
         )}
+        <SummaryRow
+          label="Network"
+          value={networkText(project)}
+          changed={hasChanged(original, networkText, project)}
+        />
         <SummaryRow label="Runtime" value={context.runtimeDescription} />
       </Box>
       {context.mode === 'new' && (
@@ -176,6 +226,13 @@ export function ReviewStep({
           ))}
         </Box>
       )}
+      {lanConflict && (
+        <Box marginTop={1}>
+          <Text color={colors.warning}>
+            {symbols.warning} LAN access stays off. {lanConflict}
+          </Text>
+        </Box>
+      )}
       {privilegedLabels.length > 0 && (
         <Box marginTop={1}>
           <Text color={colors.warning}>
@@ -186,7 +243,7 @@ export function ReviewStep({
       )}
       <Box marginTop={1} flexDirection="column">
         <SelectList<ReviewChoice>
-          options={reviewChoices(context.mode)}
+          options={reviewChoices(context.mode, needsRebuild(original, project, context.lanSupport))}
           onSelect={(choice) => {
             if (choice === 'change') setChoosingAnswer(true)
             else if (choice === 'cancel') cancel()

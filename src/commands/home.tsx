@@ -5,6 +5,7 @@ import { type HomeAction, type HomeChoice, HomeScreen } from '../ui/screens/Home
 import { showInteractiveScreen } from '../ui/terminal.tsx'
 import { configCommand } from './config.tsx'
 import { newProjectCommand } from './newProject.tsx'
+import { portsCommand } from './ports.tsx'
 import { rebuildCommand } from './rebuild.tsx'
 import { removeCommand } from './remove.tsx'
 import { connectToEngine } from './shared/engineConnection.tsx'
@@ -17,31 +18,36 @@ const commandsByAction: Record<Exclude<HomeAction, 'quit'>, CommandDefinition> =
   stop: stopCommand,
   rebuild: rebuildCommand,
   config: configCommand,
+  ports: portsCommand,
   rm: removeCommand,
   new: newProjectCommand,
 }
 
-const actionsThatReturnHome = new Set<HomeAction>(['stop'])
+const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports'])
 
 export async function runHome(): Promise<number> {
   const engine = await connectToEngine(true)
   const runtimeDescription = await describeRuntime(engine)
 
+  let focusedProjectName: string | undefined
   while (true) {
     const projects = listProjects()
     const states = await allContainerStates(engine)
+    const projectToFocus = focusedProjectName
     const choice = await showInteractiveScreen<HomeChoice>(
       (finish) => (
         <HomeScreen
           projects={projects}
           states={states}
           runtimeDescription={runtimeDescription}
+          focusedProjectName={projectToFocus}
           finish={finish}
         />
       ),
       () => null,
     )
     if (choice.action === 'quit') return 0
+    focusedProjectName = choice.projectName
 
     const invocation: Invocation = {
       positionals: choice.projectName ? [choice.projectName] : [],

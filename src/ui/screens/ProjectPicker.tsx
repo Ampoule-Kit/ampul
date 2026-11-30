@@ -22,7 +22,7 @@ export function ProjectPicker({ title, projects, states, finish }: ProjectPicker
           value: project.name,
           label: project.name,
           hint: `${containerStateMarker(states.get(project.name) ?? 'missing')}  ${describeCodeSource(project.codeSource)}`,
-          description: `Tools: ${describeTools(project)}\nPorts: ${describeForwardedPorts(project.name)}`,
+          description: `Tools: ${describeTools(project)}\nPorts: ${describeForwardedPorts(project)}`,
         }))}
         onSelect={finish}
         onCancel={() => finish(undefined)}

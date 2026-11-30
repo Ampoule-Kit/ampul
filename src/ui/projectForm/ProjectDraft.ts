@@ -9,6 +9,8 @@ export interface ProjectDraft {
   name: string
   modules: string[]
   moduleVersions: Record<string, string[]>
+  lanAccess: boolean
+  lanClosedPorts: string[]
 }
 
 export function emptyDraft(name = ''): ProjectDraft {
@@ -19,6 +21,8 @@ export function emptyDraft(name = ''): ProjectDraft {
     name,
     modules: defaultModuleIds(moduleCatalog()),
     moduleVersions: {},
+    lanAccess: false,
+    lanClosedPorts: [],
   }
 }
 
@@ -31,6 +35,8 @@ export function draftFromSettings(settings: ProjectSettings): ProjectDraft {
     name: settings.name,
     modules: settings.modules,
     moduleVersions: settings.moduleVersions,
+    lanAccess: settings.lan.enabled,
+    lanClosedPorts: settings.lan.closedPorts,
   }
 }
 
@@ -39,6 +45,7 @@ export function settingsFromDraft(draft: ProjectDraft): ProjectSettings {
     name: draft.name,
     codeSource: draftCodeSource(draft),
     ...withRequiredModules(draft, moduleCatalog()),
+    lan: { enabled: draft.lanAccess, closedPorts: draft.lanClosedPorts },
   }
 }
 
