@@ -61,8 +61,9 @@ ampul              # see all your projects and manage them with single keys
 1. **Your code.** Clone git repositories, use folders already on your machine, or bring your whole home folder along. See [your code](#your-code) for how each one works.
 2. **A name**, suggested from your code.
 3. **Extra tools**, such as Go, Rust, .NET SDKs, Java, cloud command lines, database clients or a container engine.
+4. **Who can reach its apps**: only your machine, or [devices on your network](#devices-on-your-network) too.
 
-Ports need no answer: every port an app listens on in the container is [forwarded to your machine](#ports) on its own. You can review everything before it builds, and press Esc to go back a step at any time. When it's done, ampul offers to connect you.
+Ports themselves need no answer: every port an app listens on in the container is [forwarded to your machine](#ports) on its own. You can review everything before it builds, and press Esc to go back a step at any time. When it's done, ampul offers to connect you.
 
 ## Your code
 
@@ -82,20 +83,21 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 
 ## Commands
 
-| Command                | What it does                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `ampul`                | Shows every project and its status. Enter connects; `s` stops, `e` configures, `r` rebuilds, `x` removes, `n` creates. |
-| `ampul new [name]`     | Creates a project.                                                                                                     |
-| `ampul start [name]`   | Starts a project if needed and opens a shell in `~/work`. Use `-d` to only start it.                                   |
-| `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                    |
-| `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                 |
-| `ampul config [name]`  | Changes where a project's code comes from or its tools.                                                                |
-| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                  |
-| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding.                                                               |
-| `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                         |
-| `ampul purge`          | Removes every ampul project, container, image and volume.                                                              |
-| `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                         |
-| `ampul help [command]` | Shows the manual for ampul or for one command.                                                                         |
+| Command                | What it does                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ampul`                | Shows every project and its status. Enter connects; `s` stops, `p` shows ports, `e` configures, `r` rebuilds, `x` removes, `n` creates. |
+| `ampul new [name]`     | Creates a project.                                                                                                                      |
+| `ampul start [name]`   | Starts a project if needed and opens a shell in `~/work`. Use `-d` to only start it.                                                    |
+| `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                                     |
+| `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                  |
+| `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                  |
+| `ampul config [name]`  | Changes where a project's code comes from or its tools.                                                                                 |
+| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                   |
+| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding.                                                                                |
+| `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                          |
+| `ampul purge`          | Removes every ampul project, container, image and volume.                                                                               |
+| `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                          |
+| `ampul help [command]` | Shows the manual for ampul or for one command.                                                                                          |
 
 Leave out the project name and ampul lets you pick from a list. Before deleting anything, ampul shows what will go and asks first. In scripts, pass `--yes` to skip the question.
 
@@ -230,6 +232,45 @@ Ports are forwarded while the project runs: `ampul start` begins and `ampul stop
 - A port that another program on your machine already uses isn't forwarded. `ampul ls` shows it as in use here, and ampul forwards it as soon as it is free. When two running projects use the same port, the one that listened first keeps it.
 - To keep a port inside the container, add it to [`ignoredPorts`](#settingsjson).
 
+### Devices on your network
+
+Turn on LAN access, and devices on your local network, such as IoT devices, scanners or phones, reach the apps in a project at your machine's IP address, over TCP and UDP. It's off for every project until you turn it on: choose **This machine and devices on your network** when `ampul new` or `ampul config` asks who can reach its apps, or press `l` on the project's ports screen. It needs Podman; [platform notes](#platform-notes) list where it is available.
+
+- **Devices keep their own IP address.** Your app sees the real address and port of each device that connects or sends a message, so it can tell devices apart and answer them.
+- **Your app decides what is shared.** A port your app listens on at all addresses (`0.0.0.0`, or `::`) opens to your network as soon as the app listens, and closes when it stops. A port your app listens on at `localhost` (`127.0.0.1`) stays private to your machine. To share a port, make your app listen on all addresses, for example:
+
+  | Stack   | TCP                                                                              | UDP                                                  |
+  | ------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- |
+  | .NET    | `ASPNETCORE_URLS=http://0.0.0.0:5000`, or `new TcpListener(IPAddress.Any, port)` | `new UdpClient(new IPEndPoint(IPAddress.Any, port))` |
+  | Node.js | `server.listen(port, '0.0.0.0')`                                                 | `socket.bind(port)`                                  |
+  | Python  | `sock.bind(("0.0.0.0", port))`                                                   | `sock.bind(("0.0.0.0", port))`                       |
+
+- **Every port and range, nothing to declare.** Apps that pick their ports as they run, or listen on a range of them, work as they are. Ports below 1024 are shared too.
+- **Calls to devices** work in every project, with or without LAN access: an app in the container reaches any device on your network by its IP address.
+- **Broadcast and multicast** don't cross into the container, so discovery protocols such as mDNS and SSDP don't find it. Give your app the addresses of its devices, or have devices send to your machine's IP address.
+
+Changes apply to the running container within a second. Nothing is restarted or rebuilt.
+
+#### The ports screen
+
+Press `p` on a project in `ampul`, or run `ampul ports <name>`, to see every port an app listens on in the container and who can reach it. The list follows the container live.
+
+```
+ PORT          PROTOCOL  APP LISTENS ON   REACHABLE FROM
+  3000          tcp       localhost        ● this machine
+❯ 9100          tcp       all addresses    ● this machine and your network
+  5683          udp       all addresses    ● this machine and your network
+  40000-40005   udp       all addresses    ● this machine · closed to your network
+```
+
+| Key   | What it does                                                                                                                |
+| ----- | --------------------------------------------------------------------------------------------------------------------------- |
+| Space | Closes the port, or range of ports, to your network, or opens it again. Closed ports stay closed when the project restarts. |
+| `l`   | Turns LAN access on or off for the project.                                                                                 |
+| Esc   | Goes back.                                                                                                                  |
+
+Under the list, ampul explains the port you're on: where devices reach it, why a port isn't shared and what to change in your app, or which other program on your machine holds a port. `ampul ls` shows the ports open to your network after the word `network`.
+
 ### Containers inside the container
 
 Select the container engine to run Podman, docker and docker compose inside your project. Databases and services started by tools such as Aspire, docker compose or Testcontainers then run inside the project, just as they would on a normal machine, and the ports they publish are forwarded to your machine like any other. Their images and data are kept across rebuilds and removed with `ampul rm`.
@@ -322,7 +363,7 @@ To choose a runtime for a single command, set the `AMPUL_RUNTIME` environment va
 
 ## Platform notes
 
-Everything above works the same on every system. The differences are in how you set up the container engine, which folders it can mount, and where ampul keeps its files. Logs hold the last ten builds, setups, removals and port forwarding runs for each project.
+Everything above works the same on every system. The differences are in how you set up the container engine, which folders it can mount, how devices on your network reach your projects, and where ampul keeps its files. Logs hold the last ten builds, setups, removals and port forwarding runs for each project.
 
 ### macOS
 
@@ -330,6 +371,7 @@ Everything above works the same on every system. The differences are in how you 
 - **Memory:** builds need it, so give the Podman machine at least 4 GB, or 6 to 8 GB for larger projects. `ampul doctor` checks this and shows the command to change it.
 - **Docker:** use Docker Desktop or Colima, and make sure it is running before you use ampul.
 - **Mounted folders:** Podman and Docker can see the folders in your home folder out of the box. To mount a folder somewhere else, such as an external drive under `/Volumes`, add it to the shared folders in their settings first. ampul warns you when you pick such a folder, and tells you how to share it if the container can't see it.
+- **LAN access** works with Podman, and needs the Podman machine to run as root. To switch it, run `podman machine stop && podman machine set --rootful && podman machine start`; ampul shows this command when you turn LAN access on and the machine isn't rootful. ampul gives each project with LAN access its own address inside the Podman machine, on a network called `ampul-lan`, and opens its ports on your Mac through the Podman machine's network. The first time a device connects, macOS may ask whether `gvproxy` may accept incoming connections: allow it. If devices still can't connect, check that your terminal is allowed under System Settings › Privacy & Security › Local Network. With Docker, LAN access isn't available, as Docker Desktop hides the address of the device that connects.
 
 | What             | Location                                                       |
 | ---------------- | -------------------------------------------------------------- |
@@ -342,6 +384,7 @@ Everything above works the same on every system. The differences are in how you 
 
 - **Podman** runs natively, with no virtual machine. Install it from your distribution, for example `sudo apt install podman`.
 - **Docker:** install [Docker Engine](https://docs.docker.com/engine/install/). If ampul says Docker refused the connection, add yourself to the `docker` group with `sudo usermod -aG docker $USER`, then log out and back in.
+- **LAN access** works with Podman and shares your machine's network with the project's container. Every port an app listens on at all addresses is reachable at your machine's IP address, devices keep their own address, and broadcast and multicast reach the apps too. As the ports are your machine's own, the ports screen shows them but can't close one: have the app listen on `localhost`, or block the port in your firewall. Turning LAN access on or off applies when you rebuild the project; until then, the ports screen says so. A project with LAN access can't also have the container engine, which would change your machine's network.
 
 File locations are the same as on macOS.
 
@@ -350,6 +393,7 @@ File locations are the same as on macOS.
 - **Podman:** install [Podman Desktop](https://podman.io). Like on macOS, it runs containers inside a Podman machine, which ampul offers to create and start. The same memory advice applies.
 - **Docker:** use Docker Desktop, and make sure it is running before you use ampul.
 - **Mounted folders** can be on any drive that is part of your computer, such as `C:\Users\you\code`. Network drives can't be mounted.
+- **LAN access** isn't available on Windows. Every project reaches devices on your network, and ports are forwarded to `localhost`.
 
 | What             | Location                           |
 | ---------------- | ---------------------------------- |
@@ -362,19 +406,20 @@ File locations are the same as on macOS.
 
 Start with `ampul doctor`. It checks everything ampul depends on and tells you how to fix each problem. When a step fails, ampul shows the end of its output and where to find the full log.
 
-| Problem                               | Fix                                                                                                               |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| The installer says Node.js is too old | Install Node.js 26 or newer, for example with your Node.js version manager, then run `npm run cli:install` again. |
-| The container engine is not running   | Let ampul start the Podman machine when it offers, or run the command `ampul doctor` shows.                       |
-| Builds or containers get killed       | The container engine is out of memory. `ampul doctor` shows how to give the Podman machine more.                  |
-| A port shows as in use here           | Another program or project on your machine uses it. Stop that one, and ampul forwards the port within seconds.    |
-| A port isn't forwarded                | Check that your app runs, then read the project's `ports` log and `/tmp/ampul/port-forwards.log` inside.          |
-| A Neovim tool didn't install          | Read `/tmp/ampul/setup.log` in the container, then run `:Mason` or `:Lazy restore`, or `ampul setup <name>`.      |
-| Your dotfiles could not be linked     | Read `/tmp/ampul/setup.log` in the container. It names the file or folder in the way.                             |
-| settings.json is not valid            | Fix what the message lists, or delete the file and answer the first-run questions again.                          |
-| The container cannot see a folder     | ampul tells you how to share it with Podman or Docker on your system. See [platform notes](#platform-notes).      |
-| A mounted folder no longer exists     | You moved or deleted it. Point the project at its new place with `ampul config`, then run `ampul rebuild`.        |
-| The inner container engine misbehaves | Read `/tmp/ampul/container-engine.log` in the container.                                                          |
+| Problem                               | Fix                                                                                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The installer says Node.js is too old | Install Node.js 26 or newer, for example with your Node.js version manager, then run `npm run cli:install` again.                                                                      |
+| The container engine is not running   | Let ampul start the Podman machine when it offers, or run the command `ampul doctor` shows.                                                                                            |
+| Builds or containers get killed       | The container engine is out of memory. `ampul doctor` shows how to give the Podman machine more.                                                                                       |
+| A port shows as in use here           | Another program or project on your machine uses it. Stop that one, and ampul forwards the port within seconds.                                                                         |
+| A port isn't forwarded                | Check that your app runs, then read the project's `ports` log and `/tmp/ampul/port-forwards.log` inside.                                                                               |
+| A device can't reach a port           | Run `ampul ports <name>`: it says why the port isn't open to your network and what to change. See [platform notes](#platform-notes) for the macOS firewall and Local Network settings. |
+| A Neovim tool didn't install          | Read `/tmp/ampul/setup.log` in the container, then run `:Mason` or `:Lazy restore`, or `ampul setup <name>`.                                                                           |
+| Your dotfiles could not be linked     | Read `/tmp/ampul/setup.log` in the container. It names the file or folder in the way.                                                                                                  |
+| settings.json is not valid            | Fix what the message lists, or delete the file and answer the first-run questions again.                                                                                               |
+| The container cannot see a folder     | ampul tells you how to share it with Podman or Docker on your system. See [platform notes](#platform-notes).                                                                           |
+| A mounted folder no longer exists     | You moved or deleted it. Point the project at its new place with `ampul config`, then run `ampul rebuild`.                                                                             |
+| The inner container engine misbehaves | Read `/tmp/ampul/container-engine.log` in the container.                                                                                                                               |
 
 ## Uninstall
 
