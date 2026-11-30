@@ -4,6 +4,7 @@ cgroup_manager = "cgroupfs"
 events_logger = "file"
 
 [network]
+firewall_driver = "nftables"
 default_subnet = "10.213.0.0/24"
 default_subnet_pools = [
   { "base" = "10.214.0.0/16", "size" = 24 },
