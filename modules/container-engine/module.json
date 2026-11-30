@@ -6,7 +6,7 @@
     "podman",
     "netavark",
     "aardvark-dns",
-    "iptables",
+    "nftables",
     "fuse-overlayfs"
   ],
   "downloads": [
