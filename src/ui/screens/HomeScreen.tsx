@@ -11,7 +11,16 @@ import { containerStateMarker } from '../containerStateDisplay.ts'
 import type { Finish } from '../terminal.tsx'
 import { colorOrTerminalDefault, colors, symbols } from '../theme.ts'
 
-export type HomeAction = 'start' | 'stop' | 'rebuild' | 'config' | 'ports' | 'rm' | 'new' | 'quit'
+export type HomeAction =
+  | 'start'
+  | 'stop'
+  | 'rebuild'
+  | 'config'
+  | 'ports'
+  | 'dotfiles'
+  | 'rm'
+  | 'new'
+  | 'quit'
 
 export interface HomeChoice {
   action: HomeAction
@@ -31,6 +40,7 @@ const actionKeys: Partial<Record<string, HomeAction>> = {
   p: 'ports',
   r: 'rebuild',
   e: 'config',
+  d: 'dotfiles',
   x: 'rm',
 }
 
@@ -94,6 +104,7 @@ function ProjectList({
     ...hintWhen(focusedIsRunning, [stopKey, 'stop']),
     ['p', 'ports'],
     ['e', 'configure'],
+    ['d', 'push dotfiles'],
     ['r', 'rebuild'],
     ['x', 'remove'],
     ['n', 'new'],
