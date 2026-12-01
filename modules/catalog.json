@@ -64,6 +64,7 @@
       "title": "Cloud and infrastructure",
       "modules": [
         "kubectl",
+        "helm",
         "k3d",
         "terraform",
         "ansible",
