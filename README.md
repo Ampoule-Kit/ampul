@@ -93,7 +93,7 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 | `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                  |
 | `ampul config [name]`  | Changes where a project's code comes from or its tools.                                                                                 |
 | `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                   |
-| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding.                                                                                |
+| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                    |
 | `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                          |
 | `ampul purge`          | Removes every ampul project, container, image and volume.                                                                               |
 | `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                          |
@@ -303,6 +303,14 @@ To apply a change to a running project:
 ```sh
 ampul setup api
 ```
+
+That copies your dotfiles in again, reruns each tool's setup and relinks git and SSH. To push only your latest dotfiles, without the rest:
+
+```sh
+ampul setup --config-only api
+```
+
+This replaces the container's copy of your dotfiles and links each one into place, overwriting any file, folder or link that is there. Links to dotfiles you deleted are removed.
 
 ### Add a tool
 
