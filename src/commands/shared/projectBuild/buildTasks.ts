@@ -1,5 +1,9 @@
 import { createContainer, removeContainer } from '../../../containers/containerCreation.ts'
-import { copyConfigIntoContainer, runContainerSetup } from '../../../containers/containerSetup.ts'
+import {
+  copyConfigIntoContainer,
+  copyDotfilesIntoContainer,
+  runContainerSetup,
+} from '../../../containers/containerSetup.ts'
 import { buildImage } from '../../../containers/imageBuild.ts'
 import { cloneRepositories } from '../../../containers/projectCode.ts'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
@@ -34,6 +38,17 @@ export function setupTask(engine: ContainerEngine, project: ProjectSettings): Ta
       context.detail('Copying your dotfiles in')
       await copyConfigIntoContainer(engine, project, context)
       await runContainerSetup(engine, project, context)
+    },
+  }
+}
+
+export function configOnlyTask(engine: ContainerEngine, project: ProjectSettings): Task {
+  return {
+    title: 'Push your latest dotfiles',
+    run: async (context) => {
+      context.detail('Copying your dotfiles in')
+      await copyDotfilesIntoContainer(engine, project, context)
+      await runContainerSetup(engine, project, context, { configOnly: true })
     },
   }
 }
