@@ -51,7 +51,7 @@ async function copyFolderIntoContainer(
   }
 }
 
-export async function copyConfigIntoContainer(
+export async function copyDotfilesIntoContainer(
   engine: ContainerEngine,
   project: ProjectSettings,
   context: TaskContext,
@@ -64,6 +64,14 @@ export async function copyConfigIntoContainer(
     ampulPaths.dotfiles,
     `${containerAmpulFolder()}/dotfiles`,
   )
+}
+
+export async function copyConfigIntoContainer(
+  engine: ContainerEngine,
+  project: ProjectSettings,
+  context: TaskContext,
+): Promise<void> {
+  await copyDotfilesIntoContainer(engine, project, context)
   await copyFolderIntoContainer(
     engine,
     project,
@@ -73,10 +81,15 @@ export async function copyConfigIntoContainer(
   )
 }
 
+export interface ContainerSetupOptions {
+  configOnly?: boolean
+}
+
 export async function runContainerSetup(
   engine: ContainerEngine,
   project: ProjectSettings,
   context: TaskContext,
+  { configOnly = false }: ContainerSetupOptions = {},
 ): Promise<void> {
   const setupScript = fs.readFileSync(resourcePath('container', 'setup.sh'))
   const failedTools: string[] = []
@@ -90,8 +103,9 @@ export async function runContainerSetup(
       'bash',
       '-s',
       '--',
+      ...(configOnly ? ['--config-only'] : []),
       homeDirectory,
-      ...projectModules(project).map((module) => module.id),
+      ...(configOnly ? [] : projectModules(project).map((module) => module.id)),
     ],
     {
       input: setupScript,
@@ -111,11 +125,13 @@ export async function runContainerSetup(
   )
   if (exitCode !== 0) {
     throw new Problem('The in-container setup failed', {
-      explanation: 'The tools, git and SSH may be only partly set up.',
+      explanation: configOnly
+        ? 'Your dotfiles may be only partly linked.'
+        : 'The tools, git and SSH may be only partly set up.',
       fixes: [
         {
           description: 'Read the log, then run the setup again',
-          command: `ampul setup ${project.name}`,
+          command: `ampul setup ${configOnly ? '--config-only ' : ''}${project.name}`,
         },
       ],
     })
