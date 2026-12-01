@@ -83,21 +83,21 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 
 ## Commands
 
-| Command                | What it does                                                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `ampul`                | Shows every project and its status. Enter connects; `s` stops, `p` shows ports, `e` configures, `r` rebuilds, `x` removes, `n` creates. |
-| `ampul new [name]`     | Creates a project.                                                                                                                      |
-| `ampul start [name]`   | Starts a project if needed and opens a shell in `~/work`. Use `-d` to only start it.                                                    |
-| `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                                     |
-| `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                  |
-| `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                  |
-| `ampul config [name]`  | Changes where a project's code comes from or its tools.                                                                                 |
-| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                   |
-| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                    |
-| `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                          |
-| `ampul purge`          | Removes every ampul project, container, image and volume.                                                                               |
-| `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                          |
-| `ampul help [command]` | Shows the manual for ampul or for one command.                                                                                          |
+| Command                | What it does                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ampul`                | Shows every project and its status. Enter connects; `s` stops, `p` shows ports, `e` configures, `d` pushes your latest dotfiles, `r` rebuilds, `x` removes, `n` creates. |
+| `ampul new [name]`     | Creates a project.                                                                                                                                                       |
+| `ampul start [name]`   | Starts a project if needed and opens a shell in `~/work`. Use `-d` to only start it.                                                                                     |
+| `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                                                                      |
+| `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                                                   |
+| `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                                                   |
+| `ampul config [name]`  | Changes where a project's code comes from or its tools.                                                                                                                  |
+| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                                                    |
+| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                                                     |
+| `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                                                           |
+| `ampul purge`          | Removes every ampul project, container, image and volume.                                                                                                                |
+| `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                                                           |
+| `ampul help [command]` | Shows the manual for ampul or for one command.                                                                                                                           |
 
 Leave out the project name and ampul lets you pick from a list. Before deleting anything, ampul shows what will go and asks first. In scripts, pass `--yes` to skip the question.
 

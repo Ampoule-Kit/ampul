@@ -8,6 +8,7 @@ import { newProjectCommand } from './newProject.tsx'
 import { portsCommand } from './ports.tsx'
 import { rebuildCommand } from './rebuild.tsx'
 import { removeCommand } from './remove.tsx'
+import { setupCommand } from './setup.tsx'
 import { connectToEngine } from './shared/engineConnection.tsx'
 import { describeRuntime } from './shared/runtimeDescription.ts'
 import { startCommand } from './start.tsx'
@@ -19,11 +20,12 @@ const commandsByAction: Record<Exclude<HomeAction, 'quit'>, CommandDefinition> =
   rebuild: rebuildCommand,
   config: configCommand,
   ports: portsCommand,
+  dotfiles: setupCommand,
   rm: removeCommand,
   new: newProjectCommand,
 }
 
-const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports'])
+const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports', 'dotfiles'])
 
 export async function runHome(): Promise<number> {
   const engine = await connectToEngine(true)
@@ -51,7 +53,7 @@ export async function runHome(): Promise<number> {
 
     const invocation: Invocation = {
       positionals: choice.projectName ? [choice.projectName] : [],
-      flags: new Set(),
+      flags: new Set(choice.action === 'dotfiles' ? ['config-only'] : []),
       interactive: true,
     }
     const exitCode = (await commandsByAction[choice.action].run(invocation)) ?? 0
