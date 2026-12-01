@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+CONFIG_ONLY=false
+if [ "${1:-}" = --config-only ]; then
+  CONFIG_ONLY=true
+  shift
+fi
+
 if [ $# -lt 1 ]; then
-  echo "Usage: setup.sh <host-home> [module]..." >&2
+  echo "Usage: setup.sh [--config-only] <host-home> [module]..." >&2
   exit 1
 fi
 
@@ -36,10 +42,29 @@ remove_links_to_deleted_config() {
     done
 }
 
+links_to_dotfiles() {
+  [ -L "$1" ] && [ "$(readlink -f "$1")" = "$(readlink -f "$2")" ]
+}
+
+remove_ancestors_in_the_way() {
+  local relative_path=$1 ancestor=$HOME part parts
+  case "$relative_path" in */*) ;; *) return 0 ;; esac
+  IFS=/ read -ra parts <<<"${relative_path%/*}"
+  for part in "${parts[@]}"; do
+    ancestor=$ancestor/$part
+    if [ -L "$ancestor" ] || { [ -e "$ancestor" ] && [ ! -d "$ancestor" ]; }; then
+      rm -f "$ancestor"
+    fi
+  done
+}
+
 remove_files_in_the_way_of_dotfiles() {
-  local relative_path
+  local relative_path target
   while IFS= read -r -d '' relative_path; do
-    [ -L "$HOME/$relative_path" ] || rm -f "$HOME/$relative_path"
+    target=$HOME/$relative_path
+    remove_ancestors_in_the_way "$relative_path"
+    links_to_dotfiles "$target" "$DOTFILES_DIR/$relative_path" && continue
+    rm -rf "$target"
   done < <(find "$DOTFILES_DIR" ! -type d -printf '%P\0')
 }
 
@@ -153,14 +178,18 @@ link_host_ssh() {
 mkdir -p "$(dirname "$LOG_FILE")"
 : >"$LOG_FILE"
 
-if link_dotfiles; then
+if [ "$CONFIG_ONLY" = true ]; then
+  link_dotfiles || warn "Your dotfiles could not be linked. See $LOG_FILE."
+elif link_dotfiles; then
   run_module_setups
 else
   warn "Your dotfiles could not be linked, so the tools were not set up. See $LOG_FILE."
 fi
 
-link_host_git_config || warn "The host's git config could not be linked."
-link_host_ssh || warn "The host's SSH keys and config could not be linked."
+if [ "$CONFIG_ONLY" = false ]; then
+  link_host_git_config || warn "The host's git config could not be linked."
+  link_host_ssh || warn "The host's SSH keys and config could not be linked."
+fi
 
 printf '\n'
 if [ ${#warnings[@]} -eq 0 ]; then
