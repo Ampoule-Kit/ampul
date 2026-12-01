@@ -1,0 +1,60 @@
+{
+  "label": "Helm",
+  "description": "The Kubernetes package manager, the helm command. Pick the version your charts and cluster tooling expect.",
+  "selectedByDefault": false,
+  "versions": [
+    {
+      "id": "4",
+      "label": "4",
+      "version": "4.3.2",
+      "latestVersion": {
+        "url": "https://api.github.com/repos/helm/helm/releases?per_page=100",
+        "match": "\"tag_name\":\\s*\"v(4\\.[0-9]+\\.[0-9]+)\""
+      },
+      "downloads": [
+        {
+          "url": "https://get.helm.sh/helm-v{version}-linux-{arch}.tar.gz",
+          "architectures": {
+            "arm64": "arm64",
+            "amd64": "amd64"
+          },
+          "sha256": {
+            "arm64": "df31cb61680ef728f82c770e5280dd565617bee6b039d37e85c677288be4bbb0",
+            "amd64": "d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983"
+          },
+          "installTo": "/opt/helm",
+          "commands": [
+            "helm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "label": "3",
+      "version": "3.22.1",
+      "latestVersion": {
+        "url": "https://api.github.com/repos/helm/helm/releases?per_page=100",
+        "match": "\"tag_name\":\\s*\"v(3\\.[0-9]+\\.[0-9]+)\""
+      },
+      "downloads": [
+        {
+          "url": "https://get.helm.sh/helm-v{version}-linux-{arch}.tar.gz",
+          "architectures": {
+            "arm64": "arm64",
+            "amd64": "amd64"
+          },
+          "sha256": {
+            "arm64": "4c29e286b279d170fa048ddfc3e4e83dcd069ca9c52102766ba672d7149e694d",
+            "amd64": "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea"
+          },
+          "installTo": "/opt/helm",
+          "commands": [
+            "helm"
+          ]
+        }
+      ]
+    }
+  ],
+  "check": "helm version"
+}
