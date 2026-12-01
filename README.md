@@ -174,6 +174,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | Tool          | Default | Versions                                                     | Notes                                                                                 |
 | ------------- | :-----: | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | **kubectl**   |   ➖    | **1.37** · 1.37.3<br>**1.36** · 1.36.7<br>**1.35** · 1.35.11 | Kubernetes command line. Pick the version of your cluster.                            |
+| **Helm**      |   ➖    | **4** · 4.3.2<br>**3** · 3.22.1                              | Kubernetes package manager. Pick the major version your charts expect.                |
 | **k3d**       |   ➖    | 5.9.0                                                        | Local k3s Kubernetes clusters in containers. Brings the container engine and kubectl. |
 | **Terraform** |   ➖    | **1.17** · 1.17.2<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9  | Infrastructure as code. Update checks are turned off.                                 |
 | **Ansible**   |   ➖    | ansible 15.0.0<br>core 2.22.0                                | With the community collections, on its own Python 3.14. Brings uv.                    |
