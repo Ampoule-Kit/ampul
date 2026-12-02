@@ -23,7 +23,7 @@ That is the idea behind the name: each project lives in its own sealed container
 
 - **Your machine stays clean.** Every tool, SDK and setting lives in the container. On your machine, ampul keeps only its [settings](#configuration), your dotfiles and the settings of each project.
 - **Rebuilds are repeatable.** Every tool is pinned to a version and checked against its checksum, so a rebuild months from now gives you the same environment.
-- **It feels like home.** Your dotfiles, git config, credentials, SSH keys and time zone come with you into every container.
+- **It feels like home.** Your dotfiles, git config, SSH keys and time zone come with you into every container.
 - **It guides you.** A terminal UI walks you through each step, shows progress as it builds, and tells you how to fix anything that goes wrong.
 
 ## Requirements
@@ -220,7 +220,7 @@ You work as the user `dev`, or the `containerUser` in your [settings](#settingsj
 
 Containers use the git and SSH setup from your home folder (`~`):
 
-- **git** uses your `~/.gitconfig`, global ignore file and stored credentials. If your credential helper can't run inside the container, such as one tied to your system's keychain, it is replaced with an in-memory cache that lasts 8 hours.
+- **git** uses your `~/.gitconfig` and global ignore file. Stored HTTPS credentials are not shared with the container, so git asks for them inside it and they are kept only there. If your credential helper can't run inside the container, such as one tied to your system's keychain, it is replaced with an in-memory cache that lasts 8 hours.
 - **SSH** uses your keys and config from `~/.ssh`, read-only. Each container runs its own `ssh-agent`, so with `AddKeysToAgent yes` you enter a passphrase once per session.
 
 ### Ports
