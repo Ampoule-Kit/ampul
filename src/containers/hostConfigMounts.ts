@@ -39,7 +39,6 @@ export async function hostConfigMounts(): Promise<HostMount[]> {
   const hostDirectory = `${containerHome()}/.host`
   const mounts: HostMount[] = []
   const gitConfig = path.join(homeDirectory, '.gitconfig')
-  const gitCredentials = path.join(homeDirectory, '.git-credentials')
   const excludesFile = await globalGitExcludesFile()
   const sshDirectory = path.join(homeDirectory, '.ssh')
 
@@ -55,13 +54,6 @@ export async function hostConfigMounts(): Promise<HostMount[]> {
       hostPath: xdgGitConfig(),
       containerPath: `${hostDirectory}/gitconfig-xdg`,
       readOnly: true,
-    })
-  }
-  if (isFile(gitCredentials)) {
-    mounts.push({
-      hostPath: gitCredentials,
-      containerPath: `${containerHome()}/.git-credentials`,
-      readOnly: false,
     })
   }
   if (isFile(excludesFile)) {

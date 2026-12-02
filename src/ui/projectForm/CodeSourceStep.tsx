@@ -9,7 +9,7 @@ const codeSourceOptions: SelectOption<CodeSource['kind']>[] = [
     value: 'repositories',
     label: 'Clone git repositories',
     description:
-      'One or more repositories, HTTPS or SSH, cloned side by side into ~/work. The clones live only in the container and are cloned fresh on every rebuild. Your git credentials and SSH keys are available inside the container.',
+      'One or more repositories, HTTPS or SSH, cloned side by side into ~/work. The clones live only in the container and are cloned fresh on every rebuild. Your SSH keys are available inside the container. HTTPS repositories that need a password or token are cloned afterwards in the terminal.',
   },
   {
     value: 'folders',
