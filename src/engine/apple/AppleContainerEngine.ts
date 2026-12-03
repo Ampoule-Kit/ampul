@@ -3,12 +3,12 @@ import { outputLines } from '../../containers/containerErrors.ts'
 import { moduleVolumeName, projectLabel } from '../../containers/naming.ts'
 import { tunnelContainerPort } from '../../forwarding/tunnel.ts'
 import { Problem } from '../../problems/Problem.ts'
-import { hostCapacity } from '../../projects/projectResources.ts'
 import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
+import { hostCapacity } from '../../projects/projectResources.ts'
 import type { TaskContext } from '../../tasks/TaskRunner.ts'
 import {
-  type ContainerRunContext,
   ContainerEngine,
+  type ContainerRunContext,
   type ImageBuildCommand,
   type LabelledContainer,
   type ResourceKind,
@@ -38,6 +38,7 @@ const versionPattern = /version ([\w.+-]+)/i
 // Apple's container, which runs each container in its own small virtual machine on macOS.
 export class AppleContainerEngine extends ContainerEngine {
   readonly managesLanNetwork = false
+  readonly sizesEachContainer = true
   private startedBuilder = false
 
   async clientVersion(): Promise<string> {

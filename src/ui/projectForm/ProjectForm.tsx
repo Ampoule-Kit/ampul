@@ -1,6 +1,7 @@
 import { Box } from 'ink'
 import type { LanSupport } from '../../lan/lanSupport.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
+import type { HostCapacity } from '../../projects/projectResources.ts'
 import { Header } from '../components/Header.tsx'
 import { answeredSteps, Wizard, type WizardStep } from '../components/Wizard.tsx'
 import type { Finish } from '../terminal.tsx'
@@ -11,6 +12,7 @@ import { NameStep } from './NameStep.tsx'
 import { describeNetwork, NetworkStep } from './NetworkStep.tsx'
 import type { ProjectDraft } from './ProjectDraft.ts'
 import { describeRepositories, RepositoriesStep } from './RepositoriesStep.tsx'
+import { describeResourcesAnswer, ResourcesStep } from './ResourcesStep.tsx'
 import { type ProjectFormAction, type ReviewContext, ReviewStep } from './ReviewStep.tsx'
 import {
   describeVersionsAnswer,
@@ -29,15 +31,28 @@ interface ProjectFormProps {
   askForName: boolean
   review: Pick<ReviewContext, 'mode' | 'runtimeDescription' | 'originalSettings'>
   lanSupport: LanSupport
+  // This machine, when the engine gives each container its own CPUs and memory.
+  host: HostCapacity | undefined
   finish: Finish<ProjectFormResult | undefined>
 }
 
-const stepsOfferedForChanges = new Set(['code', 'name', 'tools', 'versions', 'network'])
+const stepsOfferedForChanges = new Set([
+  'code',
+  'name',
+  'tools',
+  'versions',
+  'resources',
+  'network',
+])
 
 // The summary of answered steps never renders a step, so it needs no real LAN support.
 const summaryOnly: LanSupport = { available: true, mode: 'gvproxy' }
 
-function questionSteps(askForName: boolean, lanSupport: LanSupport): WizardStep<ProjectDraft>[] {
+function questionSteps(
+  askForName: boolean,
+  lanSupport: LanSupport,
+  host: HostCapacity | undefined,
+): WizardStep<ProjectDraft>[] {
   return [
     {
       id: 'code',
@@ -84,6 +99,13 @@ function questionSteps(askForName: boolean, lanSupport: LanSupport): WizardStep<
       render: (controls) => <VersionsStep {...controls} />,
     },
     {
+      id: 'resources',
+      title: 'Resources',
+      isSkipped: () => host === undefined,
+      summary: (draft) => (host ? describeResourcesAnswer(draft, host) : ''),
+      render: (controls) => (host ? <ResourcesStep {...controls} host={host} /> : null),
+    },
+    {
       id: 'network',
       title: 'Network',
       summary: describeNetwork,
@@ -97,12 +119,14 @@ export function ProjectForm({
   askForName,
   review,
   lanSupport,
+  host,
   finish,
 }: ProjectFormProps) {
-  const questions = questionSteps(askForName, lanSupport)
+  const questions = questionSteps(askForName, lanSupport, host)
   const reviewContext: ReviewContext = {
     ...review,
     lanSupport,
+    host,
     editableSteps: questions
       .filter((step) => stepsOfferedForChanges.has(step.id) && !step.isSkipped?.(initialDraft))
       .map((step) => ({ id: step.id, title: step.title })),
@@ -138,11 +162,15 @@ export function ProjectForm({
 export function ProjectFormSummary({
   draft,
   askForName,
+  host,
 }: {
   draft: ProjectDraft
   askForName: boolean
+  host: HostCapacity | undefined
 }) {
   return (
-    <Box flexDirection="column">{answeredSteps(questionSteps(askForName, summaryOnly), draft)}</Box>
+    <Box flexDirection="column">
+      {answeredSteps(questionSteps(askForName, summaryOnly, host), draft)}
+    </Box>
   )
 }

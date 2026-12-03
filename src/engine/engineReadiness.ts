@@ -3,7 +3,6 @@ import { isLinux, isMacOS } from '../system/platform.ts'
 import { AppleContainerEngine } from './apple/AppleContainerEngine.ts'
 import { diagnoseAppleEngine } from './apple/appleReadiness.ts'
 import type { ContainerEngine } from './ContainerEngine.ts'
-import { engineFor } from './engineFactory.ts'
 import {
   listPodmanMachines,
   mebibytesAsGigabytes,
@@ -12,6 +11,7 @@ import {
   recommendedMachineMemoryMebibytes,
   usesPodmanMachine,
 } from './dockerCompatible/podmanMachine.ts'
+import { engineFor } from './engineFactory.ts'
 import { selectRuntime } from './runtimeSelection.ts'
 
 export interface EngineRepair {

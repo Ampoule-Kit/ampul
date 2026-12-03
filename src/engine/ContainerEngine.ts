@@ -73,6 +73,9 @@ export abstract class ContainerEngine {
   // Whether ampul's LAN network (Podman's ampul-lan) can exist in this engine.
   abstract readonly managesLanNetwork: boolean
 
+  // Whether each container gets CPUs and memory of its own, which a project then chooses.
+  abstract readonly sizesEachContainer: boolean
+
   capture(args: string[], options?: ProcessOptions): Promise<CapturedOutput> {
     return captureCommand(this.selection.executable, args, options)
   }

@@ -5,6 +5,7 @@ import { ensurePortForwarding } from '../forwarding/portForwarding.ts'
 import { lanSupport } from '../lan/lanSupport.ts'
 import { Problem } from '../problems/Problem.ts'
 import { UserCancelled } from '../problems/UserCancelled.ts'
+import { hostCapacity } from '../projects/projectResources.ts'
 import { saveProject } from '../projects/projectStore.ts'
 import { draftFromSettings, settingsFromDraft } from '../ui/projectForm/ProjectDraft.ts'
 import {
@@ -36,6 +37,7 @@ async function run(invocation: Invocation): Promise<number> {
   })
   const runtimeDescription = await describeRuntime(engine)
   const support = await lanSupport(engine)
+  const host = engine.sizesEachContainer ? hostCapacity() : undefined
 
   const result = await showInteractiveScreen<ProjectFormResult | undefined>(
     (finish) => (
@@ -44,10 +46,12 @@ async function run(invocation: Invocation): Promise<number> {
         askForName={false}
         review={{ mode: 'config', runtimeDescription, originalSettings: original }}
         lanSupport={support}
+        host={host}
         finish={finish}
       />
     ),
-    (answer) => (answer ? <ProjectFormSummary draft={answer.draft} askForName={false} /> : null),
+    (answer) =>
+      answer ? <ProjectFormSummary draft={answer.draft} askForName={false} host={host} /> : null,
   )
   if (!result) throw new UserCancelled()
 
@@ -59,7 +63,7 @@ async function run(invocation: Invocation): Promise<number> {
   if ((await containerState(engine, updated.name)) === 'running') {
     await ensurePortForwarding(engine, updated.name)
   }
-  if (!needsRebuild(original, updated, support)) {
+  if (!needsRebuild(original, updated, support, host)) {
     printElement(
       <Text>
         <Text color={colors.success}>{symbols.success}</Text> Saved and applied.{' '}
@@ -84,7 +88,8 @@ async function run(invocation: Invocation): Promise<number> {
 
 export const configCommand: CommandDefinition = {
   name: 'config',
-  summary: 'Change where a project’s code comes from, its tools, or who can reach its apps',
+  summary:
+    'Change where a project’s code comes from, its tools, its CPUs and memory, or who can reach its apps',
   arguments: [
     {
       name: 'project',
@@ -95,7 +100,7 @@ export const configCommand: CommandDefinition = {
   flags: [],
   description: [
     'Opens the same form as ampul new, filled in with the project’s current settings. The review at the end marks what changed.',
-    'Changes to the code or tools apply when the container is rebuilt. You can rebuild right away from the review, or later with ampul rebuild.',
+    'Changes to the code, tools, CPUs or memory apply when the container is rebuilt. You can rebuild right away from the review, or later with ampul rebuild.',
     'A change to who can reach the apps (LAN access) applies to the container right away on macOS. On Linux, it applies when the container is rebuilt.',
   ],
   examples: [

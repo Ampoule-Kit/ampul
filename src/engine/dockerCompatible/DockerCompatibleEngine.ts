@@ -3,8 +3,8 @@ import { cacheLabel, sharedCacheVolume } from '../../containers/naming.ts'
 import { parsePublishedPort, tunnelContainerPort } from '../../forwarding/tunnel.ts'
 import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
 import {
-  type ContainerRunContext,
   ContainerEngine,
+  type ContainerRunContext,
   type ImageBuildCommand,
   type LabelledContainer,
   type ResourceKind,
@@ -25,6 +25,7 @@ const listCommands: Record<ResourceKind, string[]> = {
 // Podman and Docker, which take the same commands for everything ampul does.
 export class DockerCompatibleEngine extends ContainerEngine {
   readonly managesLanNetwork = true
+  readonly sizesEachContainer = false
   private rootlessPodman: boolean | undefined
 
   async clientVersion(): Promise<string> {
