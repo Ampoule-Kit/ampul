@@ -44,6 +44,18 @@ function topLevelFolder(folder: string): string {
 
 function sharingFixes(engine: ContainerEngine, folders: string[]): ProblemFix[] {
   const shownFolders = folders.map(displayPath).join(', ')
+  if (isMacOS && engine.runtime === 'apple') {
+    return [
+      {
+        description: `Make sure you can open ${shownFolders}`,
+        command: `ls -ld ${folders.join(' ')}`,
+      },
+      {
+        description:
+          'If it is in Documents, Desktop, Downloads or on an external drive, allow your terminal to reach it in System Settings, Privacy & Security, Files and Folders',
+      },
+    ]
+  }
   if (isMacOS && engine.runtime === 'podman') {
     const sharedFolders = new Set([...podmanMachineDefaultShares, ...folders.map(topLevelFolder)])
     const volumes = [...sharedFolders].map((folder) => `--volume ${folder}:${folder}`).join(' ')
@@ -80,6 +92,9 @@ function sharingFixes(engine: ContainerEngine, folders: string[]): ProblemFix[] 
 }
 
 function sharingExplanation(engine: ContainerEngine, folders: string[]): string {
+  if (isMacOS && engine.runtime === 'apple') {
+    return 'Apple container shares each folder with the container’s virtual machine as your user, so the folder must be one your user, and macOS privacy settings, let it open.'
+  }
   if (isMacOS || isWindows) {
     return `${engine.displayName} runs containers in a virtual machine, which only sees the folders it shares with this computer.`
   }
