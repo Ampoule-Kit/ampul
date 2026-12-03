@@ -35,6 +35,16 @@ clear_stale_engine_state() {
   sudo mkdir -p "$(dirname "$ENGINE_SOCKET")"
 }
 
+# Whether a process still runs. kill -0 cannot tell: sudo runs with root's real user ID for a
+# moment as it starts, and kill -0 then fails with "Operation not permitted" although sudo and
+# the service are fine. ps needs no permission, and a process that ended is a zombie until it
+# is reaped.
+is_running() {
+  local state
+  state=$(ps -o stat= -p "$1" 2>/dev/null) || return 1
+  [ "${state#Z}" = "$state" ]
+}
+
 # Succeeds when the service answers requests; fails when it exits or never answers.
 start_engine() {
   local engine_pid
@@ -45,7 +55,7 @@ start_engine() {
       sudo chgrp "$(id -g)" "$ENGINE_SOCKET" && sudo chmod 660 "$ENGINE_SOCKET"
       engine_responds && return 0
     fi
-    kill -0 "$engine_pid" 2>/dev/null || return 1
+    is_running "$engine_pid" || return 1
     sleep 0.1
   done
   return 1
