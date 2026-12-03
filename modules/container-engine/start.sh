@@ -69,4 +69,35 @@ run_container_engine() {
   return 1
 }
 
-run_container_engine
+# Podman runs health checks on systemd timers, and this container has no systemd, so without
+# this a container with a health check stays "starting" for ever, and tools that wait for it,
+# such as Testcontainers and docker compose's depends_on, wait in vain. This loop runs them:
+# every second while a container starts, then at the container's own interval.
+inner_engine() {
+  podman --remote --url "unix://$ENGINE_SOCKET" "$@" 2>/dev/null
+}
+
+run_health_check_when_due() {
+  local id=$1 interval=$2
+  [ "${next_health_check[$id]:-0}" -le "$now" ] || return 0
+  next_health_check[$id]=$((now + interval))
+  timeout 60 podman --remote --url "unix://$ENGINE_SOCKET" healthcheck run "$id" >/dev/null 2>&1 &
+}
+
+run_health_checks() {
+  local id interval now
+  declare -gA next_health_check=()
+  while sleep 1; do
+    now=$(date +%s)
+    for id in $(inner_engine ps --quiet --filter health=starting); do
+      run_health_check_when_due "$id" 1
+    done
+    for id in $(inner_engine ps --quiet --filter health=healthy) $(inner_engine ps --quiet --filter health=unhealthy); do
+      interval=$(inner_engine inspect --format '{{printf "%.0f" .Config.Healthcheck.Interval.Seconds}}' "$id")
+      [ "${interval:-0}" -ge 1 ] 2>/dev/null || interval=30
+      run_health_check_when_due "$id" "$interval"
+    done
+  done
+}
+
+run_container_engine && { run_health_checks >>"$ENGINE_LOG" 2>&1 & }
