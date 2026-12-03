@@ -400,6 +400,7 @@ Everything above works the same on every system. The differences are in how you 
 - **Memory with Apple container:** each project gets its own CPUs and memory: 4 CPUs and 4 GB, or 8 GB when it has the container engine. Change them in `ampul config`; they apply when you rebuild. A virtual machine keeps the memory its apps freed until it stops, so stop projects you aren't using with `ampul stop`, and macOS gets their memory back.
 - **Builds with Apple container** run in a separate virtual machine, the builder. ampul starts it for each build with 2 CPUs fewer than your Mac has (at most 8) and half your Mac's memory less 2 GB (4 to 8 GB), and stops it afterwards to give the memory back. It keeps its build cache when it stops, so later builds are quick. A builder started at another size starts without its cache.
 - **Package caches with Apple container:** a volume can be used by only one running container at a time, so each project has its own `~/.cache`, kept across rebuilds and removed with `ampul rm`, instead of one shared by every project.
+- **Hostname with Apple container:** inside a project it is `ampul-<project>` rather than `<project>`, so your shell prompt shows the longer name. See the known issues below.
 - **SSH with Apple container:** the container uses your Mac's SSH agent, so keys you added there work inside, and a passphrase you enter in the container is kept by your Mac's agent.
 - **Podman** runs containers inside a Linux virtual machine, called the Podman machine. Install it with `brew install podman`; ampul offers to create and start the machine for you.
 - **Memory with Podman:** builds need it, so give the Podman machine at least 4 GB, or 6 to 8 GB for larger projects. `ampul doctor` checks this and shows the command to change it.
@@ -418,7 +419,7 @@ ampul works around these, or can't, as of Apple container 1.7.1. Check them agai
 - **A volume can be used by only one running container** at a time. Each project gets its own package cache instead of a shared one.
 - **A new volume belongs to root.** The container gives your user the package cache when it starts.
 - **There is no `--privileged`.** A project with the container engine gets every capability with `--cap-add ALL --masked-path NONE --read-only-path NONE` instead.
-- **There is no `--hostname`.** The container's hostname is `ampul-<project>`, not `<project>`.
+- **There is no `--hostname`, and a container may not change its own.** With Apple container, the hostname inside a project, which your shell prompt shows, is `ampul-<project>`. With Podman and Docker it is `<project>`. The names of containers, images and volumes are `ampul-<project>` with every engine.
 
 | What             | Location                                                       |
 | ---------------- | -------------------------------------------------------------- |
