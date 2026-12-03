@@ -55,6 +55,7 @@
   },
   "container": {
     "privileged": true,
+    "memoryGigabytes": 8,
     "volumes": [
       {
         "name": "engine",

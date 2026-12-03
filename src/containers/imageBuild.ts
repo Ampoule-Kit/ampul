@@ -15,14 +15,9 @@ import {
 } from './imageBuildOutput.ts'
 import { containerUser, imageName, projectLabel } from './naming.ts'
 
-function imageBuildArguments(
-  engine: ContainerEngine,
-  project: ProjectSettings,
-  modules: ModuleInstall[],
-): string[] {
+function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[]): string[] {
   return [
     'build',
-    ...(engine.runtime === 'docker' ? ['--progress=plain'] : []),
     '--file',
     writeContainerfile(project.name, modules),
     '--tag',
@@ -56,19 +51,23 @@ export async function buildImage(
     })
   }
   const modules = moduleInstalls(project, catalog)
-  const exitCode = await engine.stream(imageBuildArguments(engine, project, modules), {
-    environment: engine.runtime === 'docker' ? { DOCKER_BUILDKIT: '1' } : undefined,
-    onOutput: context.output,
-    onLine: (line) => {
-      context.outputLine(line)
-      if (isOutOfMemoryMessage(line)) sawOutOfMemory = true
-      const step = parseBuildStep(line)
-      if (step) {
-        context.progress(step.number, step.total)
-        context.detail(describeBuildInstruction(step.instruction, modules))
-      }
-    },
-  })
+  const command = engine.imageBuildCommand(imageBuildArguments(project, modules))
+  await engine.prepareImageBuild(context)
+  const exitCode = await engine
+    .stream(command.arguments, {
+      environment: command.environment,
+      onOutput: context.output,
+      onLine: (line) => {
+        context.outputLine(line)
+        if (isOutOfMemoryMessage(line)) sawOutOfMemory = true
+        const step = parseBuildStep(line)
+        if (step) {
+          context.progress(step.number, step.total)
+          context.detail(describeBuildInstruction(step.instruction, modules))
+        }
+      },
+    })
+    .finally(() => engine.finishImageBuild())
   if (exitCode !== 0) throw imageBuildFailed(project, engine, sawOutOfMemory)
 }
 

@@ -6,33 +6,19 @@ import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { installationOrder } from '../modules/moduleSelection.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
+import { hostCapacity, projectResources } from '../projects/projectResources.ts'
+import { environmentVariable } from '../system/environment.ts'
 import { hostTimeZone } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
 import { outputLines } from './containerErrors.ts'
-import { containerRunArguments } from './containerRunArguments.ts'
 import { unsharedFoldersIn, unsharedFoldersProblem } from './folderSharing.ts'
 import { type HostMount, hostConfigMounts } from './hostConfigMounts.ts'
-import {
-  cacheLabel,
-  containerName,
-  moduleVolumeName,
-  projectLabel,
-  sharedCacheVolume,
-} from './naming.ts'
+import { containerName, moduleVolumeName, projectLabel } from './naming.ts'
 import { codeMounts, foldersMountedEmpty } from './projectCode.ts'
-
-async function createVolumeIfMissing(
-  engine: ContainerEngine,
-  volume: string,
-  label: string,
-): Promise<void> {
-  const { exitCode } = await engine.capture(['volume', 'inspect', volume])
-  if (exitCode !== 0) await engine.capture(['volume', 'create', '--label', label, volume])
-}
 
 export async function removeContainer(engine: ContainerEngine, projectName: string): Promise<void> {
   await stopPortForwarding(projectName)
-  await engine.capture(['rm', '--force', containerName(projectName)])
+  await engine.removeContainers([containerName(projectName)])
 }
 
 export async function createContainer(
@@ -42,21 +28,24 @@ export async function createContainer(
 ): Promise<void> {
   const folderMounts = codeMounts(project)
   const modules = installationOrder(project, moduleCatalog())
-  await createVolumeIfMissing(engine, sharedCacheVolume, `${cacheLabel}=true`)
+  const cacheVolume = engine.cacheVolume(project.name)
+  await engine.ensureVolume(cacheVolume)
   for (const volume of modules.flatMap((module) => module.container.volumes)) {
-    await createVolumeIfMissing(
-      engine,
-      moduleVolumeName(project.name, volume.name),
-      `${projectLabel}=${project.name}`,
-    )
+    await engine.ensureVolume({
+      name: moduleVolumeName(project.name, volume.name),
+      label: `${projectLabel}=${project.name}`,
+    })
   }
-  const runArguments = containerRunArguments(project, {
+  const runArguments = engine.runArguments(project, {
     isRootlessPodman: await engine.isRootlessPodman(),
     hostMounts: [...(await hostConfigMounts()), ...folderMounts],
     modules,
     tunnelToken: newTunnelToken(),
     timeZone: hostTimeZone(),
     sharesHostNetwork: sharesHostNetwork(await lanSupport(engine), project),
+    resources: projectResources(project, modules, hostCapacity()),
+    cacheVolume: cacheVolume.name,
+    hostSshAgent: environmentVariable('SSH_AUTH_SOCK') !== undefined,
   })
   const { exitCode, stderr } = await engine.capture(runArguments)
   context.output(stderr)

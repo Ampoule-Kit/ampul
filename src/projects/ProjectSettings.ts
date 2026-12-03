@@ -29,16 +29,25 @@ const lanSettingsSchema = z.object({
     .default([]),
 })
 
+// The CPUs and memory a project's container gets, where the engine gives each container its own
+// (Apple's container). Left out, the project gets what its tools recommend.
+const resourcesSchema = z.object({
+  cpus: z.int().min(1),
+  memoryGigabytes: z.int().min(1),
+})
+
 export const projectSettingsSchema = z.object({
   name: z.string().min(1),
   codeSource: codeSourceSchema,
   modules: z.array(z.string()),
   moduleVersions: z.record(z.string(), z.array(z.string())).default({}),
   lan: lanSettingsSchema.default({ enabled: false, closedPorts: [] }),
+  resources: resourcesSchema.optional(),
 })
 
 export type RepositoriesSource = z.infer<typeof repositoriesSourceSchema>
 export type MountedFoldersSource = z.infer<typeof mountedFoldersSourceSchema>
 export type CodeSource = z.infer<typeof codeSourceSchema>
+export type ProjectResources = z.infer<typeof resourcesSchema>
 export type LanSettings = z.infer<typeof lanSettingsSchema>
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>

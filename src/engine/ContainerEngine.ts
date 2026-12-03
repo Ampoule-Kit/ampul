@@ -1,3 +1,6 @@
+import type { HostMount } from '../containers/hostConfigMounts.ts'
+import type { ModuleDefinition } from '../modules/ModuleDefinition.ts'
+import type { ProjectResources, ProjectSettings } from '../projects/ProjectSettings.ts'
 import {
   type CapturedOutput,
   captureCommand,
@@ -6,16 +9,49 @@ import {
   type StreamingOptions,
   streamCommand,
 } from '../system/processes.ts'
-import { type RuntimeName, runtimeDisplayNames } from './runtimeNames.ts'
+import type { TaskContext } from '../tasks/TaskRunner.ts'
+import { type RuntimeName, runtimeCommands, runtimeDisplayNames } from './runtimeNames.ts'
 import type { RuntimeSelection } from './runtimeSelection.ts'
 
-const reachabilityTimeoutMilliseconds = 20_000
+export interface ContainerRunContext {
+  isRootlessPodman: boolean
+  hostMounts: HostMount[]
+  modules: ModuleDefinition[]
+  tunnelToken: string
+  timeZone: string | undefined
+  sharesHostNetwork: boolean
+  resources: ProjectResources
+  cacheVolume: string
+  hostSshAgent: boolean
+}
 
-const versionPattern = /version ([\w.+-]+)/i
+export interface LabelledContainer {
+  name: string
+  status: string
+}
 
-export class ContainerEngine {
+export type ResourceKind = 'containers' | 'images' | 'volumes'
+
+export interface VolumeSpecification {
+  name: string
+  label: string
+}
+
+export interface TunnelAddress {
+  host: string
+  port: number
+}
+
+export interface ImageBuildCommand {
+  arguments: string[]
+  environment?: Record<string, string> | undefined
+}
+
+// One container engine, and how ampul does each thing it needs with it. Podman and Docker share
+// their commands (DockerCompatibleEngine); Apple's container has its own (AppleContainerEngine).
+// Code outside src/engine asks the engine instead of building engine commands itself.
+export abstract class ContainerEngine {
   readonly selection: RuntimeSelection
-  private rootlessPodman: boolean | undefined
 
   constructor(selection: RuntimeSelection) {
     this.selection = selection
@@ -29,6 +65,14 @@ export class ContainerEngine {
     return runtimeDisplayNames[this.runtime]
   }
 
+  // The command to show people, such as in the fixes of a problem.
+  get commandName(): string {
+    return runtimeCommands[this.runtime]
+  }
+
+  // Whether ampul's LAN network (Podman's ampul-lan) can exist in this engine.
+  abstract readonly managesLanNetwork: boolean
+
   capture(args: string[], options?: ProcessOptions): Promise<CapturedOutput> {
     return captureCommand(this.selection.executable, args, options)
   }
@@ -41,26 +85,57 @@ export class ContainerEngine {
     return runAttachedToTerminal(this.selection.executable, args)
   }
 
-  async clientVersion(): Promise<string> {
-    const { stdout } = await this.capture(['--version'])
-    return versionPattern.exec(stdout)?.[1] ?? 'unknown version'
+  abstract clientVersion(): Promise<string>
+
+  abstract reachability(): Promise<{ reachable: boolean; errorOutput: string }>
+
+  isRootlessPodman(): Promise<boolean> {
+    return Promise.resolve(false)
   }
 
-  async reachability(): Promise<{ reachable: boolean; errorOutput: string }> {
-    const fieldThatNeedsTheEngine =
-      this.runtime === 'podman' ? '{{.Host.Arch}}' : '{{.ServerVersion}}'
-    const { exitCode, stderr } = await this.capture(['info', '--format', fieldThatNeedsTheEngine], {
-      timeoutMilliseconds: reachabilityTimeoutMilliseconds,
-    })
-    return { reachable: exitCode === 0, errorOutput: stderr.trim() }
+  // The engine's own word for the state of a container, or undefined when there is none.
+  abstract containerStatus(container: string): Promise<string | undefined>
+
+  abstract labelledContainers(label: string): Promise<LabelledContainer[]>
+
+  abstract containerId(container: string): Promise<string | undefined>
+
+  // The environment the container was created with, one NAME=value per line.
+  abstract containerEnvironment(container: string): Promise<string>
+
+  abstract sharesHostNetwork(container: string): Promise<boolean>
+
+  // Where this machine reaches the tunnel port of a running container.
+  abstract tunnelAddress(container: string): Promise<TunnelAddress>
+
+  abstract runArguments(project: ProjectSettings, context: ContainerRunContext): string[]
+
+  abstract cacheVolume(projectName: string): VolumeSpecification
+
+  abstract imageBuildCommand(buildArguments: string[]): ImageBuildCommand
+
+  // Gets the engine ready to build, and tidies up after; most engines need neither.
+  prepareImageBuild(_context: TaskContext): Promise<void> {
+    return Promise.resolve()
   }
 
-  async isRootlessPodman(): Promise<boolean> {
-    if (this.runtime !== 'podman') return false
-    if (this.rootlessPodman === undefined) {
-      const { stdout } = await this.capture(['info', '--format', '{{.Host.Security.Rootless}}'])
-      this.rootlessPodman = stdout.trim() === 'true'
-    }
-    return this.rootlessPodman
+  finishImageBuild(): Promise<void> {
+    return Promise.resolve()
   }
+
+  async ensureVolume(volume: VolumeSpecification): Promise<void> {
+    const { exitCode } = await this.capture(['volume', 'inspect', volume.name])
+    if (exitCode !== 0)
+      await this.capture(['volume', 'create', '--label', volume.label, volume.name])
+  }
+
+  abstract identifiersWithLabel(kind: ResourceKind, label: string): Promise<string[]>
+
+  async removeContainers(identifiers: string[]): Promise<void> {
+    if (identifiers.length > 0) await this.capture(['rm', '--force', ...identifiers])
+  }
+
+  abstract removeImages(identifiers: string[]): Promise<void>
+
+  abstract removeVolumes(names: string[]): Promise<void>
 }

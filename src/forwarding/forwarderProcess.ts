@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import { PassThrough } from 'node:stream'
 import { containerName } from '../containers/naming.ts'
-import { ContainerEngine } from '../engine/ContainerEngine.ts'
+import type { ContainerEngine } from '../engine/ContainerEngine.ts'
+import { engineFor } from '../engine/engineFactory.ts'
 import { runtimeNames } from '../engine/runtimeNames.ts'
 import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulSettings } from '../settings/settingsStore.ts'
@@ -12,7 +13,7 @@ import { claimLock, releaseLock, writeReport } from './forwarderFiles.ts'
 import { type ListeningSocket, parseListenerReport } from './listeningSockets.ts'
 import type { TunnelEndpoint } from './PortForwarder.ts'
 import { sharedNetworkReport } from './sharedNetwork.ts'
-import { parsePublishedPort, tokenFromEnvironment, tunnelContainerPort } from './tunnel.ts'
+import { tokenFromEnvironment, tunnelContainerPort } from './tunnel.ts'
 
 export const forwarderCommandName = '__forward-ports'
 
@@ -22,36 +23,18 @@ const exitGraceMilliseconds = 1000
 const usageExitCode = 2
 const failureExitCode = 1
 
-export async function containerIdOf(
+export function containerIdOf(
   engine: ContainerEngine,
   projectName: string,
 ): Promise<string | undefined> {
-  const { exitCode, stdout } = await engine.capture([
-    'container',
-    'inspect',
-    '--format',
-    '{{.Id}}',
-    containerName(projectName),
-  ])
-  return exitCode === 0 ? stdout.trim() || undefined : undefined
+  return engine.containerId(containerName(projectName))
 }
 
 async function tunnelEndpoint(engine: ContainerEngine, container: string): Promise<TunnelEndpoint> {
-  const published = await engine.capture(['port', container, `${tunnelContainerPort}/tcp`])
-  const port = parsePublishedPort(published.stdout)
-  if (port === undefined) {
-    throw new Error(`The container publishes no tunnel port: ${published.stderr.trim()}`)
-  }
-  const environment = await engine.capture([
-    'container',
-    'inspect',
-    '--format',
-    '{{range .Config.Env}}{{println .}}{{end}}',
-    container,
-  ])
-  const token = tokenFromEnvironment(environment.stdout)
+  const address = await engine.tunnelAddress(container)
+  const token = tokenFromEnvironment(await engine.containerEnvironment(container))
   if (!token) throw new Error('The container has no tunnel token. Rebuild the project.')
-  return { host: '127.0.0.1', port, token }
+  return { ...address, token }
 }
 
 function ignoredPorts(): number[] {
@@ -71,7 +54,7 @@ function listenerWatchScript(): string {
 function engineFromArguments(runtime: string, executable: string): ContainerEngine | undefined {
   const name = runtimeNames.find((candidate) => candidate === runtime)
   if (!name || !executable) return undefined
-  return new ContainerEngine({ name, executable, reason: 'Chosen by the ampul command.' })
+  return engineFor({ name, executable, reason: 'Chosen by the ampul command.' })
 }
 
 // Runs the watcher script in the container until the container stops or this process is
@@ -106,17 +89,6 @@ async function watchSockets(
   log(`The container stopped reporting its ports (exit code ${exitCode})`)
 }
 
-async function sharesHostNetwork(engine: ContainerEngine, container: string): Promise<boolean> {
-  const { stdout } = await engine.capture([
-    'container',
-    'inspect',
-    '--format',
-    '{{.HostConfig.NetworkMode}}',
-    container,
-  ])
-  return stdout.trim() === 'host'
-}
-
 // A container on this machine's network needs nothing forwarded: its ports are this machine's
 // ports. ampul only reports them, keeping to the sockets the container's own processes hold,
 // which takes a privileged exec to read their file descriptors.
@@ -142,12 +114,12 @@ async function forward(
   log: (message: string) => void,
 ): Promise<void> {
   const container = containerName(projectName)
-  if (await sharesHostNetwork(engine, container)) {
+  if (await engine.sharesHostNetwork(container)) {
     await reportSharedNetwork(engine, projectName, log)
     return
   }
   const tunnel = await tunnelEndpoint(engine, container)
-  log(`Tunnel on 127.0.0.1:${tunnel.port}`)
+  log(`Tunnel on ${tunnel.host}:${tunnel.port}`)
   const session = new ForwardingSession({
     engine,
     projectName,

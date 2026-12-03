@@ -1,0 +1,148 @@
+[
+  {
+    "configuration": {
+      "creationDate": "2026-11-05T18:00:31Z",
+      "descriptor": {
+        "digest": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "size": 9218
+      },
+      "name": "docker.io/library/alpine:latest"
+    },
+    "id": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+    "variants": [
+      {
+        "config": {
+          "architecture": "arm64",
+          "config": {
+            "Cmd": [
+              "/bin/sh"
+            ],
+            "Env": [
+              "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "WorkingDir": "/"
+          },
+          "created": "2026-11-05T18:00:31.536531372Z",
+          "history": [
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-11-05T18:00:31.536531372Z",
+              "created_by": "ADD alpine-minirootfs-3.24.4-aarch64.tar.gz / # buildkit"
+            },
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-11-05T18:00:31.536531372Z",
+              "created_by": "CMD [\"/bin/sh\"]",
+              "empty_layer": true
+            }
+          ],
+          "os": "linux",
+          "rootfs": {
+            "diff_ids": [
+              "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            ],
+            "type": "layers"
+          },
+          "variant": "v8"
+        },
+        "digest": "sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29",
+        "platform": {
+          "architecture": "arm64",
+          "os": "linux",
+          "variant": "v8"
+        },
+        "size": 4192247
+      }
+    ]
+  },
+  {
+    "configuration": {
+      "creationDate": "2026-12-03T03:42:42Z",
+      "descriptor": {
+        "annotations": {
+          "com.apple.containerization.image.name": "docker.io/library/ampul-probe:latest",
+          "io.containerd.image.name": "docker.io/library/ampul-probe:latest",
+          "org.opencontainers.image.created": "2026-12-03T03:42:42Z",
+          "org.opencontainers.image.ref.name": "latest"
+        },
+        "digest": "sha256:9a75683efe8a37188fd2dfa49ccd4e0fcb7f7ff73727208813989afd3460b5c6",
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "size": 374
+      },
+      "name": "docker.io/library/ampul-probe:latest"
+    },
+    "id": "9a75683efe8a37188fd2dfa49ccd4e0fcb7f7ff73727208813989afd3460b5c6",
+    "variants": [
+      {
+        "config": {
+          "architecture": "arm64",
+          "config": {
+            "Cmd": [
+              "/bin/sh"
+            ],
+            "Env": [
+              "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ],
+            "Labels": {
+              "a": "b",
+              "ampul.project": "probe"
+            },
+            "WorkingDir": "/"
+          },
+          "created": "2026-12-03T03:42:42.257498002Z",
+          "history": [
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-11-05T18:00:31.536531372Z",
+              "created_by": "ADD alpine-minirootfs-3.24.4-aarch64.tar.gz / # buildkit"
+            },
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-11-05T18:00:31.536531372Z",
+              "created_by": "CMD [\"/bin/sh\"]",
+              "empty_layer": true
+            },
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-12-03T03:42:42.222447752Z",
+              "created_by": "ARG X=2",
+              "empty_layer": true
+            },
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-12-03T03:42:42.222447752Z",
+              "created_by": "RUN |1 X=2 /bin/sh -c echo hello $X > /hi # buildkit"
+            },
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-12-03T03:42:42.257498002Z",
+              "created_by": "RUN |1 X=2 /bin/sh -c cat /hi # buildkit"
+            },
+            {
+              "comment": "buildkit.dockerfile.v0",
+              "created": "2026-12-03T03:42:42.257498002Z",
+              "created_by": "LABEL a=b",
+              "empty_layer": true
+            }
+          ],
+          "os": "linux",
+          "rootfs": {
+            "diff_ids": [
+              "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54",
+              "sha256:4ed021ad29f2bb4eb0c2e45e6dfedcc3b3633a1057dceffa622c1c8fb4491cba",
+              "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ],
+            "type": "layers"
+          }
+        },
+        "digest": "sha256:5b8ebb6c72146112fac12961b056c1353237c1c738b766bb58962c19d16ed16a",
+        "platform": {
+          "architecture": "arm64",
+          "os": "linux"
+        },
+        "size": 4192929
+      }
+    ]
+  }
+]

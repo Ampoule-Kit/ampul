@@ -37,7 +37,7 @@ async function requireFreeContainerName(engine: ContainerEngine, name: string): 
   throw new Problem(`A container named ${containerName(name)} already exists`, {
     explanation: 'It has no ampul settings, so it was probably left behind by an earlier install.',
     fixes: [
-      { description: 'Remove it', command: `${engine.runtime} rm -f ${containerName(name)}` },
+      { description: 'Remove it', command: `${engine.commandName} rm -f ${containerName(name)}` },
       { description: 'Or pick another name', command: 'ampul new' },
     ],
   })
