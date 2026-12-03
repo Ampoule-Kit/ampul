@@ -7,6 +7,7 @@
 ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 ![Node.js 26+](https://img.shields.io/badge/node-%3E%3D26-5FA04E?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Apple container](https://img.shields.io/badge/Apple%20container-000000?logo=apple&logoColor=white)
 ![Podman](https://img.shields.io/badge/Podman-892CA0?logo=podman&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Container: Ubuntu 26.04](https://img.shields.io/badge/container-Ubuntu%2026.04-E95420?logo=ubuntu&logoColor=white)
@@ -30,7 +31,9 @@ That is the idea behind the name: each project lives in its own sealed container
 
 - [Node.js](https://nodejs.org) 26 or newer, with npm 11 or newer. These are only needed to build ampul; the installed binary carries its own runtime.
 - git.
-- [Podman](https://podman.io) (recommended) or Docker.
+- A container engine:
+  - On macOS: [Apple container](https://github.com/apple/container) (recommended), [Podman](https://podman.io) or Docker. Apple container needs a Mac with Apple silicon and macOS 26 or newer.
+  - On Linux and Windows: [Podman](https://podman.io) (recommended) or Docker.
 
 ampul runs on macOS, Linux and Windows. See [platform notes](#platform-notes) for how to set up the container engine on yours and where ampul keeps its files.
 
@@ -83,23 +86,38 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 
 ## Commands
 
-| Command                | What it does                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ampul`                | Shows every project and its status. Enter connects; `s` stops, `p` shows ports, `e` configures, `d` pushes your latest dotfiles, `r` rebuilds, `x` removes, `n` creates. |
-| `ampul new [name]`     | Creates a project.                                                                                                                                                       |
-| `ampul start [name]`   | Starts a project if needed and opens a shell in `~/work`. Use `-d` to only start it.                                                                                     |
-| `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                                                                      |
-| `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                                                   |
-| `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                                                   |
-| `ampul config [name]`  | Changes where a project's code comes from or its tools.                                                                                                                  |
-| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                                                    |
-| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                                                     |
-| `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                                                           |
-| `ampul purge`          | Removes every ampul project, container, image and volume.                                                                                                                |
-| `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                                                           |
-| `ampul help [command]` | Shows the manual for ampul or for one command.                                                                                                                           |
+| Command                | What it does                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ampul`                | Shows every project and its status. Enter connects; `s` stops, `p` shows ports, `e` configures, `d` pushes your latest dotfiles, `r` rebuilds, `x` removes, `n` creates. With Apple container, `c` opens the [Apple container screen](#the-apple-container-screen). |
+| `ampul new [name]`     | Creates a project.                                                                                                                                                                                                                                                  |
+| `ampul start [name]`   | Starts a project if needed and opens a shell in `~/work`. Use `-d` to only start it.                                                                                                                                                                                |
+| `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                                                                                                                                                                 |
+| `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                                                                                                                                              |
+| `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                                                                                                                                              |
+| `ampul config [name]`  | Changes where a project's code comes from, its tools, or its CPUs and memory.                                                                                                                                                                                       |
+| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                                                                                                                                               |
+| `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                                                                                                                                                |
+| `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                                                                                                                                                      |
+| `ampul purge`          | Removes every ampul project, container, image and volume.                                                                                                                                                                                                           |
+| `ampul engine`         | With Apple container: shows and manages its containers, images, volumes, builder and service. The same screen as `c`.                                                                                                                                               |
+| `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                                                                                                                                                      |
+| `ampul help [command]` | Shows the manual for ampul or for one command.                                                                                                                                                                                                                      |
 
 Leave out the project name and ampul lets you pick from a list. Before deleting anything, ampul shows what will go and asks first. In scripts, pass `--yes` to skip the question.
+
+### The Apple container screen
+
+With Apple container, press `c` in `ampul`, or run `ampul engine`, to see everything Apple container runs on your Mac, ampul's and otherwise. The lists follow it live, every two seconds.
+
+| Section    | What it shows                                                                                 | What you can do                                                        |
+| ---------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Containers | Every container, its state, IP address, CPUs, memory limit and the memory and CPU it uses now | Start, stop, delete, give back the disk space it freed, read its logs  |
+| Images     | Each image, its tag, size, and the containers that use it                                     | Delete one no container uses, prune dangling images, prune unused ones |
+| Volumes    | Each volume, the space it takes, the container that uses it, and whether it is ampul's        | Delete one no container uses, prune unused ones                        |
+| Builder    | Whether the image builder runs, and its CPUs and memory                                       | Start it at a size you pick, stop it, delete it                        |
+| Service    | Whether Apple container's service runs, its version, its kernel and the disk space it takes   | Start, stop or restart it                                              |
+
+Under each list, ampul shows the `container` command behind each key, so you can run it yourself. Before deleting anything, or stopping the service, it lists what goes and asks first. Esc goes back. Go straight to a section with `ampul engine volumes`, for example.
 
 ## What's in the container
 
@@ -221,13 +239,13 @@ You work as the user `dev`, or the `containerUser` in your [settings](#settingsj
 Containers use the git and SSH setup from your home folder (`~`):
 
 - **git** uses your `~/.gitconfig` and global ignore file. Stored HTTPS credentials are not shared with the container, so git asks for them inside it and they are kept only there. If your credential helper can't run inside the container, such as one tied to your system's keychain, it is replaced with an in-memory cache that lasts 8 hours.
-- **SSH** uses your keys and config from `~/.ssh`, read-only. Each container runs its own `ssh-agent`, so with `AddKeysToAgent yes` you enter a passphrase once per session.
+- **SSH** uses your keys and config from `~/.ssh`, read-only. Each container runs its own `ssh-agent`, so with `AddKeysToAgent yes` you enter a passphrase once per session. With Apple container, the container uses your Mac's SSH agent instead.
 
 ### Ports
 
 Every port an app listens on in the container is available on your machine at `localhost`, under the same number, as soon as the app starts listening. When the app stops, so does the forward. There is nothing to choose up front, so tools that pick their ports at random, such as Aspire, work as they are, and links they show, such as those in the Aspire dashboard, open on your machine. Your apps don't need to listen on `0.0.0.0`, so dev servers that bind to localhost by default, such as Angular, Vite and ASP.NET, work as they are too.
 
-Ports are forwarded while the project runs: `ampul start` begins and `ampul stop` ends it. `ampul ls` shows which ports are forwarded right now. Behind it, a small ampul process for each running project watches the ports in the container and reaches them through a single port the container publishes on your machine's loopback address.
+Ports are forwarded while the project runs: `ampul start` begins and `ampul stop` ends it. `ampul ls` shows which ports are forwarded right now. Behind it, a small ampul process for each running project watches the ports in the container and reaches them through a single port the container publishes on your machine's loopback address. With Apple container, it reaches that port at the container's own address instead, which your Mac reaches directly.
 
 - Ports below 1024 aren't forwarded, and neither is port 61000, which ampul uses inside the container.
 - A port that another program on your machine already uses isn't forwarded. `ampul ls` shows it as in use here, and ampul forwards it as soon as it is free. When two running projects use the same port, the one that listened first keeps it.
@@ -235,7 +253,7 @@ Ports are forwarded while the project runs: `ampul start` begins and `ampul stop
 
 ### Devices on your network
 
-Turn on LAN access, and devices on your local network, such as IoT devices, scanners or phones, reach the apps in a project at your machine's IP address, over TCP and UDP. It's off for every project until you turn it on: choose **This machine and devices on your network** when `ampul new` or `ampul config` asks who can reach its apps, or press `l` on the project's ports screen. It needs Podman; [platform notes](#platform-notes) list where it is available.
+Turn on LAN access, and devices on your local network, such as IoT devices, scanners or phones, reach the apps in a project at your machine's IP address, over TCP and UDP. It's off for every project until you turn it on: choose **This machine and devices on your network** when `ampul new` or `ampul config` asks who can reach its apps, or press `l` on the project's ports screen. It needs Podman, and isn't available with Apple container or Docker; [platform notes](#platform-notes) list where it is available.
 
 - **Devices keep their own IP address.** Your app sees the real address and port of each device that connects or sends a message, so it can tell devices apart and answer them.
 - **Your app decides what is shared.** A port your app listens on at all addresses (`0.0.0.0`, or `::`) opens to your network as soon as the app listens, and closes when it stops. A port your app listens on at `localhost` (`127.0.0.1`) stays private to your machine. To share a port, make your app listen on all addresses, for example:
@@ -274,7 +292,7 @@ Under the list, ampul explains the port you're on: where devices reach it, why a
 
 ### Containers inside the container
 
-Select the container engine to run Podman, docker and docker compose inside your project. Databases and services started by tools such as Aspire, docker compose or Testcontainers then run inside the project, just as they would on a normal machine, and the ports they publish are forwarded to your machine like any other. Their images and data are kept across rebuilds and removed with `ampul rm`.
+Select the container engine to run Podman, docker and docker compose inside your project. Databases and services started by tools such as Aspire, docker compose or Testcontainers then run inside the project, just as they would on a normal machine, and the ports they publish are forwarded to your machine like any other. Health checks run too, so tools that wait for a container to be healthy work as they are. Their images and data are kept across rebuilds and removed with `ampul rm`.
 
 ### What survives a rebuild
 
@@ -357,18 +375,20 @@ ampul writes every setting into the file, with its current value:
 }
 ```
 
-| Setting         | Meaning                                                                                                                   | Default |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `ampulVersion`  | The version of ampul that last wrote the file. ampul keeps it up to date.                                                 |         |
-| `runtime`       | `auto` uses Podman when it is installed, otherwise Docker. `podman` or `docker` always uses that one.                     | `auto`  |
-| `containerUser` | Your user in the containers: lowercase letters, digits, `-` and `_`. Run `ampul rebuild` for a project to use a new name. | `dev`   |
-| `ignoredPorts`  | Ports that are never [forwarded](#ports) to your machine, such as `[9229]`. Applies to projects started after the change. | `[]`    |
+| Setting         | Meaning                                                                                                                                  | Default |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `ampulVersion`  | The version of ampul that last wrote the file. ampul keeps it up to date.                                                                |         |
+| `runtime`       | `auto` uses Apple container on macOS when it is installed, then Podman, then Docker. `apple`, `podman` or `docker` always uses that one. | `auto`  |
+| `containerUser` | Your user in the containers: lowercase letters, digits, `-` and `_`. Run `ampul rebuild` for a project to use a new name.                | `dev`   |
+| `ignoredPorts`  | Ports that are never [forwarded](#ports) to your machine, such as `[9229]`. Applies to projects started after the change.                | `[]`    |
 
 ampul checks the file every time it starts. A file that isn't JSON, a setting it doesn't know or a value of the wrong type stops it with a message saying what to fix. A setting you remove comes back with its default.
 
 After an update, ampul reads the file as it is and, when it still fits, records the new version in it. When a setting has changed in a way the file no longer fits, ampul says the file does not work with this version and lists what to fix. Delete the file to answer the first-run questions again.
 
-To choose a runtime for a single command, set the `AMPUL_RUNTIME` environment variable to `podman` or `docker`.
+To choose a runtime for a single command, set the `AMPUL_RUNTIME` environment variable to `apple`, `podman` or `docker`. `apple` works on macOS only.
+
+On macOS, a `settings.json` written before ampul 3.0.0 with `"runtime": "auto"` keeps the runtime `auto` chose then: ampul writes `podman` or `docker` into it, so your projects stay where they are. To move to Apple container, set it to `apple` and run `ampul rebuild` for each project.
 
 ## Platform notes
 
@@ -376,11 +396,29 @@ Everything above works the same on every system. The differences are in how you 
 
 ### macOS
 
+- **Apple container** (recommended) runs each container in its own small virtual machine. Install it with `brew install container`, then start its service with `container system start`; ampul offers to start the service when it isn't running.
+- **Memory with Apple container:** each project gets its own CPUs and memory: 4 CPUs and 4 GB, or 8 GB when it has the container engine. Change them in `ampul config`; they apply when you rebuild. A virtual machine keeps the memory its apps freed until it stops, so stop projects you aren't using with `ampul stop`, and macOS gets their memory back.
+- **Builds with Apple container** run in a separate virtual machine, the builder. ampul starts it for each build with 2 CPUs fewer than your Mac has (at most 8) and half your Mac's memory less 2 GB (4 to 8 GB), and stops it afterwards to give the memory back. It keeps its build cache when it stops, so later builds are quick. A builder started at another size starts without its cache.
+- **Package caches with Apple container:** a volume can be used by only one running container at a time, so each project has its own `~/.cache`, kept across rebuilds and removed with `ampul rm`, instead of one shared by every project.
+- **SSH with Apple container:** the container uses your Mac's SSH agent, so keys you added there work inside, and a passphrase you enter in the container is kept by your Mac's agent.
 - **Podman** runs containers inside a Linux virtual machine, called the Podman machine. Install it with `brew install podman`; ampul offers to create and start the machine for you.
-- **Memory:** builds need it, so give the Podman machine at least 4 GB, or 6 to 8 GB for larger projects. `ampul doctor` checks this and shows the command to change it.
+- **Memory with Podman:** builds need it, so give the Podman machine at least 4 GB, or 6 to 8 GB for larger projects. `ampul doctor` checks this and shows the command to change it.
 - **Docker:** use Docker Desktop or Colima, and make sure it is running before you use ampul.
-- **Mounted folders:** Podman and Docker can see the folders in your home folder out of the box. To mount a folder somewhere else, such as an external drive under `/Volumes`, add it to the shared folders in their settings first. ampul warns you when you pick such a folder, and tells you how to share it if the container can't see it.
-- **LAN access** works with Podman, and needs the Podman machine to run as root. To switch it, run `podman machine stop && podman machine set --rootful && podman machine start`; ampul shows this command when you turn LAN access on and the machine isn't rootful. ampul gives each project with LAN access its own address inside the Podman machine, on a network called `ampul-lan`, and opens its ports on your Mac through the Podman machine's network. The first time a device connects, macOS may ask whether `gvproxy` may accept incoming connections: allow it. If devices still can't connect, check that your terminal is allowed under System Settings › Privacy & Security › Local Network. With Docker, LAN access isn't available, as Docker Desktop hides the address of the device that connects.
+- **Mounted folders:** Apple container can mount any folder your user can open. Podman and Docker can see the folders in your home folder out of the box. To mount a folder somewhere else with them, such as an external drive under `/Volumes`, add it to the shared folders in their settings first. ampul warns you when you pick such a folder, and tells you how to share it if the container can't see it. Changes you make on your Mac don't send file events into the container, so tools that watch files may need polling turned on.
+- **LAN access** works with Podman, and needs the Podman machine to run as root. To switch it, run `podman machine stop && podman machine set --rootful && podman machine start`; ampul shows this command when you turn LAN access on and the machine isn't rootful. ampul gives each project with LAN access its own address inside the Podman machine, on a network called `ampul-lan`, and opens its ports on your Mac through the Podman machine's network. The first time a device connects, macOS may ask whether `gvproxy` may accept incoming connections: allow it. If devices still can't connect, check that your terminal is allowed under System Settings › Privacy & Security › Local Network. With Docker, LAN access isn't available, as Docker Desktop hides the address of the device that connects. With Apple container it isn't available either: each container gets an address only your Mac reaches, and Apple container has no way to share a port with your network that keeps the address of the device that connects. Every port is still forwarded to `localhost`.
+
+#### Known Apple container issues
+
+ampul works around these, or can't, as of Apple container 1.7.1. Check them again after upgrading it.
+
+- **A file made with no read permission for its owner** (mode 0200) can't be created in a mounted folder, and one made on your Mac with that mode can't be opened in the container ([apple/container#1344](https://github.com/apple/container/issues/1344)). ampul can't work around it. Create the file readable, then remove the read permission.
+- **Published ports cut long replies short** ([apple/container#2554](https://github.com/apple/container/issues/2554)). ampul publishes no port, and reaches each container at its own address instead.
+- **`/dev/fuse` belongs to root** ([apple/container#446](https://github.com/apple/container/issues/446)). The container engine in a project runs as root, so it isn't affected.
+- **No file events from your Mac** reach a mounted folder ([apple/container#141](https://github.com/apple/container/issues/141)). Turn on polling in tools that watch files.
+- **A volume can be used by only one running container** at a time. Each project gets its own package cache instead of a shared one.
+- **A new volume belongs to root.** The container gives your user the package cache when it starts.
+- **There is no `--privileged`.** A project with the container engine gets every capability with `--cap-add ALL --masked-path NONE --read-only-path NONE` instead.
+- **There is no `--hostname`.** The container's hostname is `ampul-<project>`, not `<project>`.
 
 | What             | Location                                                       |
 | ---------------- | -------------------------------------------------------------- |
@@ -418,8 +456,8 @@ Start with `ampul doctor`. It checks everything ampul depends on and tells you h
 | Problem                               | Fix                                                                                                                                                                                    |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The installer says Node.js is too old | Install Node.js 26 or newer, for example with your Node.js version manager, then run `npm run cli:install` again.                                                                      |
-| The container engine is not running   | Let ampul start the Podman machine when it offers, or run the command `ampul doctor` shows.                                                                                            |
-| Builds or containers get killed       | The container engine is out of memory. `ampul doctor` shows how to give the Podman machine more.                                                                                       |
+| The container engine is not running   | Let ampul start Apple container's service or the Podman machine when it offers, or run the command `ampul doctor` shows.                                                               |
+| Builds or containers get killed       | The container engine is out of memory. With Apple container, give the project more memory in `ampul config`. With Podman, `ampul doctor` shows how to give the Podman machine more.    |
 | A port shows as in use here           | Another program or project on your machine uses it. Stop that one, and ampul forwards the port within seconds.                                                                         |
 | A port isn't forwarded                | Check that your app runs, then read the project's `ports` log and `/tmp/ampul/port-forwards.log` inside.                                                                               |
 | A device can't reach a port           | Run `ampul ports <name>`: it says why the port isn't open to your network and what to change. See [platform notes](#platform-notes) for the macOS firewall and Local Network settings. |
