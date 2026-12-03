@@ -12,7 +12,7 @@
   "versions": [
     {
       "id": "0.12",
-      "version": "0.12.6",
+      "version": "0.12.7",
       "latestVersion": {
         "url": "https://api.github.com/repos/neovim/neovim/releases?per_page=100",
         "match": "\"tag_name\":\\s*\"v(0\\.12\\.[0-9]+)\""
@@ -25,8 +25,8 @@
             "amd64": "x86_64"
           },
           "sha256": {
-            "arm64": "8f1f64a0bdb97247034038c3823c6cbad5bdf9ecd5751b85494b71c3ee04c815",
-            "amd64": "474430d53e6264f6d6dd18db42d6dc9df3a1b56ca9e88a325bbf860e1a811d87"
+            "arm64": "30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb",
+            "amd64": "bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12"
           },
           "installTo": "/opt/neovim",
           "commands": [
