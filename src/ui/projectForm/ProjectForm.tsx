@@ -1,4 +1,5 @@
 import { Box } from 'ink'
+import type { RuntimeName } from '../../engine/runtimeNames.ts'
 import type { LanSupport } from '../../lan/lanSupport.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import type { HostCapacity } from '../../projects/projectResources.ts'
@@ -33,6 +34,7 @@ interface ProjectFormProps {
   lanSupport: LanSupport
   // This machine, when the engine gives each container its own CPUs and memory.
   host: HostCapacity | undefined
+  runtime: RuntimeName
   finish: Finish<ProjectFormResult | undefined>
 }
 
@@ -52,6 +54,7 @@ function questionSteps(
   askForName: boolean,
   lanSupport: LanSupport,
   host: HostCapacity | undefined,
+  runtime: RuntimeName,
 ): WizardStep<ProjectDraft>[] {
   return [
     {
@@ -74,7 +77,7 @@ function questionSteps(
       isSkipped: (draft) => draft.codeSourceKind !== 'folders',
       isComplete: (draft) => draft.folders.length > 0,
       summary: describeFolders,
-      render: (controls) => <FoldersStep {...controls} />,
+      render: (controls) => <FoldersStep {...controls} runtime={runtime} />,
     },
     {
       id: 'name',
@@ -120,9 +123,10 @@ export function ProjectForm({
   review,
   lanSupport,
   host,
+  runtime,
   finish,
 }: ProjectFormProps) {
-  const questions = questionSteps(askForName, lanSupport, host)
+  const questions = questionSteps(askForName, lanSupport, host, runtime)
   const reviewContext: ReviewContext = {
     ...review,
     lanSupport,
@@ -163,14 +167,16 @@ export function ProjectFormSummary({
   draft,
   askForName,
   host,
+  runtime,
 }: {
   draft: ProjectDraft
   askForName: boolean
   host: HostCapacity | undefined
+  runtime: RuntimeName
 }) {
   return (
     <Box flexDirection="column">
-      {answeredSteps(questionSteps(askForName, summaryOnly, host), draft)}
+      {answeredSteps(questionSteps(askForName, summaryOnly, host, runtime), draft)}
     </Box>
   )
 }

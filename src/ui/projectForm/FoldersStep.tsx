@@ -2,6 +2,7 @@ import path from 'node:path'
 import { Box, Text } from 'ink'
 import { useState } from 'react'
 import { folderSharingWarning } from '../../containers/folderSharing.ts'
+import type { RuntimeName } from '../../engine/runtimeNames.ts'
 import {
   completeFolderPath,
   isGitRepositoryRoot,
@@ -19,8 +20,8 @@ import type { ProjectDraft } from './ProjectDraft.ts'
 
 const shownMatches = 6
 
-function MountedFolder({ folder }: { folder: string }) {
-  const sharingWarning = folderSharingWarning(folder)
+function MountedFolder({ folder, runtime }: { folder: string; runtime: RuntimeName }) {
+  const sharingWarning = folderSharingWarning(folder, runtime)
   return (
     <Box flexDirection="column">
       <Text>
@@ -53,7 +54,12 @@ function MatchingFolders({ enteredPath }: { enteredPath: string }) {
   )
 }
 
-export function FoldersStep({ draft, submit, back }: StepControls<ProjectDraft>) {
+export function FoldersStep({
+  draft,
+  submit,
+  back,
+  runtime,
+}: StepControls<ProjectDraft> & { runtime: RuntimeName }) {
   const [folders, setFolders] = useState(draft.folders)
   const [enteredPath, setEnteredPath] = useState(
     draft.folders.length === 0 ? displayPath(process.cwd()) : '',
@@ -85,7 +91,7 @@ export function FoldersStep({ draft, submit, back }: StepControls<ProjectDraft>)
       explanation="Each folder is mounted at ~/work/<folder name>, so changes on either side show up on both. Press enter to add a folder, and enter on an empty line when the list is complete."
     >
       {folders.map((folder) => (
-        <MountedFolder key={folder} folder={folder} />
+        <MountedFolder key={folder} folder={folder} runtime={runtime} />
       ))}
       <Box>
         <Text color={colors.accent}>{symbols.prompt} </Text>

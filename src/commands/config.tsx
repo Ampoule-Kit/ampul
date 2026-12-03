@@ -47,11 +47,19 @@ async function run(invocation: Invocation): Promise<number> {
         review={{ mode: 'config', runtimeDescription, originalSettings: original }}
         lanSupport={support}
         host={host}
+        runtime={engine.runtime}
         finish={finish}
       />
     ),
     (answer) =>
-      answer ? <ProjectFormSummary draft={answer.draft} askForName={false} host={host} /> : null,
+      answer ? (
+        <ProjectFormSummary
+          draft={answer.draft}
+          askForName={false}
+          host={host}
+          runtime={engine.runtime}
+        />
+      ) : null,
   )
   if (!result) throw new UserCancelled()
 
