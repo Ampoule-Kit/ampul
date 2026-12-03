@@ -1,5 +1,6 @@
 import { type CommandDefinition, type Invocation, yesFlag } from '../cli/CommandDefinition.ts'
 import { containerState } from '../containers/containerState.ts'
+import { sharedCacheVolume } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { moduleVolumes } from '../modules/moduleSelection.ts'
@@ -29,7 +30,9 @@ export async function confirmAndRebuild(
         ...(project.codeSource.kind === 'repositories'
           ? []
           : ['The folders mounted in ~/work, which stay on this machine']),
-        'The shared package cache (everything in ~/.cache)',
+        engine.cacheVolume(project.name).name === sharedCacheVolume
+          ? 'The shared package cache (everything in ~/.cache)'
+          : 'The package cache (everything in ~/.cache)',
         ...moduleVolumes(project, moduleCatalog()).map((volume) => volume.contents),
         'The project settings',
       ],

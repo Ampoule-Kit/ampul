@@ -194,7 +194,7 @@ export class ForwardingSession {
         this.lanSettings.enabled && !this.support.available ? this.support.reason : undefined
       if (this.lan) await this.leaveLan(this.lan)
       // LAN access may have been turned off while the container was stopped.
-      else if (firstCheck) await disconnectFromLan(engine, projectName)
+      else if (firstCheck && engine.managesLanNetwork) await disconnectFromLan(engine, projectName)
       return
     }
     if (this.lan) return

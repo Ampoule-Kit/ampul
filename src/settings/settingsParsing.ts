@@ -8,6 +8,28 @@ import { type AmpulSettings, settingsFileSchema } from './settingsSchema.ts'
 export interface ParsedSettingsFile {
   settings: AmpulSettings
   needsRewrite: boolean
+  storedVersion: string | undefined
+}
+
+const firstVersionWithAppleContainer = 3
+
+// Before 3.0.0, "auto" meant Podman, then Docker. On macOS it now means Apple's container
+// first, which would hide the projects of anyone already using Podman or Docker. A file from an
+// earlier version keeps what "auto" chose for it.
+export function legacyAutomaticRuntime(
+  storedVersion: string | undefined,
+  settings: AmpulSettings,
+  onMacOS: boolean,
+  isInstalled: (runtime: 'podman' | 'docker') => boolean,
+): AmpulSettings['runtime'] {
+  if (!onMacOS || settings.runtime !== 'auto' || storedVersion === undefined) {
+    return settings.runtime
+  }
+  const major = Math.trunc(Number(storedVersion.split('.')[0] ?? ''))
+  if (!(major < firstVersionWithAppleContainer)) return settings.runtime
+  if (isInstalled('podman')) return 'podman'
+  if (isInstalled('docker')) return 'docker'
+  return settings.runtime
 }
 
 const storedVersionSchema = z.object({ ampulVersion: z.string() })
@@ -83,5 +105,6 @@ export function parseSettingsFile(text: string): ParsedSettingsFile {
   return {
     settings,
     needsRewrite: !isDeepStrictEqual(content, settingsFileContent(settings)),
+    storedVersion: storedVersionOf(content),
   }
 }

@@ -6,6 +6,7 @@ import { lanSupport } from '../lan/lanSupport.ts'
 import { Problem } from '../problems/Problem.ts'
 import { UserCancelled } from '../problems/UserCancelled.ts'
 import { projectNameFormatProblem } from '../projects/projectNames.ts'
+import { hostCapacity } from '../projects/projectResources.ts'
 import { projectExists, saveProject } from '../projects/projectStore.ts'
 import { emptyDraft, settingsFromDraft } from '../ui/projectForm/ProjectDraft.ts'
 import {
@@ -37,7 +38,7 @@ async function requireFreeContainerName(engine: ContainerEngine, name: string): 
   throw new Problem(`A container named ${containerName(name)} already exists`, {
     explanation: 'It has no ampul settings, so it was probably left behind by an earlier install.',
     fixes: [
-      { description: 'Remove it', command: `${engine.runtime} rm -f ${containerName(name)}` },
+      { description: 'Remove it', command: `${engine.commandName} rm -f ${containerName(name)}` },
       { description: 'Or pick another name', command: 'ampul new' },
     ],
   })
@@ -60,6 +61,7 @@ async function run(invocation: Invocation): Promise<number> {
   const runtimeDescription = await describeRuntime(engine)
   const support = await lanSupport(engine)
   const askForName = !givenName
+  const host = engine.sizesEachContainer ? hostCapacity() : undefined
 
   const result = await showInteractiveScreen<ProjectFormResult | undefined>(
     (finish) => (
@@ -68,11 +70,20 @@ async function run(invocation: Invocation): Promise<number> {
         askForName={askForName}
         review={{ mode: 'new', runtimeDescription }}
         lanSupport={support}
+        host={host}
+        runtime={engine.runtime}
         finish={finish}
       />
     ),
     (answer) =>
-      answer ? <ProjectFormSummary draft={answer.draft} askForName={askForName} /> : null,
+      answer ? (
+        <ProjectFormSummary
+          draft={answer.draft}
+          askForName={askForName}
+          host={host}
+          runtime={engine.runtime}
+        />
+      ) : null,
   )
   if (!result) throw new UserCancelled()
 
@@ -94,7 +105,7 @@ export const newProjectCommand: CommandDefinition = {
   ],
   flags: [],
   description: [
-    'Opens a short guided form: where the code comes from (git repositories to clone, folders on this machine to mount, or your whole home folder passed through), the project name, the tools it gets, and who can reach its apps: only this machine, or devices on your network too (LAN access). It shows what is about to happen before anything is built.',
+    'Opens a short guided form: where the code comes from (git repositories to clone, folders on this machine to mount, or your whole home folder passed through), the project name, the tools it gets, how many CPUs and how much memory it gets (with Apple container), and who can reach its apps: only this machine, or devices on your network too (LAN access). It shows what is about to happen before anything is built.',
     'It then builds the image, creates the container, links your dotfiles in, sets up the tools, git and SSH, and clones or mounts the code into ~/work. Every step shows its progress, and the full output is kept in a log file.',
     'Repositories that need a password or passphrase are cloned afterwards in the terminal, where git can ask for it.',
     'Cloned repositories live only in the container. Push your work before ampul rebuild or ampul rm, which both throw them away. Mounted folders stay on this machine.',

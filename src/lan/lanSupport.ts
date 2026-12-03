@@ -22,12 +22,26 @@ function unavailable(reason: string, fixes: ProblemFix[] = []): LanSupport {
   return { available: false, reason, fixes }
 }
 
+// Apple's container puts each container on a private network of this Mac, and forwards no port
+// in a way that keeps the address of the device that connects.
+export const appleContainerSupport: LanSupport = unavailable(
+  'LAN access is not available with Apple container. It gives each container an address only this Mac can reach, and has no way to share a port with your network that keeps the address of the device that connects.',
+  [
+    {
+      description:
+        'To use LAN access, install Podman and set "runtime" to "podman" in your ampul settings',
+      command: 'brew install podman',
+    },
+  ],
+)
+
 export async function lanSupport(engine: ContainerEngine): Promise<LanSupport> {
   if (!isMacOS && !isLinux) {
     return unavailable(
       'LAN access is not available on Windows. It needs Podman on macOS or Linux, which can share ports with your network while keeping the address of each device.',
     )
   }
+  if (engine.runtime === 'apple') return appleContainerSupport
   if (engine.runtime !== 'podman') {
     return unavailable(
       isMacOS

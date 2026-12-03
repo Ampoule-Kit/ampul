@@ -1,0 +1,20 @@
+{
+  "containers": {
+    "active": 0,
+    "reclaimable": 536838144,
+    "sizeInBytes": 536838144,
+    "total": 1
+  },
+  "images": {
+    "active": 1,
+    "reclaimable": 306212864,
+    "sizeInBytes": 740941824,
+    "total": 3
+  },
+  "volumes": {
+    "active": 0,
+    "reclaimable": 0,
+    "sizeInBytes": 0,
+    "total": 0
+  }
+}

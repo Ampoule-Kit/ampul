@@ -1,6 +1,10 @@
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import { defaultModuleIds, withRequiredModules } from '../../modules/moduleSelection.ts'
-import type { CodeSource, ProjectSettings } from '../../projects/ProjectSettings.ts'
+import type {
+  CodeSource,
+  ProjectResources,
+  ProjectSettings,
+} from '../../projects/ProjectSettings.ts'
 
 export interface ProjectDraft {
   codeSourceKind: CodeSource['kind']
@@ -11,6 +15,7 @@ export interface ProjectDraft {
   moduleVersions: Record<string, string[]>
   lanAccess: boolean
   lanClosedPorts: string[]
+  resources: ProjectResources | undefined
 }
 
 export function emptyDraft(name = ''): ProjectDraft {
@@ -23,6 +28,7 @@ export function emptyDraft(name = ''): ProjectDraft {
     moduleVersions: {},
     lanAccess: false,
     lanClosedPorts: [],
+    resources: undefined,
   }
 }
 
@@ -37,6 +43,7 @@ export function draftFromSettings(settings: ProjectSettings): ProjectDraft {
     moduleVersions: settings.moduleVersions,
     lanAccess: settings.lan.enabled,
     lanClosedPorts: settings.lan.closedPorts,
+    resources: settings.resources,
   }
 }
 
@@ -46,6 +53,7 @@ export function settingsFromDraft(draft: ProjectDraft): ProjectSettings {
     codeSource: draftCodeSource(draft),
     ...withRequiredModules(draft, moduleCatalog()),
     lan: { enabled: draft.lanAccess, closedPorts: draft.lanClosedPorts },
+    ...(draft.resources ? { resources: draft.resources } : {}),
   }
 }
 

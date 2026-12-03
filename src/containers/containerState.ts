@@ -15,31 +15,16 @@ export async function containerState(
   engine: ContainerEngine,
   projectName: string,
 ): Promise<ContainerState> {
-  const { exitCode, stdout } = await engine.capture([
-    'container',
-    'inspect',
-    '--format',
-    '{{.State.Status}}',
-    containerName(projectName),
-  ])
-  return exitCode === 0 ? toContainerState(stdout) : 'missing'
+  const status = await engine.containerStatus(containerName(projectName))
+  return status === undefined ? 'missing' : toContainerState(status)
 }
 
 export async function allContainerStates(
   engine: ContainerEngine,
 ): Promise<Map<string, ContainerState>> {
-  const { stdout } = await engine.capture([
-    'ps',
-    '--all',
-    '--filter',
-    `label=${projectLabel}`,
-    '--format',
-    '{{.Names}}\t{{.State}}',
-  ])
   const states = new Map<string, ContainerState>()
-  for (const line of stdout.split('\n').filter(Boolean)) {
-    const [name = '', status = ''] = line.split('\t')
-    const projectName = projectNameFromContainerName(name.trim())
+  for (const { name, status } of await engine.labelledContainers(projectLabel)) {
+    const projectName = projectNameFromContainerName(name)
     if (projectName) states.set(projectName, toContainerState(status))
   }
   return states

@@ -1,0 +1,121 @@
+[
+  {
+    "configuration": {
+      "capAdd": [],
+      "capDrop": [],
+      "creationDate": "2026-12-03T03:39:06Z",
+      "dns": {
+        "domain": "test",
+        "nameservers": [],
+        "options": [],
+        "searchDomains": []
+      },
+      "id": "probe",
+      "image": {
+        "descriptor": {
+          "digest": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "size": 9218
+        },
+        "reference": "docker.io/library/alpine:latest"
+      },
+      "initProcess": {
+        "arguments": [
+          "3600"
+        ],
+        "environment": [
+          "FOO=bar",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "executable": "sleep",
+        "rlimits": [],
+        "supplementalGroups": [],
+        "terminal": false,
+        "user": {
+          "id": {
+            "gid": 0,
+            "uid": 0
+          }
+        },
+        "workingDirectory": "/"
+      },
+      "labels": {
+        "ampul.project": "probe"
+      },
+      "mounts": [
+        {
+          "destination": "/data",
+          "options": [],
+          "source": "/Users/me/Library/Application Support/com.apple.container/volumes/probe-vol/volume.img",
+          "type": {
+            "volume": {
+              "cache": {
+                "on": {}
+              },
+              "format": "ext4",
+              "name": "probe-vol",
+              "sync": {
+                "fsync": {}
+              }
+            }
+          }
+        },
+        {
+          "destination": "/host-ssh",
+          "options": [
+            "ro"
+          ],
+          "source": "/Users/me/.ssh",
+          "type": {
+            "virtiofs": {}
+          }
+        }
+      ],
+      "networks": [
+        {
+          "network": "default",
+          "options": {
+            "hostname": "probe.test.",
+            "mtu": 1280
+          }
+        }
+      ],
+      "platform": {
+        "architecture": "arm64",
+        "os": "linux",
+        "variant": "v8"
+      },
+      "publishedPorts": [],
+      "publishedSockets": [],
+      "readOnly": false,
+      "resources": {
+        "cpuOverhead": 1,
+        "cpus": 2,
+        "memoryInBytes": 2147483648
+      },
+      "rosetta": false,
+      "runtimeHandler": "container-runtime-linux",
+      "ssh": false,
+      "sysctls": {},
+      "useInit": true,
+      "virtualization": false
+    },
+    "id": "probe",
+    "status": {
+      "networks": [
+        {
+          "hostname": "probe.test.",
+          "ipv4Address": "192.168.64.2/24",
+          "ipv4Gateway": "192.168.64.1",
+          "ipv6Address": "fdbb:d072:9d8d:9891:f01b:93ff:fedc:dfd8/64",
+          "macAddress": "f2:1b:93:dc:df:d8",
+          "mtu": 1280,
+          "network": "default",
+          "variant": "reserved"
+        }
+      ],
+      "startedDate": "2026-12-03T03:39:07Z",
+      "state": "running"
+    }
+  }
+]

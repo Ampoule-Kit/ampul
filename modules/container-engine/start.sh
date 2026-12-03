@@ -35,6 +35,16 @@ clear_stale_engine_state() {
   sudo mkdir -p "$(dirname "$ENGINE_SOCKET")"
 }
 
+# Whether a process still runs. kill -0 cannot tell: sudo runs with root's real user ID for a
+# moment as it starts, and kill -0 then fails with "Operation not permitted" although sudo and
+# the service are fine. ps needs no permission, and a process that ended is a zombie until it
+# is reaped.
+is_running() {
+  local state
+  state=$(ps -o stat= -p "$1" 2>/dev/null) || return 1
+  [ "${state#Z}" = "$state" ]
+}
+
 # Succeeds when the service answers requests; fails when it exits or never answers.
 start_engine() {
   local engine_pid
@@ -45,7 +55,7 @@ start_engine() {
       sudo chgrp "$(id -g)" "$ENGINE_SOCKET" && sudo chmod 660 "$ENGINE_SOCKET"
       engine_responds && return 0
     fi
-    kill -0 "$engine_pid" 2>/dev/null || return 1
+    is_running "$engine_pid" || return 1
     sleep 0.1
   done
   return 1
@@ -69,4 +79,35 @@ run_container_engine() {
   return 1
 }
 
-run_container_engine
+# Podman runs health checks on systemd timers, and this container has no systemd, so without
+# this a container with a health check stays "starting" for ever, and tools that wait for it,
+# such as Testcontainers and docker compose's depends_on, wait in vain. This loop runs them:
+# every second while a container starts, then at the container's own interval.
+inner_engine() {
+  podman --remote --url "unix://$ENGINE_SOCKET" "$@" 2>/dev/null
+}
+
+run_health_check_when_due() {
+  local id=$1 interval=$2
+  [ "${next_health_check[$id]:-0}" -le "$now" ] || return 0
+  next_health_check[$id]=$((now + interval))
+  timeout 60 podman --remote --url "unix://$ENGINE_SOCKET" healthcheck run "$id" >/dev/null 2>&1 &
+}
+
+run_health_checks() {
+  local id interval now
+  declare -gA next_health_check=()
+  while sleep 1; do
+    now=$(date +%s)
+    for id in $(inner_engine ps --quiet --filter health=starting); do
+      run_health_check_when_due "$id" 1
+    done
+    for id in $(inner_engine ps --quiet --filter health=healthy) $(inner_engine ps --quiet --filter health=unhealthy); do
+      interval=$(inner_engine inspect --format '{{printf "%.0f" .Config.Healthcheck.Interval.Seconds}}' "$id")
+      [ "${interval:-0}" -ge 1 ] 2>/dev/null || interval=30
+      run_health_check_when_due "$id" "$interval"
+    done
+  done
+}
+
+run_container_engine && { run_health_checks >>"$ENGINE_LOG" 2>&1 & }

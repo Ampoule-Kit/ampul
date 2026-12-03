@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { Problem } from '../problems/Problem.ts'
 import { ampulVersion } from '../version.ts'
-import { parseSettingsFile, serializeSettings } from './settingsParsing.ts'
+import { legacyAutomaticRuntime, parseSettingsFile, serializeSettings } from './settingsParsing.ts'
 import { containerUserProblem, defaultSettings } from './settingsSchema.ts'
 
 const olderVersion = '0.0.1'
@@ -97,5 +97,34 @@ describe('containerUserProblem', () => {
     for (const name of ['', 'Dev', '2dev', 'my user', 'root', 'a'.repeat(33)]) {
       assert.ok(containerUserProblem(name), name)
     }
+  })
+})
+
+function podmanOnly(name: 'podman' | 'docker'): boolean {
+  return name === 'podman'
+}
+
+function dockerOnly(name: 'podman' | 'docker'): boolean {
+  return name === 'docker'
+}
+
+describe('legacyAutomaticRuntime', () => {
+  const automatic = { ...defaultSettings, runtime: 'auto' as const }
+
+  it('keeps what auto chose before 3.0.0 on macOS, so existing projects stay', () => {
+    assert.equal(legacyAutomaticRuntime('2.1.4', automatic, true, podmanOnly), 'podman')
+    assert.equal(legacyAutomaticRuntime('1.0.3', automatic, true, dockerOnly), 'docker')
+    assert.equal(
+      legacyAutomaticRuntime('2.1.4', automatic, true, () => false),
+      'auto',
+    )
+  })
+
+  it('leaves new files, chosen runtimes and other systems alone', () => {
+    assert.equal(legacyAutomaticRuntime('3.0.0', automatic, true, podmanOnly), 'auto')
+    assert.equal(legacyAutomaticRuntime(undefined, automatic, true, podmanOnly), 'auto')
+    assert.equal(legacyAutomaticRuntime('2.1.4', automatic, false, podmanOnly), 'auto')
+    const docker = { ...defaultSettings, runtime: 'docker' as const }
+    assert.equal(legacyAutomaticRuntime('2.1.4', docker, true, podmanOnly), 'docker')
   })
 })
