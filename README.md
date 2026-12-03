@@ -419,6 +419,7 @@ ampul works around these, or can't, as of Apple container 1.7.1. Check them agai
 - **A volume can be used by only one running container** at a time. Each project gets its own package cache instead of a shared one.
 - **A new volume belongs to root.** The container gives your user the package cache when it starts.
 - **There is no `--privileged`.** A project with the container engine gets every capability with `--cap-add ALL --masked-path NONE --read-only-path NONE` instead.
+- **`container exec --tty` leaves output processing on** in your terminal, so each line feed a program sends arrives as a carriage return and a line feed. ampul turns it off once the shell has started, as Podman and Docker do themselves.
 - **There is no `--hostname`, and a container may not change its own.** With Apple container, the hostname inside a project, which your shell prompt shows, is `ampul-<project>`. With Podman and Docker it is `<project>`. The names of containers, images and volumes are `ampul-<project>` with every engine.
 
 | What             | Location                                                       |

@@ -3,6 +3,7 @@ import { moduleVolumeName, projectLabel } from '../../containers/naming.ts'
 import { tunnelContainerPort } from '../../forwarding/tunnel.ts'
 import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
 import { hostCapacity } from '../../projects/projectResources.ts'
+import { stdinIsTerminal, turnOffOutputProcessingOnceRaw } from '../../system/terminalMode.ts'
 import type { TaskContext } from '../../tasks/TaskRunner.ts'
 import {
   ContainerEngine,
@@ -33,6 +34,19 @@ export class AppleContainerEngine extends ContainerEngine {
   readonly managesLanNetwork = false
   readonly sizesEachContainer = true
   private builderWasRunning = true
+
+  // `container exec --tty` leaves output processing on in this terminal, which garbles the
+  // screen of full-screen programs; see turnOffOutputProcessingOnceRaw.
+  override async attach(args: string[]): Promise<number> {
+    let running = true
+    const attached = super.attach(args).finally(() => {
+      running = false
+    })
+    if (args.includes('--tty') && stdinIsTerminal()) {
+      await turnOffOutputProcessingOnceRaw(() => running)
+    }
+    return attached
+  }
 
   async clientVersion(): Promise<string> {
     const { stdout } = await this.capture(['--version'])
