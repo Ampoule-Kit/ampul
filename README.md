@@ -417,6 +417,7 @@ ampul works around these, or can't, as of Apple container 1.7.1. Check them agai
 - **`/dev/fuse` belongs to root** ([apple/container#446](https://github.com/apple/container/issues/446)). The container engine in a project runs as root, so it isn't affected.
 - **No file events from your Mac** reach a mounted folder ([apple/container#141](https://github.com/apple/container/issues/141)). Turn on polling in tools that watch files.
 - **A volume can be used by only one running container** at a time. Each project gets its own package cache instead of a shared one.
+- **`container build --quiet` hangs** before it builds anything. The module update and add commands build their test image without it.
 - **A new volume belongs to root.** The container gives your user the package cache when it starts.
 - **There is no `--privileged`.** A project with the container engine gets every capability with `--cap-add ALL --masked-path NONE --read-only-path NONE` instead.
 - **`container exec --tty` leaves output processing on** in your terminal, so each line feed a program sends arrives as a carriage return and a line feed. ampul turns it off once the shell has started, as Podman and Docker do themselves.
