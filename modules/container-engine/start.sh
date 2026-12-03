@@ -2,6 +2,72 @@ ENGINE_SOCKET=/run/podman/podman.sock
 ENGINE_LOG="$LOG_DIR/container-engine.log"
 ENGINE_ATTEMPTS=3
 ENGINE_READY_SECONDS=15
+ENGINE_STORAGE=/var/lib/containers
+ENGINE_STORAGE_COPY=/var/tmp/ampul-engine-storage
+
+log_engine() {
+  echo "$(date '+%F %T') $*" >>"$ENGINE_LOG"
+}
+
+# Apple's container formats each volume as an ext4 disk of its own making, without a
+# directory index, so creating a file in a folder that holds many reads the whole folder.
+# Postgres keeps a file for every table and index, and a test database that is reset before
+# every test ends up with tens of thousands of them, which made a test run 15 times slower.
+# The disk is formatted again once as a normal ext4, keeping what it holds; Apple's container
+# mounts it as before. With Podman and Docker the folder lives on the engine's own disk,
+# which also holds other mounts, so it is left alone.
+storage_device_to_reformat() {
+  local device features
+  device=$(awk -v path="$ENGINE_STORAGE" '$2 == path && $1 ~ /^\/dev\// { print $1 }' /proc/mounts)
+  [ -b "$device" ] || return 1
+  [ "$(awk -v device="$device" '$1 == device' /proc/mounts | wc -l)" -eq 1 ] || return 1
+  [ "$(awk -v path="$ENGINE_STORAGE" '$2 == path { print $3 }' /proc/mounts)" = ext4 ] || return 1
+  features=$(sudo tune2fs -l "$device" 2>/dev/null | sed -n 's/^Filesystem features:[[:space:]]*//p')
+  [ -n "$features" ] || return 1
+  case " $features " in
+    *" dir_index "*) return 1 ;;
+  esac
+  echo "$device"
+}
+
+copy_tree() {
+  sudo tar -C "$1" --exclude=./lost+found --xattrs --xattrs-include='*' --acls --numeric-owner --sparse -cpf - . |
+    sudo tar -C "$2" --xattrs --xattrs-include='*' --acls --numeric-owner -xpf -
+}
+
+reformat_engine_storage() {
+  local device used free
+  device=$(storage_device_to_reformat) || return 0
+  log_engine "Formatting $device again as ext4 with a directory index, keeping what $ENGINE_STORAGE holds"
+  used=$(sudo du -sxk "$ENGINE_STORAGE" | cut -f1)
+  free=$(df -Pk "$(dirname "$ENGINE_STORAGE_COPY")" | awk 'NR == 2 { print $4 }')
+  if [ "$used" -ge "$free" ]; then
+    log_engine "Not formatted: copying $ENGINE_STORAGE needs ${used} KB and the container has ${free} KB free"
+    return 0
+  fi
+  sudo rm -rf "$ENGINE_STORAGE_COPY"
+  sudo mkdir -p "$ENGINE_STORAGE_COPY"
+  if ! copy_tree "$ENGINE_STORAGE" "$ENGINE_STORAGE_COPY"; then
+    log_engine "Not formatted: copying $ENGINE_STORAGE failed"
+    sudo rm -rf "$ENGINE_STORAGE_COPY"
+    return 0
+  fi
+  if ! sudo umount "$ENGINE_STORAGE"; then
+    log_engine "Not formatted: $ENGINE_STORAGE could not be unmounted"
+    sudo rm -rf "$ENGINE_STORAGE_COPY"
+    return 0
+  fi
+  if ! sudo mkfs.ext4 -q -F "$device" >>"$ENGINE_LOG" 2>&1 || ! sudo mount "$device" "$ENGINE_STORAGE"; then
+    log_engine "Formatting $device failed. What $ENGINE_STORAGE held is in $ENGINE_STORAGE_COPY"
+    return 1
+  fi
+  if ! copy_tree "$ENGINE_STORAGE_COPY" "$ENGINE_STORAGE"; then
+    log_engine "Copying back into $ENGINE_STORAGE failed. What it held is in $ENGINE_STORAGE_COPY"
+    return 1
+  fi
+  sudo rm -rf "$ENGINE_STORAGE_COPY"
+  log_engine "Formatted $device again"
+}
 
 delegate_cgroup_controllers() {
   [ -f /sys/fs/cgroup/cgroup.controllers ] || return 0
@@ -67,7 +133,7 @@ run_container_engine() {
     return 0
   fi
   for attempt in $(seq "$ENGINE_ATTEMPTS"); do
-    echo "$(date '+%F %T') Starting the container engine (attempt $attempt of $ENGINE_ATTEMPTS)" >>"$ENGINE_LOG"
+    log_engine "Starting the container engine (attempt $attempt of $ENGINE_ATTEMPTS)"
     stop_engine
     clear_stale_engine_state
     delegate_cgroup_controllers
@@ -75,7 +141,7 @@ run_container_engine() {
     sleep "$attempt"
   done
   stop_engine
-  echo "$(date '+%F %T') The container engine did not start. See $ENGINE_LOG" >>"$ENGINE_LOG"
+  log_engine "The container engine did not start. See $ENGINE_LOG"
   return 1
 }
 
@@ -110,4 +176,5 @@ run_health_checks() {
   done
 }
 
+reformat_engine_storage
 run_container_engine && { run_health_checks >>"$ENGINE_LOG" 2>&1 & }
