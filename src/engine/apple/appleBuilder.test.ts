@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  cpusFit,
   hostCapacity,
+  memoryFit,
   projectResources,
   recommendedResources,
 } from '../../projects/projectResources.ts'
@@ -50,7 +52,18 @@ describe('project resources', () => {
     assert.deepEqual(recommendedResources([engineModule], small), { cpus: 2, memoryGigabytes: 4 })
     assert.deepEqual(
       projectResources({ resources: { cpus: 16, memoryGigabytes: 64 } }, [], m1Pro),
-      { cpus: 10, memoryGigabytes: 12 },
+      { cpus: 10, memoryGigabytes: 16 },
+    )
+  })
+
+  it('warns about choices that leave macOS too little, and refuses ones the Mac lacks', () => {
+    assert.deepEqual(
+      [6, 8, 10, 12].map((cpus) => cpusFit(cpus, m1Pro)),
+      ['fits', 'tight', 'tight', 'tooLarge'],
+    )
+    assert.deepEqual(
+      [12, 14, 16, 18].map((memory) => memoryFit(memory, m1Pro)),
+      ['fits', 'tight', 'tight', 'tooLarge'],
     )
   })
 
