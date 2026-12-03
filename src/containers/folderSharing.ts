@@ -1,6 +1,7 @@
 import path from 'node:path'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { recommendedMachineMemoryMebibytes } from '../engine/dockerCompatible/podmanMachine.ts'
+import { type RuntimeName, runtimeDisplayNames } from '../engine/runtimeNames.ts'
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { displayPath, homeDirectory, isMacOS, isWindows } from '../system/platform.ts'
@@ -18,12 +19,16 @@ function isNetworkFolder(folder: string): boolean {
   return folder.startsWith('\\\\')
 }
 
-export function folderSharingWarning(folder: string): string | undefined {
+// Apple's container mounts any folder your user can open, so only Podman and Docker, which
+// share a fixed list of folders with their virtual machine, need a warning.
+export function folderSharingWarning(folder: string, runtime: RuntimeName): string | undefined {
+  if (runtime === 'apple') return undefined
+  const engine = runtimeDisplayNames[runtime]
   if (isMacOS && !isInsideHomeFolder(folder)) {
-    return 'Outside your home folder, so Podman or Docker may need to be told to share it.'
+    return `Outside your home folder, so ${engine} may need to be told to share it.`
   }
   if (isWindows && isNetworkFolder(folder)) {
-    return 'On a network drive, which Podman and Docker cannot reach. Use a folder on a local drive.'
+    return `On a network drive, which ${engine} cannot reach. Use a folder on a local drive.`
   }
   return undefined
 }
