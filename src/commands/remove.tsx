@@ -1,6 +1,7 @@
 import { Text } from 'ink'
 import { type CommandDefinition, type Invocation, yesFlag } from '../cli/CommandDefinition.ts'
 import { removeContainer } from '../containers/containerCreation.ts'
+import { sharedCacheVolume } from '../containers/naming.ts'
 import { removeImage, removeProjectVolumes } from '../containers/removal.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { moduleVolumes } from '../modules/moduleSelection.ts'
@@ -22,6 +23,7 @@ async function run(invocation: Invocation): Promise<number> {
     commandName: 'rm',
     question: 'Which project do you want to remove?',
   })
+  const cacheIsShared = engine.cacheVolume(project.name).name === sharedCacheVolume
   await confirmDestructiveAction({
     invocation,
     commandLine: `ampul rm ${project.name}`,
@@ -32,9 +34,13 @@ async function run(invocation: Invocation): Promise<number> {
         : 'The container',
       'The image',
       ...moduleVolumes(project, moduleCatalog()).map((volume) => volume.contents),
+      ...(cacheIsShared ? [] : ['Its package cache in ~/.cache']),
       `The settings in ${displayPath(projectSettingsFile(project.name))}`,
     ],
-    kept: ['The shared package cache, used by your other projects', 'Every folder on this machine'],
+    kept: [
+      ...(cacheIsShared ? ['The shared package cache, used by your other projects'] : []),
+      'Every folder on this machine',
+    ],
     yesLabel: `Remove ${project.name}`,
   })
 
@@ -77,7 +83,7 @@ export const removeCommand: CommandDefinition = {
   ],
   flags: [yesFlag],
   description: [
-    'Deletes the project’s container (and cloned repositories in ~/work with it), its image, the data of containers that ran inside it, and its settings. The shared package cache and every folder on this machine are kept.',
+    'Deletes the project’s container (and cloned repositories in ~/work with it), its image, the data of containers that ran inside it, and its settings. The shared package cache and every folder on this machine are kept. With Apple container, each project has its own package cache, which goes with it.',
     'It shows exactly what goes before asking you to confirm.',
   ],
   examples: [
