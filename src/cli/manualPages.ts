@@ -127,7 +127,10 @@ export function overviewManualPage(commands: CommandDefinition[]): string {
     {
       heading: 'ENVIRONMENT',
       body: definitionList([
-        ['AMPUL_RUNTIME', 'apple (macOS only), podman or docker. Overrides the runtime in settings.json.'],
+        [
+          'AMPUL_RUNTIME',
+          'apple (macOS only), podman or docker. Overrides the runtime in settings.json.',
+        ],
         ['NO_COLOR', 'Turns colors off.'],
       ]),
     },
