@@ -1,7 +1,7 @@
 {
   "label": "AWS CLI",
   "description": "Amazon's command line for AWS, the aws command, version 2.",
-  "version": "2.42.4",
+  "version": "2.43.2",
   "selectedByDefault": false,
   "downloads": [
     {
@@ -11,8 +11,8 @@
         "amd64": "x86_64"
       },
       "sha256": {
-        "arm64": "d0203a83caa162118c128ad16bc6c11835e998bd23763a3b195aeb323c78d010",
-        "amd64": "8998885d7fc32370c50efc2e44746c34b222a03d70015113a5554f98be79165c"
+        "arm64": "52e04e8ca1543c04096cbea59e5cad719b7f3fbefe78745ada59eab35cee1a04",
+        "amd64": "2202f3325020120d15bb607616addab35844abc415ed948a325aa8d6b634b705"
       },
       "installTo": "/opt/aws-cli-installer"
     }

@@ -1,7 +1,7 @@
 {
   "label": "Kotlin",
   "description": "The Kotlin compiler, kotlinc. It runs on Java, which is selected with it. Gradle and Maven projects bring their own Kotlin.",
-  "version": "2.4.21",
+  "version": "2.5.0",
   "selectedByDefault": false,
   "requires": [
     "java"
@@ -14,8 +14,8 @@
         "amd64": "any"
       },
       "sha256": {
-        "arm64": "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd",
-        "amd64": "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd"
+        "arm64": "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
+        "amd64": "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27"
       },
       "installTo": "/opt/kotlin"
     }

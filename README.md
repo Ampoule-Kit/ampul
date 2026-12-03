@@ -131,7 +131,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                               | Notes                                                                                                                |
 | ------------------- | :-----: | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Neovim**          |   ✅    | **0.12** · 0.12.6<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
+| **Neovim**          |   ✅    | **0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
 | **tree-sitter CLI** |   ✅    | 0.27.2                                 | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
 | **Helix**           |   ➖    | 25.07.1                                | Modal editor, `hx`, with language server support built in.                                                           |
 
@@ -139,7 +139,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool        | Default | Versions       | Notes                                             |
 | ----------- | :-----: | -------------- | ------------------------------------------------- |
-| **lazygit** |   ✅    | 0.66.3         | Terminal UI for git.                              |
+| **lazygit** |   ✅    | 0.67.0         | Terminal UI for git.                              |
 | **Yazi**    |   ✅    | 26.9.1         | Terminal file manager.                            |
 | **Zellij**  |   ✅    | 0.46.1         | Terminal multiplexer.                             |
 | **tmux**    |   ➖    | Ubuntu package | Terminal multiplexer, if you prefer it to Zellij. |
@@ -153,21 +153,21 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool            | Default | Versions | Notes                                                          |
 | --------------- | :-----: | -------- | -------------------------------------------------------------- |
-| **Claude Code** |   ✅    | 2.1.332  | Coding agent for the terminal. Start it with `claude`.         |
-| **Codex CLI**   |   ➖    | 0.172.0  | OpenAI's coding agent. Start it with `codex`.                  |
-| **Gemini CLI**  |   ➖    | 0.71.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
+| **Claude Code** |   ✅    | 2.1.335  | Coding agent for the terminal. Start it with `claude`.         |
+| **Codex CLI**   |   ➖    | 0.173.0  | OpenAI's coding agent. Start it with `codex`.                  |
+| **Gemini CLI**  |   ➖    | 0.72.0   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
 
 #### Languages
 
 | Tool                | Default | Versions                                                                        | Notes                                                                     |
 | ------------------- | :-----: | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Node.js**         |   ✅    | **26 LTS** · 26.13.1<br>**24 LTS** · 24.22.3<br>**22 LTS** · 22.23.5            | With npm.                                                                 |
+| **Node.js**         |   ✅    | **26 LTS** · 26.14.0<br>**24 LTS** · 24.23.0<br>**22 LTS** · 22.23.5            | With npm.                                                                 |
 | **build-essential** |   ✅    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
 | **Python**          |   ➖    | Ubuntu package                                                                  | Python 3 with pip, venv and development headers.                          |
 | **Java (Temurin)**  |   ➖    | **25 LTS** · 25.0.5.1+2<br>**21 LTS** · 21.0.13.1+2<br>**17 LTS** · 17.0.21.1+2 | Eclipse Temurin JDK with `JAVA_HOME` set.                                 |
 | **Go**              |   ➖    | **1.27** · 1.27.4<br>**1.26** · 1.26.11                                         | Module cache kept across rebuilds. `go install` puts tools in `~/go/bin`. |
-| **Rust**            |   ➖    | rust 1.100.0<br>rustup 1.29.3                                                   | With clippy, rustfmt and rust-analyzer. Brings build-essential.           |
-| **Kotlin**          |   ➖    | 2.4.21                                                                          | The `kotlinc` compiler. Brings Java.                                      |
+| **Rust**            |   ➖    | rust 1.100.1<br>rustup 1.29.3                                                   | With clippy, rustfmt and rust-analyzer. Brings build-essential.           |
+| **Kotlin**          |   ➖    | 2.5.0                                                                           | The `kotlinc` compiler. Brings Java.                                      |
 | **Zig**             |   ➖    | 0.17.1                                                                          | Also a C and C++ compiler, with `zig cc`.                                 |
 | **Bun**             |   ➖    | 1.4.5                                                                           | JavaScript runtime and package manager, `bun` and `bunx`.                 |
 
@@ -175,10 +175,10 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                    | Notes                                                                                 |
 | ------------------- | :-----: | --------------------------- | ------------------------------------------------------------------------------------- |
-| **pnpm**            |   ➖    | 12.23.0                     | Node.js package manager. Brings Node.js.                                              |
-| **uv**              |   ➖    | 0.13.10                     | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
+| **pnpm**            |   ➖    | 12.25.1                     | Node.js package manager. Brings Node.js.                                              |
+| **uv**              |   ➖    | 0.13.12                     | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
 | **Maven**           |   ➖    | 3.10.2                      | Brings Java.                                                                          |
-| **Gradle**          |   ➖    | 9.9.2                       | For projects without a Gradle wrapper, and for `gradle init`. Brings Java.            |
+| **Gradle**          |   ➖    | 9.9.3                       | For projects without a Gradle wrapper, and for `gradle init`. Brings Java.            |
 | **CMake and Ninja** |   ➖    | cmake 4.5.1<br>ninja 1.13.2 | For C and C++ projects. Brings build-essential.                                       |
 
 #### .NET
@@ -194,10 +194,10 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **kubectl**   |   ➖    | **1.37** · 1.37.3<br>**1.36** · 1.36.7<br>**1.35** · 1.35.11 | Kubernetes command line. Pick the version of your cluster.                            |
 | **Helm**      |   ➖    | **4** · 4.3.2<br>**3** · 3.22.1                              | Kubernetes package manager. Pick the major version your charts expect.                |
 | **k3d**       |   ➖    | 5.9.0                                                        | Local k3s Kubernetes clusters in containers. Brings the container engine and kubectl. |
-| **Terraform** |   ➖    | **1.17** · 1.17.2<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9  | Infrastructure as code. Update checks are turned off.                                 |
-| **Ansible**   |   ➖    | ansible 15.0.0<br>core 2.22.0                                | With the community collections, on its own Python 3.14. Brings uv.                    |
-| **Azure CLI** |   ➖    | 2.93.0                                                       | The `az` command. Telemetry is turned off.                                            |
-| **AWS CLI**   |   ➖    | 2.42.4                                                       | The `aws` command, version 2.                                                         |
+| **Terraform** |   ➖    | **1.17** · 1.17.3<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9  | Infrastructure as code. Update checks are turned off.                                 |
+| **Ansible**   |   ➖    | ansible 15.1.0<br>core 2.22.1                                | With the community collections, on its own Python 3.14. Brings uv.                    |
+| **Azure CLI** |   ➖    | 2.94.0                                                       | The `az` command. Telemetry is turned off.                                            |
+| **AWS CLI**   |   ➖    | 2.43.2                                                       | The `aws` command, version 2.                                                         |
 
 #### Databases
 
@@ -210,7 +210,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                     | Default | Versions | Notes                                                                                                                         |
 | ------------------------ | :-----: | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Playwright libraries** |   ➖    | 1.65.1   | System libraries for Playwright's browsers. Your project's Playwright downloads the browsers into `~/.cache`. Brings Node.js. |
+| **Playwright libraries** |   ➖    | 1.65.2   | System libraries for Playwright's browsers. Your project's Playwright downloads the browsers into `~/.cache`. Brings Node.js. |
 
 #### Game engines
 
@@ -228,7 +228,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                 | Default | Versions                        | Notes                                                                                   |
 | -------------------- | :-----: | ------------------------------- | --------------------------------------------------------------------------------------- |
-| **Container engine** |   ➖    | docker 29.10.1<br>compose 5.8.0 | Podman (Ubuntu package) with the docker CLI and compose. The container runs privileged. |
+| **Container engine** |   ➖    | docker 29.10.1<br>compose 5.8.1 | Podman (Ubuntu package) with the docker CLI and compose. The container runs privileged. |
 
 Selecting a tool also selects the tools it brings, so they are installed together.
 
