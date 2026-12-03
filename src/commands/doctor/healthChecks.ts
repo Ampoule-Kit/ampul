@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import sea from 'node:sea'
-import { ContainerEngine } from '../../engine/ContainerEngine.ts'
+import type { ContainerEngine } from '../../engine/ContainerEngine.ts'
+import { engineFor } from '../../engine/engineFactory.ts'
 import { diagnoseEngine } from '../../engine/engineReadiness.ts'
 import {
   listPodmanMachines,
@@ -10,7 +11,7 @@ import {
   preferredMachine,
   recommendedMachineMemoryMebibytes,
   usesPodmanMachine,
-} from '../../engine/podmanMachine.ts'
+} from '../../engine/dockerCompatible/podmanMachine.ts'
 import { selectRuntime } from '../../engine/runtimeSelection.ts'
 import { asProblem, type ProblemFix } from '../../problems/Problem.ts'
 import { findExecutable } from '../../system/executables.ts'
@@ -39,7 +40,7 @@ function failureFrom(title: string, error: unknown): HealthCheck {
 async function runtimeChecks(): Promise<HealthCheck[]> {
   let engine: ContainerEngine
   try {
-    engine = new ContainerEngine(selectRuntime())
+    engine = engineFor(selectRuntime())
   } catch (error) {
     return [failureFrom('Container runtime', error)]
   }

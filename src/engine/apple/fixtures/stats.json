@@ -1,0 +1,14 @@
+[
+  {
+    "blockReadBytes": 1950720,
+    "blockWriteBytes": 8192,
+    "cpuUsageUsec": 11542,
+    "cpuUtilization": 0.0015286180479823015,
+    "id": "probe",
+    "memoryLimitBytes": 2147483648,
+    "memoryUsageBytes": 3264512,
+    "networkRxBytes": 14431,
+    "networkTxBytes": 602,
+    "numProcesses": 2
+  }
+]

@@ -45,7 +45,7 @@ async function run(invocation: Invocation): Promise<number> {
         run: async () => {
           await stopAllPortForwarding()
           await removeEveryAmpulContainer(engine)
-          await removeLanNetwork(engine)
+          if (engine.managesLanNetwork) await removeLanNetwork(engine)
         },
       },
       { title: 'Remove every ampul image', run: () => removeEveryAmpulImage(engine) },

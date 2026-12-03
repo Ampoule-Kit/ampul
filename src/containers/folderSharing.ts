@@ -1,6 +1,6 @@
 import path from 'node:path'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
-import { recommendedMachineMemoryMebibytes } from '../engine/podmanMachine.ts'
+import { recommendedMachineMemoryMebibytes } from '../engine/dockerCompatible/podmanMachine.ts'
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { displayPath, homeDirectory, isMacOS, isWindows } from '../system/platform.ts'
