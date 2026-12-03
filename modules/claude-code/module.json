@@ -1,11 +1,7 @@
 {
   "label": "Claude Code",
   "description": "Anthropic's coding agent for the terminal. Start it with claude.",
-  "version": "2.1.332",
-  "latestVersion": {
-    "url": "https://downloads.claude.ai/claude-code-releases/latest",
-    "match": "^([0-9]+\\.[0-9]+\\.[0-9]+)"
-  },
+  "version": "2.1.335",
   "selectedByDefault": true,
   "downloads": [
     {
@@ -15,8 +11,8 @@
         "amd64": "x64"
       },
       "sha256": {
-        "arm64": "50c305fcb8912851ce774429131d94ed6f84edbe3d8d0ed7a59dade5d893acc0",
-        "amd64": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
+        "arm64": "118fd760c9d782a5068216f28fb5c6f47cdfe14cec629c9236685a96670dc6c8",
+        "amd64": "bddfd8542422b9ffa26d9d21e5cad439fa825a211ec471cbe36b79ba51fbd848"
       },
       "installTo": "/opt/claude-code",
       "fileName": "claude",
@@ -27,6 +23,10 @@
   ],
   "environment": {
     "DISABLE_AUTOUPDATER": "1"
+  },
+  "latestVersion": {
+    "url": "https://downloads.claude.ai/claude-code-releases/latest",
+    "match": "^([0-9]+\\.[0-9]+\\.[0-9]+)"
   },
   "check": "claude --version"
 }

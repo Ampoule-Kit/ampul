@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { outputLines } from '../containers/containerErrors.ts'
 import { containerName } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
-import { listPodmanMachines, preferredMachine } from '../engine/podmanMachine.ts'
+import { listPodmanMachines, preferredMachine } from '../engine/dockerCompatible/podmanMachine.ts'
 import { Problem } from '../problems/Problem.ts'
 
 export const lanNetworkName = 'ampul-lan'

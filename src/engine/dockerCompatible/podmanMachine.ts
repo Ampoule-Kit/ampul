@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { isLinux } from '../system/platform.ts'
-import type { ContainerEngine } from './ContainerEngine.ts'
+import { isLinux } from '../../system/platform.ts'
+import type { ContainerEngine } from '../ContainerEngine.ts'
 
 export interface PodmanMachine {
   name: string

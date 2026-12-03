@@ -1,6 +1,8 @@
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import { isLinux, isMacOS } from '../system/platform.ts'
-import { ContainerEngine } from './ContainerEngine.ts'
+import { AppleContainerEngine } from './apple/AppleContainerEngine.ts'
+import { diagnoseAppleEngine } from './apple/appleReadiness.ts'
+import type { ContainerEngine } from './ContainerEngine.ts'
 import {
   listPodmanMachines,
   mebibytesAsGigabytes,
@@ -8,7 +10,8 @@ import {
   preferredMachine,
   recommendedMachineMemoryMebibytes,
   usesPodmanMachine,
-} from './podmanMachine.ts'
+} from './dockerCompatible/podmanMachine.ts'
+import { engineFor } from './engineFactory.ts'
 import { selectRuntime } from './runtimeSelection.ts'
 
 export interface EngineRepair {
@@ -22,10 +25,14 @@ export type EngineDiagnosis =
   | { ready: false; engine: ContainerEngine; problem: Problem; repair?: EngineRepair | undefined }
 
 export function createEngine(): ContainerEngine {
-  return new ContainerEngine(selectRuntime())
+  return engineFor(selectRuntime())
 }
 
 export async function diagnoseEngine(engine: ContainerEngine): Promise<EngineDiagnosis> {
+  if (engine instanceof AppleContainerEngine) {
+    const diagnosis = await diagnoseAppleEngine(engine)
+    return diagnosis ? { ready: false, engine, ...diagnosis } : { ready: true, engine }
+  }
   const { reachable, errorOutput } = await engine.reachability()
   if (reachable) return { ready: true, engine }
   if (usesPodmanMachine(engine)) return diagnosePodmanMachine(engine, errorOutput)

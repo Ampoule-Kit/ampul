@@ -24,7 +24,7 @@ export async function stopContainer(engine: ContainerEngine, projectName: string
     fixes: [
       {
         description: 'Force it to stop',
-        command: `${engine.runtime} kill ${containerName(projectName)}`,
+        command: `${engine.commandName} kill ${containerName(projectName)}`,
       },
     ],
   })

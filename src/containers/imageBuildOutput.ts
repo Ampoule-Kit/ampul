@@ -7,7 +7,8 @@ export interface BuildStep {
 }
 
 const podmanStepPattern = /STEP (\d+)\/(\d+): (.*)$/
-const dockerStepPattern = /^#\d+ \[[\w-]*\s+(\d+)\/(\d+)\] (.*)$/
+// BuildKit's plain output: Docker writes [stage n/m], Apple's container [os/arch stage n/m].
+const dockerStepPattern = /^#\d+ \[(?:[\w-]+\/[\w/-]+\s+)?[\w-]*\s+(\d+)\/(\d+)\] (.*)$/
 const moduleInstallPattern = /install-module\.sh ([\w-]+)(?: ([\w.-]+))?/
 const outOfMemoryPattern = /out of memory|signal: killed|exit code: 137/i
 

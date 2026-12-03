@@ -113,6 +113,7 @@ The page at `url` is read, and the highest version captured by the regular expre
 ```json
 "container": {
   "privileged": true,
+  "memoryGigabytes": 8,
   "volumes": [
     {
       "name": "engine",
@@ -123,7 +124,7 @@ The page at `url` is read, and the highest version captured by the regular expre
 }
 ```
 
-A privileged module makes the whole container privileged, and ampul warns about it before creating the project. Each volume is created for the project as `ampul-<project>-<name>`, mounted at `path`, kept across rebuilds and removed with `ampul rm`. `contents` is how `ampul rebuild` and `ampul rm` describe what it holds. Volume names must be unique across all modules.
+A privileged module makes the whole container privileged, and ampul warns about it before creating the project. Each volume is created for the project as `ampul-<project>-<name>`, mounted at `path`, kept across rebuilds and removed with `ampul rm`. `contents` is how `ampul rebuild` and `ampul rm` describe what it holds. Volume names must be unique across all modules. `memoryGigabytes` is the memory a project with the module should get where the container engine gives each container its own memory, as Apple's `container` does; ampul uses the highest of the project's modules, and at least 4 GB.
 
 ## Checks
 

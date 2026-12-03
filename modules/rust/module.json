@@ -1,7 +1,7 @@
 {
   "label": "Rust",
   "description": "rustup with the stable Rust toolchain: rustc, cargo, clippy, rustfmt and rust-analyzer. It builds with build-essential, which is selected with it.",
-  "version": "1.100.0",
+  "version": "1.100.1",
   "selectedByDefault": false,
   "requires": [
     "build-essential"

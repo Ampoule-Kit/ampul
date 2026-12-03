@@ -1,8 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import sea from 'node:sea'
-import { ContainerEngine } from '../../engine/ContainerEngine.ts'
-import { diagnoseEngine } from '../../engine/engineReadiness.ts'
+import { AppleContainerEngine } from '../../engine/apple/AppleContainerEngine.ts'
+import { builderState, recommendedBuilderResources } from '../../engine/apple/appleBuilder.ts'
+import {
+  defaultKernelPath,
+  hasDefaultKernel,
+  installKernelCommand,
+  startServiceCommand,
+} from '../../engine/apple/appleReadiness.ts'
+import type { ContainerEngine } from '../../engine/ContainerEngine.ts'
 import {
   listPodmanMachines,
   machineMemoryCommand,
@@ -10,9 +17,12 @@ import {
   preferredMachine,
   recommendedMachineMemoryMebibytes,
   usesPodmanMachine,
-} from '../../engine/podmanMachine.ts'
+} from '../../engine/dockerCompatible/podmanMachine.ts'
+import { engineFor } from '../../engine/engineFactory.ts'
+import { diagnoseEngine } from '../../engine/engineReadiness.ts'
 import { selectRuntime } from '../../engine/runtimeSelection.ts'
 import { asProblem, type ProblemFix } from '../../problems/Problem.ts'
+import { hostCapacity } from '../../projects/projectResources.ts'
 import { findExecutable } from '../../system/executables.ts'
 import { displayPath, homeDirectory, isRunningAsRoot } from '../../system/platform.ts'
 import { captureCommand } from '../../system/processes.ts'
@@ -39,7 +49,7 @@ function failureFrom(title: string, error: unknown): HealthCheck {
 async function runtimeChecks(): Promise<HealthCheck[]> {
   let engine: ContainerEngine
   try {
-    engine = new ContainerEngine(selectRuntime())
+    engine = engineFor(selectRuntime())
   } catch (error) {
     return [failureFrom('Container runtime', error)]
   }
@@ -67,7 +77,58 @@ async function runtimeChecks(): Promise<HealthCheck[]> {
     const machine = preferredMachine(await listPodmanMachines(engine))
     if (machine) checks.push(machineMemoryCheck(machine.name, machine.memoryMebibytes))
   }
+  if (engine instanceof AppleContainerEngine) checks.push(...(await appleChecks(engine)))
   return checks
+}
+
+const bytesPerGigabyte = 1024 ** 3
+
+async function appleChecks(engine: AppleContainerEngine): Promise<HealthCheck[]> {
+  const { status } = await engine.systemStatus()
+  const service: HealthCheck = status.running
+    ? {
+        title: 'Apple container service',
+        status: 'pass',
+        detail: `Running, version ${status.serverVersion ?? 'unknown'}.`,
+      }
+    : {
+        title: 'Apple container service',
+        status: 'fail',
+        detail: `Not running (${status.status}).`,
+        fixes: [{ description: 'Start it', command: startServiceCommand.join(' ') }],
+      }
+  if (!status.running) return [service]
+  const kernel: HealthCheck = hasDefaultKernel(status)
+    ? {
+        title: 'Linux kernel',
+        status: 'pass',
+        detail: `Installed at ${displayPath(defaultKernelPath(status))}.`,
+      }
+    : {
+        title: 'Linux kernel',
+        status: 'fail',
+        detail: 'None is installed, so no container can start.',
+        fixes: [
+          {
+            description: 'Install the recommended kernel',
+            command: installKernelCommand.join(' '),
+          },
+        ],
+      }
+  const wanted = recommendedBuilderResources(hostCapacity())
+  const builder = await builderState(engine)
+  const current = builder
+    ? ` The builder is ${builder.state} with ${builder.cpus} CPUs and ${Math.round(builder.memoryBytes / bytesPerGigabyte)} GB.`
+    : ''
+  return [
+    service,
+    kernel,
+    {
+      title: 'Image builder',
+      status: 'pass',
+      detail: `ampul starts it with ${wanted.cpus} CPUs and ${wanted.memoryGigabytes} GB memory for each build, and stops it afterwards to give the memory back.${current}`,
+    },
+  ]
 }
 
 function machineMemoryCheck(machineName: string, memoryMebibytes: number): HealthCheck {

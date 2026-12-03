@@ -1,12 +1,12 @@
+import type { ContainerRunContext } from '../engine/ContainerEngine.ts'
 import {
   tunnelContainerPort,
   tunnelPortVariable,
   tunnelPublishArgument,
   tunnelTokenVariable,
 } from '../forwarding/tunnel.ts'
-import type { ModuleDefinition } from '../modules/ModuleDefinition.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import { type HostMount, volumeArgument } from './hostConfigMounts.ts'
+import { volumeArgument } from './hostConfigMounts.ts'
 import {
   containerHome,
   containerName,
@@ -15,15 +15,6 @@ import {
   projectLabel,
   sharedCacheVolume,
 } from './naming.ts'
-
-export interface ContainerRunContext {
-  isRootlessPodman: boolean
-  hostMounts: HostMount[]
-  modules: ModuleDefinition[]
-  tunnelToken: string
-  timeZone: string | undefined
-  sharesHostNetwork: boolean
-}
 
 function identityArguments(project: ProjectSettings): string[] {
   return [

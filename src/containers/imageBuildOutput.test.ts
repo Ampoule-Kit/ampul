@@ -7,7 +7,7 @@ import {
 } from './imageBuildOutput.ts'
 
 describe('image build output', () => {
-  it('reads the step counter of Podman and Docker', () => {
+  it('reads the step counter of Podman, Docker and Apple container', () => {
     assert.deepEqual(parseBuildStep('[2/2] STEP 7/46: RUN /opt/ampul/install-module.sh runtime'), {
       number: 7,
       total: 46,
@@ -21,6 +21,11 @@ describe('image build output', () => {
         instruction: 'COPY modules/runtime/ /opt/ampul/modules/runtime/',
       },
     )
+    assert.deepEqual(
+      parseBuildStep('#12 [linux/arm64 ampul 5/8] RUN /opt/ampul/install-module.sh node 26'),
+      { number: 5, total: 8, instruction: 'RUN /opt/ampul/install-module.sh node 26' },
+    )
+    assert.equal(parseBuildStep('#2 [internal] load build definition from Dockerfile'), undefined)
     assert.equal(parseBuildStep('Get:15 http://ports.ubuntu.com resolute InRelease'), undefined)
   })
 

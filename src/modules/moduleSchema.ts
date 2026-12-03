@@ -57,6 +57,7 @@ export const moduleVolumeSchema = z.strictObject({
 export const moduleContainerSchema = z.strictObject({
   privileged: z.boolean().optional(),
   volumes: z.array(moduleVolumeSchema).optional(),
+  memoryGigabytes: z.int().min(1).optional(),
 })
 
 export const moduleVersionSchema = z.strictObject({
@@ -146,6 +147,7 @@ export const moduleFileSchema = moduleFileSourceSchema.transform((source) => ({
   container: {
     privileged: source.container?.privileged ?? false,
     volumes: source.container?.volumes ?? [],
+    memoryGigabytes: source.container?.memoryGigabytes,
   },
   mutuallyExclusiveWith: source.mutuallyExclusiveWith ?? [],
 }))
@@ -165,4 +167,5 @@ export type ModuleCatalogFile = z.infer<typeof moduleCatalogFileSchema>
 export interface ModuleContainerSettings {
   privileged: boolean
   volumes: ModuleVolume[]
+  memoryGigabytes?: number | undefined
 }

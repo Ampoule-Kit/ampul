@@ -19,9 +19,9 @@ export async function buildInstallTestBase(
   baseImage: string,
 ): Promise<void> {
   console.log('==> Building the base image to test installs in')
-  const { exitCode, stderr } = await engine.capture([
+  // No --quiet: Apple's container 1.7.1 hangs before building with it.
+  const { exitCode, stdout, stderr } = await engine.capture([
     'build',
-    '--quiet',
     '--file',
     path.join(repositoryRoot, 'image', 'base.Containerfile'),
     '--target',
@@ -34,7 +34,10 @@ export async function buildInstallTestBase(
     `UBUNTU_IMAGE=${baseImage}`,
     repositoryRoot,
   ])
-  if (exitCode !== 0) throw new Error(`The base image did not build:\n${stderr}`)
+  if (exitCode !== 0) {
+    const output = `${stdout}${stderr}`.trim().split('\n').slice(-failureOutputLines).join('\n')
+    throw new Error(`The base image did not build:\n${output}`)
+  }
 }
 
 function stageModules(
@@ -111,8 +114,8 @@ export async function runInstallTest(
     const { exitCode, stdout, stderr } = await engine.capture([
       'run',
       '--rm',
-      '--security-opt',
-      'label=disable',
+      // SELinux labelling is for Podman and Docker; Apple's container has no --security-opt.
+      ...(engine.runtime === 'apple' ? [] : ['--security-opt', 'label=disable']),
       '--volume',
       `${stagingDirectory}:/opt/ampul:ro`,
       '--volume',

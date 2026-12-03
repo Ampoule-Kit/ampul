@@ -5,9 +5,18 @@ LOG_DIR=/tmp/ampul
 MODULES_DIR=/opt/ampul/modules
 INSTALLED_MODULES=/opt/ampul/installed-modules
 
+# With Apple's container, the container uses the SSH agent of the Mac (container run --ssh).
 start_ssh_agent() {
+  [ -n "${AMPUL_HOST_SSH_AGENT:-}" ] && [ -S "$SSH_AUTH_SOCK" ] && return 0
   rm -f "$SSH_AUTH_SOCK"
   ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null
+}
+
+# A new volume can come up owned by root, as Apple's container formats each one as a fresh
+# disk. The cache in the home folder must belong to the user.
+own_cache_folder() {
+  [ -d "$HOME/.cache" ] && [ ! -O "$HOME/.cache" ] || return 0
+  sudo chown "$(id -u):$(id -g)" "$HOME/.cache"
 }
 
 run_module_start_scripts() {
@@ -26,6 +35,7 @@ start_port_tunnel() {
 }
 
 mkdir -p "$LOG_DIR"
+own_cache_folder
 start_ssh_agent
 run_module_start_scripts
 start_port_tunnel

@@ -1,6 +1,7 @@
 import path from 'node:path'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
-import { recommendedMachineMemoryMebibytes } from '../engine/podmanMachine.ts'
+import { recommendedMachineMemoryMebibytes } from '../engine/dockerCompatible/podmanMachine.ts'
+import { type RuntimeName, runtimeDisplayNames } from '../engine/runtimeNames.ts'
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { displayPath, homeDirectory, isMacOS, isWindows } from '../system/platform.ts'
@@ -18,12 +19,16 @@ function isNetworkFolder(folder: string): boolean {
   return folder.startsWith('\\\\')
 }
 
-export function folderSharingWarning(folder: string): string | undefined {
+// Apple's container mounts any folder your user can open, so only Podman and Docker, which
+// share a fixed list of folders with their virtual machine, need a warning.
+export function folderSharingWarning(folder: string, runtime: RuntimeName): string | undefined {
+  if (runtime === 'apple') return undefined
+  const engine = runtimeDisplayNames[runtime]
   if (isMacOS && !isInsideHomeFolder(folder)) {
-    return 'Outside your home folder, so Podman or Docker may need to be told to share it.'
+    return `Outside your home folder, so ${engine} may need to be told to share it.`
   }
   if (isWindows && isNetworkFolder(folder)) {
-    return 'On a network drive, which Podman and Docker cannot reach. Use a folder on a local drive.'
+    return `On a network drive, which ${engine} cannot reach. Use a folder on a local drive.`
   }
   return undefined
 }
@@ -44,6 +49,18 @@ function topLevelFolder(folder: string): string {
 
 function sharingFixes(engine: ContainerEngine, folders: string[]): ProblemFix[] {
   const shownFolders = folders.map(displayPath).join(', ')
+  if (isMacOS && engine.runtime === 'apple') {
+    return [
+      {
+        description: `Make sure you can open ${shownFolders}`,
+        command: `ls -ld ${folders.join(' ')}`,
+      },
+      {
+        description:
+          'If it is in Documents, Desktop, Downloads or on an external drive, allow your terminal to reach it in System Settings, Privacy & Security, Files and Folders',
+      },
+    ]
+  }
   if (isMacOS && engine.runtime === 'podman') {
     const sharedFolders = new Set([...podmanMachineDefaultShares, ...folders.map(topLevelFolder)])
     const volumes = [...sharedFolders].map((folder) => `--volume ${folder}:${folder}`).join(' ')
@@ -80,6 +97,9 @@ function sharingFixes(engine: ContainerEngine, folders: string[]): ProblemFix[] 
 }
 
 function sharingExplanation(engine: ContainerEngine, folders: string[]): string {
+  if (isMacOS && engine.runtime === 'apple') {
+    return 'Apple container shares each folder with the container’s virtual machine as your user, so the folder must be one your user, and macOS privacy settings, let it open.'
+  }
   if (isMacOS || isWindows) {
     return `${engine.displayName} runs containers in a virtual machine, which only sees the folders it shares with this computer.`
   }

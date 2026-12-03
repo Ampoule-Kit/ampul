@@ -19,6 +19,9 @@ const noHostSetup = {
   tunnelToken: 'abc',
   timeZone: undefined,
   sharesHostNetwork: false,
+  resources: { cpus: 4, memoryGigabytes: 4 },
+  cacheVolume: 'ampul-cache',
+  hostSshAgent: false,
 }
 
 describe('containerRunArguments', () => {

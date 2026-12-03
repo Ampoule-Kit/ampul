@@ -6,6 +6,11 @@ import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import { installationOrder, privilegedModuleLabels } from '../../modules/moduleSelection.ts'
 import { describeCodeSource } from '../../projects/codeSources.ts'
 import type { CodeSource, ProjectSettings } from '../../projects/ProjectSettings.ts'
+import {
+  describeResources,
+  type HostCapacity,
+  projectResources,
+} from '../../projects/projectResources.ts'
 import { describeTools, describeVersions } from '../../projects/projectSummary.ts'
 import { joinInProse, pluralize } from '../../text/prose.ts'
 import { Question } from '../components/Question.tsx'
@@ -20,6 +25,7 @@ export interface ReviewContext {
   mode: 'new' | 'config'
   runtimeDescription: string
   lanSupport: LanSupport
+  host: HostCapacity | undefined
   originalSettings?: ProjectSettings
   editableSteps: { id: string; title: string }[]
   onAction: (action: ProjectFormAction, draft: ProjectDraft) => void
@@ -138,16 +144,26 @@ function networkText(settings: ProjectSettings): string {
   return settings.lan.enabled ? 'This machine and devices on your network' : 'Only this machine'
 }
 
+function resourcesText(host: HostCapacity): (settings: ProjectSettings) => string {
+  return (settings) =>
+    describeResources(
+      projectResources(settings, installationOrder(settings, moduleCatalog()), host),
+    )
+}
+
 const textsThatNeedRebuild = [codeSourceText, describeTools, describeVersions]
 
 export function needsRebuild(
   original: ProjectSettings | undefined,
   current: ProjectSettings,
   lanSupport: LanSupport,
+  host?: HostCapacity,
 ) {
-  const changesThatNeedRebuild = changesNeedRebuild(lanSupport)
-    ? [...textsThatNeedRebuild, networkText]
-    : textsThatNeedRebuild
+  const changesThatNeedRebuild = [
+    ...textsThatNeedRebuild,
+    ...(changesNeedRebuild(lanSupport) ? [networkText] : []),
+    ...(host ? [resourcesText(host)] : []),
+  ]
   return (
     original === undefined ||
     changesThatNeedRebuild.some((describe) => hasChanged(original, describe, current))
@@ -206,6 +222,13 @@ export function ReviewStep({
             changed={hasChanged(original, describeVersions, project)}
           />
         )}
+        {context.host && (
+          <SummaryRow
+            label="Resources"
+            value={resourcesText(context.host)(project)}
+            changed={hasChanged(original, resourcesText(context.host), project)}
+          />
+        )}
         <SummaryRow
           label="Network"
           value={networkText(project)}
@@ -243,7 +266,10 @@ export function ReviewStep({
       )}
       <Box marginTop={1} flexDirection="column">
         <SelectList<ReviewChoice>
-          options={reviewChoices(context.mode, needsRebuild(original, project, context.lanSupport))}
+          options={reviewChoices(
+            context.mode,
+            needsRebuild(original, project, context.lanSupport, context.host),
+          )}
           onSelect={(choice) => {
             if (choice === 'change') setChoosingAnswer(true)
             else if (choice === 'cancel') cancel()

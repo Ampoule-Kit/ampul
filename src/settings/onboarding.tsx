@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import { Text } from 'ink'
-import { runtimeDisplayNames, runtimeNames } from '../engine/runtimeNames.ts'
-import { findExecutable } from '../system/executables.ts'
-import { ampulPaths, displayPath } from '../system/platform.ts'
+import { runtimeDisplayNames } from '../engine/runtimeNames.ts'
+import { automaticRuntimeOrder, findRuntimeExecutable } from '../engine/runtimeSelection.ts'
+import { ampulPaths, displayPath, isMacOS } from '../system/platform.ts'
 import { Bullet, Callout } from '../ui/components/Callout.tsx'
 import { Header } from '../ui/components/Header.tsx'
 import { AnsweredQuestion, Question } from '../ui/components/Question.tsx'
@@ -28,12 +28,17 @@ function runtimeOptions(): SelectOption<RuntimeChoice>[] {
     {
       value: 'auto',
       label: automaticRuntimeLabel,
-      description: 'Podman when it is installed, otherwise Docker.',
+      description: isMacOS
+        ? 'Apple container when it is installed, then Podman, then Docker.'
+        : 'Podman when it is installed, otherwise Docker.',
     },
-    ...runtimeNames.map((name) => ({
+    ...automaticRuntimeOrder(isMacOS).map((name) => ({
       value: name,
       label: runtimeDisplayNames[name],
-      hint: findExecutable(name) ? 'installed' : 'not installed',
+      hint: [
+        ...(name === 'apple' ? ['recommended'] : []),
+        findRuntimeExecutable(name) ? 'installed' : 'not installed',
+      ].join(' · '),
     })),
   ]
 }

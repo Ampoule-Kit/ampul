@@ -1,7 +1,7 @@
 {
   "label": "Ansible",
   "description": "Ansible with its community collections, the ansible and ansible-playbook commands. It runs on its own Python, installed by uv, which is selected with it.",
-  "version": "15.0.0",
+  "version": "15.1.0",
   "selectedByDefault": false,
   "requires": [
     "uv"
@@ -14,8 +14,8 @@
         "amd64": "any"
       },
       "sha256": {
-        "arm64": "c15fa794d926523f0794625ccc4021fe5d799eed1fd60be110e20922fc9086e1",
-        "amd64": "c15fa794d926523f0794625ccc4021fe5d799eed1fd60be110e20922fc9086e1"
+        "arm64": "41746068bc0a87f9d574af37a2ad0666731e173ba6c92757643979db59c0f4d9",
+        "amd64": "41746068bc0a87f9d574af37a2ad0666731e173ba6c92757643979db59c0f4d9"
       },
       "installTo": "/opt/ansible-wheels",
       "sharedFolder": true,
@@ -23,15 +23,15 @@
     },
     {
       "name": "core",
-      "version": "2.22.0",
+      "version": "2.22.1",
       "url": "https://files.pythonhosted.org/packages/py3/a/ansible-core/ansible_core-{version}-py3-none-any.whl",
       "architectures": {
         "arm64": "any",
         "amd64": "any"
       },
       "sha256": {
-        "arm64": "8285d4cc81c3e3eb2d954e75531724fe0ae154d228475638123451f034a74657",
-        "amd64": "8285d4cc81c3e3eb2d954e75531724fe0ae154d228475638123451f034a74657"
+        "arm64": "12faa3d9d61e4334bc8b38be6bb896196feafd240778c119f31e901329a79b59",
+        "amd64": "12faa3d9d61e4334bc8b38be6bb896196feafd240778c119f31e901329a79b59"
       },
       "installTo": "/opt/ansible-wheels",
       "sharedFolder": true,

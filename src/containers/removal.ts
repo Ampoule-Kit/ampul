@@ -4,49 +4,30 @@ import { cacheLabel, imageName, projectLabel } from './naming.ts'
 const ampulLabels = [projectLabel, cacheLabel]
 
 export async function removeImage(engine: ContainerEngine, projectName: string): Promise<void> {
-  await engine.capture(['rmi', '--force', imageName(projectName)])
+  await engine.removeImages([imageName(projectName)])
 }
 
 export async function removeProjectVolumes(
   engine: ContainerEngine,
   projectName: string,
 ): Promise<void> {
-  const volumeNames = await identifiersWithLabel(
-    engine,
-    ['volume', 'ls'],
-    `${projectLabel}=${projectName}`,
+  await engine.removeVolumes(
+    await engine.identifiersWithLabel('volumes', `${projectLabel}=${projectName}`),
   )
-  if (volumeNames.length > 0) await engine.capture(['volume', 'rm', '--force', ...volumeNames])
-}
-
-async function identifiersWithLabel(
-  engine: ContainerEngine,
-  listCommand: string[],
-  label: string,
-): Promise<string[]> {
-  const { stdout } = await engine.capture([...listCommand, '--quiet', '--filter', `label=${label}`])
-  const identifiers = stdout
-    .split('\n')
-    .map((identifier) => identifier.trim())
-    .filter(Boolean)
-  return [...new Set(identifiers)]
 }
 
 export async function removeEveryAmpulContainer(engine: ContainerEngine): Promise<void> {
-  const containerIds = await identifiersWithLabel(engine, ['ps', '--all'], projectLabel)
-  if (containerIds.length > 0) await engine.capture(['rm', '--force', ...containerIds])
+  await engine.removeContainers(await engine.identifiersWithLabel('containers', projectLabel))
 }
 
 export async function removeEveryAmpulImage(engine: ContainerEngine): Promise<void> {
   for (const label of ampulLabels) {
-    const imageIds = await identifiersWithLabel(engine, ['images'], label)
-    if (imageIds.length > 0) await engine.capture(['rmi', '--force', ...imageIds])
+    await engine.removeImages(await engine.identifiersWithLabel('images', label))
   }
 }
 
 export async function removeEveryAmpulVolume(engine: ContainerEngine): Promise<void> {
   for (const label of ampulLabels) {
-    const volumeNames = await identifiersWithLabel(engine, ['volume', 'ls'], label)
-    if (volumeNames.length > 0) await engine.capture(['volume', 'rm', '--force', ...volumeNames])
+    await engine.removeVolumes(await engine.identifiersWithLabel('volumes', label))
   }
 }
