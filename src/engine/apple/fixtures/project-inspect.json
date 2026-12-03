@@ -1,0 +1,175 @@
+[
+  {
+    "configuration": {
+      "capAdd": [
+        "ALL"
+      ],
+      "capDrop": [],
+      "creationDate": "2026-12-03T04:08:39Z",
+      "dns": {
+        "domain": "test",
+        "nameservers": [],
+        "options": [],
+        "searchDomains": []
+      },
+      "id": "ampul-apple-e2e",
+      "image": {
+        "descriptor": {
+          "annotations": {
+            "com.apple.containerization.image.name": "docker.io/library/ampul-apple-e2e:latest",
+            "io.containerd.image.name": "docker.io/library/ampul-apple-e2e:latest",
+            "org.opencontainers.image.created": "2026-12-03T04:08:38Z",
+            "org.opencontainers.image.ref.name": "latest"
+          },
+          "digest": "sha256:254bd87526f379e178bc62495a0f25d746693326bc9de4d7d5579d8acd3b6a2e",
+          "mediaType": "application/vnd.oci.image.index.v1+json",
+          "size": 375
+        },
+        "reference": "docker.io/library/ampul-apple-e2e:latest"
+      },
+      "initProcess": {
+        "arguments": [],
+        "environment": [
+          "LC_ALL=C.UTF-8",
+          "npm_config_cache=/home/me/.cache/npm",
+          "LANG=C.UTF-8",
+          "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/run/podman/podman.sock",
+          "DEBIAN_FRONTEND=noninteractive",
+          "CONTAINER_HOST=unix:///run/podman/podman.sock",
+          "SSH_AUTH_SOCK=/var/host-services/ssh-auth.sock",
+          "AMPUL_TUNNEL_PORT=61000",
+          "SHELL=/bin/bash",
+          "AMPUL_TUNNEL_TOKEN=test-token",
+          "TZ=Africa/Johannesburg",
+          "AMPUL_HOST_SSH_AGENT=1",
+          "NODE_OPTIONS=--dns-result-order=ipv4first",
+          "PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "DOCKER_HOST=unix:///run/podman/podman.sock"
+        ],
+        "executable": "/opt/ampul/entrypoint.sh",
+        "rlimits": [],
+        "supplementalGroups": [],
+        "terminal": false,
+        "user": {
+          "raw": {
+            "userString": "me"
+          }
+        },
+        "workingDirectory": "/home/me/work"
+      },
+      "labels": {
+        "ampul.project": "apple-e2e"
+      },
+      "maskedPaths": [],
+      "mounts": [
+        {
+          "destination": "/home/me/.cache",
+          "options": [],
+          "source": "/Users/me/Library/Application Support/com.apple.container/volumes/ampul-apple-e2e-cache/volume.img",
+          "type": {
+            "volume": {
+              "cache": {
+                "on": {}
+              },
+              "format": "ext4",
+              "name": "ampul-apple-e2e-cache",
+              "sync": {
+                "fsync": {}
+              }
+            }
+          }
+        },
+        {
+          "destination": "/home/me/.host/gitconfig",
+          "options": [
+            "ro"
+          ],
+          "source": "/Users/me/.gitconfig",
+          "type": {
+            "virtiofs": {}
+          }
+        },
+        {
+          "destination": "/home/me/.host/ssh",
+          "options": [
+            "ro"
+          ],
+          "source": "/Users/me/.ssh",
+          "type": {
+            "virtiofs": {}
+          }
+        },
+        {
+          "destination": "/home/me/work/site",
+          "options": [],
+          "source": "/Users/me/ampul-e2e/site",
+          "type": {
+            "virtiofs": {}
+          }
+        },
+        {
+          "destination": "/var/lib/containers",
+          "options": [],
+          "source": "/Users/me/Library/Application Support/com.apple.container/volumes/ampul-apple-e2e-engine/volume.img",
+          "type": {
+            "volume": {
+              "cache": {
+                "on": {}
+              },
+              "format": "ext4",
+              "name": "ampul-apple-e2e-engine",
+              "sync": {
+                "fsync": {}
+              }
+            }
+          }
+        }
+      ],
+      "networks": [
+        {
+          "network": "default",
+          "options": {
+            "hostname": "ampul-apple-e2e.test.",
+            "mtu": 1280
+          }
+        }
+      ],
+      "platform": {
+        "architecture": "arm64",
+        "os": "linux"
+      },
+      "publishedPorts": [],
+      "publishedSockets": [],
+      "readOnly": false,
+      "readonlyPaths": [],
+      "resources": {
+        "cpuOverhead": 1,
+        "cpus": 4,
+        "memoryInBytes": 8589934592
+      },
+      "rosetta": false,
+      "runtimeHandler": "container-runtime-linux",
+      "ssh": true,
+      "sysctls": {},
+      "useInit": true,
+      "virtualization": false
+    },
+    "id": "ampul-apple-e2e",
+    "status": {
+      "networks": [
+        {
+          "hostname": "ampul-apple-e2e.test.",
+          "ipv4Address": "192.168.64.19/24",
+          "ipv4Gateway": "192.168.64.1",
+          "ipv6Address": "fdbb:d072:9d8d:9891:f46c:bbff:fe74:e51c/64",
+          "macAddress": "f6:6c:bb:74:e5:1c",
+          "mtu": 1280,
+          "network": "default",
+          "variant": "reserved"
+        }
+      ],
+      "startedDate": "2026-12-03T04:10:04Z",
+      "state": "running"
+    }
+  }
+]
