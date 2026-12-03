@@ -78,8 +78,9 @@ function portsPhrase(row: PortRow): string {
   return `${row.first === row.last ? 'port' : 'ports'} ${rowPortsText(row)}/${row.protocol}`
 }
 
-function toShareIt(row: PortRow, lan: LanSettings): string {
+function toShareIt(row: PortRow, lan: LanSettings, lanAvailable: boolean): string {
   const listen = 'have your app listen on all addresses (0.0.0.0)'
+  if (!lanAvailable) return ''
   return lan.enabled
     ? `To let devices on your network reach ${its(row)}, ${listen}.`
     : `To let devices on your network reach ${its(row)}, ${listen} and turn on LAN access with l.`
@@ -98,6 +99,7 @@ function rowExplanation(
   lan: LanSettings,
   address: string,
   report: PortsReport | undefined,
+  lanAvailable: boolean,
 ): string {
   if (report?.lan.shared) return sharedNetworkExplanation(row, address)
   const ports = portsPhrase(row)
@@ -122,15 +124,19 @@ function rowExplanation(
     return `You closed ${ports} to your network, so ${reachedBy} ${its(row)}. Space opens ${its(row)} to your network again.`
   }
   if (row.listensOn === 'loopback') {
-    return `Your app listens on ${ports} at localhost (127.0.0.1) only, so ${reachedBy} ${its(row)}. ${toShareIt(row, lan)}`
+    return `Your app listens on ${ports} at localhost (127.0.0.1) only, so ${reachedBy} ${its(row)}. ${toShareIt(row, lan, lanAvailable)}`.trim()
   }
   if (row.reach === 'container' && row.protocol === 'tcp') {
-    return `Ports below 1024 and those in ignoredPorts stay inside the container. ${lan.enabled ? '' : 'Turn on LAN access with l to let devices on your network reach them.'}`
+    return `Ports below 1024 and those in ignoredPorts stay inside the container. ${lan.enabled || !lanAvailable ? '' : 'Turn on LAN access with l to let devices on your network reach them.'}`.trim()
   }
   if (row.protocol === 'udp') {
-    return `UDP ports are only shared with your network. Turn on LAN access with l to let devices on your network reach ${ports}.`
+    return lanAvailable
+      ? `UDP ports are only shared with your network. Turn on LAN access with l to let devices on your network reach ${ports}.`
+      : `UDP ports are only shared with your network, which needs LAN access, so only the container reaches ${ports}.`
   }
-  return `This machine reaches ${ports} at localhost. Turn on LAN access with l to let devices on your network reach ${its(row)} too.`
+  return lanAvailable
+    ? `This machine reaches ${ports} at localhost. Turn on LAN access with l to let devices on your network reach ${its(row)} too.`
+    : `This machine reaches ${ports} at localhost.`
 }
 
 function rebuildCommandHint(projectName: string): string {
@@ -159,7 +165,15 @@ export function LanStatus({
     lan.enabled !== report.lan.shared
   return (
     <Box flexDirection="column">
-      {lan.enabled ? (
+      {!lanSupport.available && !lan.enabled ? (
+        <Text>
+          <Text color={colors.muted}>{symbols.stopped} LAN access not available</Text>
+          <Text color={colors.muted}>
+            {'  '}
+            {lanSupport.reason}
+          </Text>
+        </Text>
+      ) : lan.enabled ? (
         <Text>
           <Text color={colors.success}>{symbols.running} LAN access on</Text>
           <Text color={colors.muted}>
@@ -332,7 +346,10 @@ export function PortsScreen({ projectName, isRunning, lanSupport, finish }: Port
 
   const toggleRow = (row: PortRow) => {
     if (!row.canChange) {
-      setNotice({ text: rowExplanation(row, lan, address, report), color: colors.warning })
+      setNotice({
+        text: rowExplanation(row, lan, address, report, lanSupport.available),
+        color: colors.warning,
+      })
       return
     }
     const opening = row.closedToNetwork
@@ -361,7 +378,10 @@ export function PortsScreen({ projectName, isRunning, lanSupport, finish }: Port
       'space',
       focusedRow?.closedToNetwork ? 'open to your network' : 'close to your network',
     ]),
-    ['l', lan.enabled ? 'turn LAN access off' : 'turn LAN access on'],
+    ...hintWhen(lanSupport.available || lan.enabled, [
+      'l',
+      lan.enabled ? 'turn LAN access off' : 'turn LAN access on',
+    ]),
     ['esc', 'back'],
   ]
 
@@ -393,7 +413,11 @@ export function PortsScreen({ projectName, isRunning, lanSupport, finish }: Port
       {notice ? (
         <Description color={notice.color}>{notice.text}</Description>
       ) : (
-        focusedRow && <Description>{rowExplanation(focusedRow, lan, address, report)}</Description>
+        focusedRow && (
+          <Description>
+            {rowExplanation(focusedRow, lan, address, report, lanSupport.available)}
+          </Description>
+        )
       )}
       <KeyHints hints={hints} />
     </Box>
