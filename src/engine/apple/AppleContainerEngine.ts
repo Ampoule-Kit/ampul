@@ -1,8 +1,6 @@
 import { appleRunArguments } from '../../containers/appleRunArguments.ts'
-import { outputLines } from '../../containers/containerErrors.ts'
 import { moduleVolumeName, projectLabel } from '../../containers/naming.ts'
 import { tunnelContainerPort } from '../../forwarding/tunnel.ts'
-import { Problem } from '../../problems/Problem.ts'
 import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
 import { hostCapacity } from '../../projects/projectResources.ts'
 import type { TaskContext } from '../../tasks/TaskRunner.ts'
@@ -15,12 +13,7 @@ import {
   type TunnelAddress,
   type VolumeSpecification,
 } from '../ContainerEngine.ts'
-import {
-  builderStartArguments,
-  recommendedBuilderResources,
-  startBuilder,
-  stopBuilder,
-} from './appleBuilder.ts'
+import { builderState, recommendedBuilderResources, stopBuilder } from './appleBuilder.ts'
 import {
   type AppleContainer,
   type AppleSystemStatus,
@@ -39,7 +32,7 @@ const versionPattern = /version ([\w.+-]+)/i
 export class AppleContainerEngine extends ContainerEngine {
   readonly managesLanNetwork = false
   readonly sizesEachContainer = true
-  private startedBuilder = false
+  private builderWasRunning = true
 
   async clientVersion(): Promise<string> {
     const { stdout } = await this.capture(['--version'])
@@ -113,39 +106,34 @@ export class AppleContainerEngine extends ContainerEngine {
     return { name: moduleVolumeName(projectName, 'cache'), label: `${projectLabel}=${projectName}` }
   }
 
+  // The builder keeps its build cache while it is stopped, but loses it when it is started at
+  // another size, so every build asks for the same size.
   imageBuildCommand(buildArguments: string[]): ImageBuildCommand {
     const [command = 'build', ...rest] = buildArguments
-    return { arguments: [command, '--progress', 'plain', ...rest] }
+    const resources = recommendedBuilderResources(hostCapacity())
+    return {
+      arguments: [
+        command,
+        '--progress',
+        'plain',
+        '--cpus',
+        String(resources.cpus),
+        '--memory',
+        `${resources.memoryGigabytes}G`,
+        ...rest,
+      ],
+    }
   }
 
   override async prepareImageBuild(context: TaskContext): Promise<void> {
-    const resources = recommendedBuilderResources(hostCapacity())
-    const outcome = await startBuilder(this, resources, context)
-    context.output(outcome.output)
-    if (outcome.exitCode !== 0) {
-      throw new Problem('The image builder did not start', {
-        explanation:
-          'Apple’s container builds images in a separate virtual machine, the builder, and it failed to start.',
-        outputTail: outputLines(outcome.output),
-        fixes: [
-          {
-            description: 'Remove the builder, so it is created afresh',
-            command: 'container builder delete --force',
-          },
-          {
-            description: 'Start it yourself to see the full error',
-            command: `container ${builderStartArguments(resources).join(' ')}`,
-          },
-        ],
-      })
-    }
-    this.startedBuilder = outcome.started
+    const builder = await builderState(this)
+    this.builderWasRunning = builder?.state === 'running'
+    if (!this.builderWasRunning) context.detail('Starting the image builder')
   }
 
   // The builder holds on to the memory a build used until it stops.
   override async finishImageBuild(): Promise<void> {
-    if (this.startedBuilder) await stopBuilder(this)
-    this.startedBuilder = false
+    if (!this.builderWasRunning) await stopBuilder(this)
   }
 
   async identifiersWithLabel(kind: ResourceKind, label: string): Promise<string[]> {
