@@ -59,15 +59,6 @@ export function builderMatches(builder: AppleContainer, resources: BuilderResour
   )
 }
 
-// A builder started at a different size is created afresh, without the build cache of the old one.
-export async function startBuilder(
-  engine: ContainerEngine,
-  resources: BuilderResources,
-): Promise<{ exitCode: number; output: string }> {
-  const { exitCode, stdout, stderr } = await engine.capture(builderStartArguments(resources))
-  return { exitCode, output: `${stdout}${stderr}` }
-}
-
 export async function stopBuilder(engine: ContainerEngine): Promise<void> {
   await engine.capture(['builder', 'stop'])
 }
