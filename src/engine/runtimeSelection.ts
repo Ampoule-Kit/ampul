@@ -107,7 +107,7 @@ function selectRequestedRuntime(name: string, origin: string): RuntimeSelection 
   return { name, executable, reason: `Chosen in ${origin}.` }
 }
 
-export function installFixes(runtime: RuntimeName): ProblemFix[] {
+function installFixes(runtime: RuntimeName): ProblemFix[] {
   if (runtime === 'apple') {
     return [
       {

@@ -17,11 +17,11 @@ import {
 
 // Where `container run --ssh` puts the socket of this machine's SSH agent in the container.
 export const forwardedSshAgentSocket = '/var/host-services/ssh-auth.sock'
-export const hostSshAgentVariable = 'AMPUL_HOST_SSH_AGENT'
+const hostSshAgentVariable = 'AMPUL_HOST_SSH_AGENT'
 
 // Apple's container has no --privileged. These give the container every capability and leave
 // /proc and /sys as they are, which is what a container engine inside it needs.
-export const privilegedArguments = [
+const privilegedArguments = [
   '--cap-add',
   'ALL',
   '--masked-path',
