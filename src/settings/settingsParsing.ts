@@ -25,7 +25,7 @@ export function legacyAutomaticRuntime(
   if (!onMacOS || settings.runtime !== 'auto' || storedVersion === undefined) {
     return settings.runtime
   }
-  const major = Number.parseInt(storedVersion.split('.')[0] ?? '', 10)
+  const major = Math.trunc(Number(storedVersion.split('.')[0] ?? ''))
   if (!(major < firstVersionWithAppleContainer)) return settings.runtime
   if (isInstalled('podman')) return 'podman'
   if (isInstalled('docker')) return 'docker'

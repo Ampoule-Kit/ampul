@@ -53,8 +53,9 @@ export async function buildImage(
   const modules = moduleInstalls(project, catalog)
   const command = engine.imageBuildCommand(imageBuildArguments(project, modules))
   await engine.prepareImageBuild(context)
-  const exitCode = await engine
-    .stream(command.arguments, {
+  let exitCode: number
+  try {
+    exitCode = await engine.stream(command.arguments, {
       environment: command.environment,
       onOutput: context.output,
       onLine: (line) => {
@@ -67,7 +68,9 @@ export async function buildImage(
         }
       },
     })
-    .finally(() => engine.finishImageBuild())
+  } finally {
+    await engine.finishImageBuild()
+  }
   if (exitCode !== 0) throw imageBuildFailed(project, engine, sawOutOfMemory)
 }
 
