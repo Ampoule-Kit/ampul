@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Problem } from '../../problems/Problem.ts'
-import { homeDirectory } from '../../system/platform.ts'
+import { displayPath, homeDirectory } from '../../system/platform.ts'
 import type { AppleContainerEngine } from './AppleContainerEngine.ts'
 import type { AppleSystemStatus } from './appleOutput.ts'
 
@@ -46,7 +46,7 @@ export function stoppedServiceDiagnosis(
 ): AppleDiagnosis {
   return {
     problem: new Problem('Apple’s container service is not running', {
-      explanation: `${serviceExplanation} It is ${status.status === 'unknown' ? 'not answering' : status.status}.`,
+      explanation: `${serviceExplanation} It is ${status.status === 'unknown' ? 'not answering' : `not running (container system status says ${status.status})`}.`,
       outputTail: errorOutput ? errorOutput.split('\n') : [],
       fixes: [
         {
@@ -66,7 +66,7 @@ export function stoppedServiceDiagnosis(
 export function missingKernelDiagnosis(status: AppleSystemStatus): AppleDiagnosis {
   return {
     problem: new Problem('Apple’s container has no Linux kernel', {
-      explanation: `Each container boots a Linux kernel in its virtual machine, and there is none at ${defaultKernelPath(status)}.`,
+      explanation: `Each container boots a Linux kernel in its virtual machine, and there is none at ${displayPath(defaultKernelPath(status))}.`,
       fixes: [
         {
           description: 'Download and install the recommended kernel',
