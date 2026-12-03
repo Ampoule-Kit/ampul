@@ -36,6 +36,17 @@ function networkOptions(lanSupport: LanSupport): SelectOption<boolean>[] {
   ]
 }
 
+function networkExplanation(lanSupport: LanSupport): string {
+  const seeEachPort = 'See who can reach each port: press p in ampul, or run ampul ports.'
+  if (lanSupport.available && changesNeedRebuild(lanSupport)) {
+    return `Change it any time with ampul config; a change applies when the container is rebuilt. ${seeEachPort}`
+  }
+  if (lanSupport.available) {
+    return 'Change it any time without a rebuild, and open or close single ports: press p in ampul, or run ampul ports.'
+  }
+  return seeEachPort
+}
+
 export function NetworkStep({
   draft,
   submit,
@@ -46,11 +57,7 @@ export function NetworkStep({
   return (
     <Question
       title="Who can reach the apps in this project?"
-      explanation={
-        changesNeedRebuild(lanSupport)
-          ? 'Change it any time with ampul config; a change applies when the container is rebuilt. See who can reach each port: press p in ampul, or run ampul ports.'
-          : 'Change it any time without a rebuild, and open or close single ports: press p in ampul, or run ampul ports.'
-      }
+      explanation={networkExplanation(lanSupport)}
     >
       <SelectList<boolean>
         initialValue={draft.lanAccess}
