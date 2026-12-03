@@ -241,10 +241,12 @@ export function parseImages(text: string): AppleImage[] {
     const labels: Record<string, string> = {}
     for (const variant of entry.variants)
       Object.assign(labels, variant.config?.config?.Labels ?? {})
+    const { name, tag } = splitReference(entry.configuration.name)
     return {
       id: entry.id,
       reference: entry.configuration.name,
-      ...splitReference(entry.configuration.name),
+      name,
+      tag,
       sizeBytes: entry.variants.reduce((total, variant) => total + variant.size, 0),
       labels,
     }

@@ -3,6 +3,7 @@ import { findCommand, unknownCommandProblem } from '../cli/commandLookup.ts'
 import type { Problem } from '../problems/Problem.ts'
 import { configCommand } from './config.tsx'
 import { doctorCommand } from './doctor/doctor.tsx'
+import { engineCommand } from './engine.tsx'
 import { createHelpCommand } from './help.ts'
 import { listCommand } from './list.tsx'
 import { newProjectCommand } from './newProject.tsx'
@@ -28,6 +29,7 @@ export function allCommands(): CommandDefinition[] {
     setupCommand,
     removeCommand,
     purgeCommand,
+    engineCommand,
     doctorCommand,
     helpCommand,
   ]

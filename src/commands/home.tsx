@@ -1,9 +1,11 @@
 import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
 import { allContainerStates } from '../containers/containerState.ts'
+import { AppleContainerEngine } from '../engine/apple/AppleContainerEngine.ts'
 import { listProjects } from '../projects/projectStore.ts'
 import { type HomeAction, type HomeChoice, HomeScreen } from '../ui/screens/HomeScreen.tsx'
 import { showInteractiveScreen } from '../ui/terminal.tsx'
 import { configCommand } from './config.tsx'
+import { showEngineScreen } from './engine.tsx'
 import { newProjectCommand } from './newProject.tsx'
 import { portsCommand } from './ports.tsx'
 import { rebuildCommand } from './rebuild.tsx'
@@ -14,7 +16,7 @@ import { describeRuntime } from './shared/runtimeDescription.ts'
 import { startCommand } from './start.tsx'
 import { stopCommand } from './stop.tsx'
 
-const commandsByAction: Record<Exclude<HomeAction, 'quit'>, CommandDefinition> = {
+const commandsByAction: Record<Exclude<HomeAction, 'quit' | 'engine'>, CommandDefinition> = {
   start: startCommand,
   stop: stopCommand,
   rebuild: rebuildCommand,
@@ -25,7 +27,7 @@ const commandsByAction: Record<Exclude<HomeAction, 'quit'>, CommandDefinition> =
   new: newProjectCommand,
 }
 
-const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports', 'dotfiles'])
+const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports', 'dotfiles', 'engine'])
 
 export async function runHome(): Promise<number> {
   const engine = await connectToEngine(true)
@@ -42,6 +44,7 @@ export async function runHome(): Promise<number> {
           projects={projects}
           states={states}
           runtimeDescription={runtimeDescription}
+          hasEngineScreen={engine instanceof AppleContainerEngine}
           focusedProjectName={projectToFocus}
           finish={finish}
         />
@@ -50,6 +53,11 @@ export async function runHome(): Promise<number> {
     )
     if (choice.action === 'quit') return 0
     focusedProjectName = choice.projectName
+    if (choice.action === 'engine' && engine instanceof AppleContainerEngine) {
+      await showEngineScreen(engine)
+      continue
+    }
+    if (choice.action === 'engine') continue
 
     const invocation: Invocation = {
       positionals: choice.projectName ? [choice.projectName] : [],

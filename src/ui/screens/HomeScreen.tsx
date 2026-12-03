@@ -20,6 +20,7 @@ export type HomeAction =
   | 'dotfiles'
   | 'rm'
   | 'new'
+  | 'engine'
   | 'quit'
 
 export interface HomeChoice {
@@ -31,6 +32,8 @@ interface HomeScreenProps {
   projects: ProjectSettings[]
   states: Map<string, ContainerState>
   runtimeDescription: string
+  // Apple container has a screen of its own, opened with c.
+  hasEngineScreen: boolean
   focusedProjectName?: string | undefined
   finish: Finish<HomeChoice>
 }
@@ -44,9 +47,18 @@ const actionKeys: Partial<Record<string, HomeAction>> = {
   x: 'rm',
 }
 
-function EmptyState({ finish }: { finish: Finish<HomeChoice> }) {
+const engineKey = 'c'
+
+function EmptyState({
+  hasEngineScreen,
+  finish,
+}: {
+  hasEngineScreen: boolean
+  finish: Finish<HomeChoice>
+}) {
   useInput((input, key) => {
     if (key.return || input === 'n') finish({ action: 'new' })
+    if (input === engineKey && hasEngineScreen) finish({ action: 'engine' })
     if (key.escape || input === 'q') finish({ action: 'quit' })
   })
   return (
@@ -58,6 +70,7 @@ function EmptyState({ finish }: { finish: Finish<HomeChoice> }) {
       <KeyHints
         hints={[
           ['enter', 'create your first project'],
+          ...hintWhen(hasEngineScreen, [engineKey, 'Apple container']),
           ['q', 'quit'],
         ]}
       />
@@ -71,6 +84,7 @@ const stateColumnWidth = 16
 function ProjectList({
   projects,
   states,
+  hasEngineScreen,
   focusedProjectName,
   finish,
 }: Omit<HomeScreenProps, 'runtimeDescription'>) {
@@ -90,7 +104,9 @@ function ProjectList({
     const action = actionKeys[input]
     if (key.return) finish({ action: 'start', projectName: focusedProject.name })
     else if (input === 'n') finish({ action: 'new' })
-    else if (key.escape || input === 'q') finish({ action: 'quit' })
+    else if (input === engineKey && hasEngineScreen) {
+      finish({ action: 'engine', projectName: focusedProject.name })
+    } else if (key.escape || input === 'q') finish({ action: 'quit' })
     else if (action && (input !== stopKey || focusedIsRunning)) {
       finish({ action, projectName: focusedProject.name })
     }
@@ -108,6 +124,7 @@ function ProjectList({
     ['r', 'rebuild'],
     ['x', 'remove'],
     ['n', 'new'],
+    ...hintWhen(hasEngineScreen, [engineKey, 'Apple container']),
     ['q', 'quit'],
   ]
   return (
@@ -149,6 +166,7 @@ export function HomeScreen({
   projects,
   states,
   runtimeDescription,
+  hasEngineScreen,
   focusedProjectName,
   finish,
 }: HomeScreenProps) {
@@ -156,11 +174,12 @@ export function HomeScreen({
     <Box flexDirection="column">
       <Header title="Projects" subtitle={runtimeDescription} />
       {projects.length === 0 ? (
-        <EmptyState finish={finish} />
+        <EmptyState hasEngineScreen={hasEngineScreen} finish={finish} />
       ) : (
         <ProjectList
           projects={projects}
           states={states}
+          hasEngineScreen={hasEngineScreen}
           focusedProjectName={focusedProjectName}
           finish={finish}
         />
