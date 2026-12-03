@@ -1,11 +1,11 @@
 import type { HostCapacity } from '../../projects/projectResources.ts'
-import type { TaskContext } from '../../tasks/TaskRunner.ts'
 import type { ContainerEngine } from '../ContainerEngine.ts'
 import { type AppleContainer, parseContainers } from './appleOutput.ts'
 
-// Apple's container builds images in a separate virtual machine, the builder. It keeps the CPUs
-// and memory it was started with, and like every container it only hands memory back to macOS
-// when it stops, so ampul starts it with what a build needs and stops it again afterwards.
+// Apple's container builds images in a separate virtual machine, the builder. Like every
+// container it only hands memory back to macOS when it stops, so ampul stops it after a build it
+// started. Each build asks for the same size: the builder keeps its build cache when it stops,
+// but starts afresh, without it, at a different size.
 
 export interface BuilderResources {
   cpus: number
@@ -59,27 +59,13 @@ export function builderMatches(builder: AppleContainer, resources: BuilderResour
   )
 }
 
-export async function deleteBuilder(engine: ContainerEngine): Promise<void> {
-  await engine.capture(['builder', 'stop'])
-  await engine.capture(['builder', 'delete', '--force'])
-}
-
-// Leaves the builder running with the given resources. Returns whether it had to start it.
+// A builder started at a different size is created afresh, without the build cache of the old one.
 export async function startBuilder(
   engine: ContainerEngine,
   resources: BuilderResources,
-  context?: TaskContext,
-): Promise<{ started: boolean; exitCode: number; output: string }> {
-  const current = await builderState(engine)
-  if (current && builderMatches(current, resources))
-    return { started: false, exitCode: 0, output: '' }
-  // A builder keeps the resources it was created with, so a different size means a new one.
-  if (current) await deleteBuilder(engine)
-  context?.detail(
-    `Starting the image builder with ${resources.cpus} CPUs and ${resources.memoryGigabytes} GB memory`,
-  )
+): Promise<{ exitCode: number; output: string }> {
   const { exitCode, stdout, stderr } = await engine.capture(builderStartArguments(resources))
-  return { started: true, exitCode, output: `${stdout}${stderr}` }
+  return { exitCode, output: `${stdout}${stderr}` }
 }
 
 export async function stopBuilder(engine: ContainerEngine): Promise<void> {
