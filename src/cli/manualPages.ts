@@ -114,7 +114,7 @@ export function overviewManualPage(commands: CommandDefinition[]): string {
       body: definitionList([
         [
           displayPath(ampulPaths.settings),
-          'Your settings: runtime (auto, podman or docker) and containerUser. ampul creates it the first time it runs.',
+          'Your settings: runtime (auto, apple on macOS, podman or docker) and containerUser. ampul creates it the first time it runs.',
         ],
         [
           displayPath(ampulPaths.dotfiles),
@@ -127,7 +127,7 @@ export function overviewManualPage(commands: CommandDefinition[]): string {
     {
       heading: 'ENVIRONMENT',
       body: definitionList([
-        ['AMPUL_RUNTIME', 'podman or docker. Overrides the runtime in settings.json.'],
+        ['AMPUL_RUNTIME', 'apple (macOS only), podman or docker. Overrides the runtime in settings.json.'],
         ['NO_COLOR', 'Turns colors off.'],
       ]),
     },

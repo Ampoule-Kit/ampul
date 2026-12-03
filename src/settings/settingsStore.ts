@@ -1,7 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { ampulPaths } from '../system/platform.ts'
-import { parseSettingsFile, serializeSettings } from './settingsParsing.ts'
+import { runtimeCommands } from '../engine/runtimeNames.ts'
+import { findExecutable } from '../system/executables.ts'
+import { ampulPaths, isMacOS } from '../system/platform.ts'
+import { legacyAutomaticRuntime, parseSettingsFile, serializeSettings } from './settingsParsing.ts'
 import { type AmpulSettings, defaultSettings } from './settingsSchema.ts'
 
 let cachedSettings: AmpulSettings | undefined
@@ -16,8 +18,15 @@ export function ampulSettings(): AmpulSettings {
 }
 
 function loadSettings(): AmpulSettings {
-  const { settings, needsRewrite } = parseSettingsFile(fs.readFileSync(ampulPaths.settings, 'utf8'))
-  if (needsRewrite) saveSettings(settings)
+  const parsed = parseSettingsFile(fs.readFileSync(ampulPaths.settings, 'utf8'))
+  const runtime = legacyAutomaticRuntime(
+    parsed.storedVersion,
+    parsed.settings,
+    isMacOS,
+    (name) => findExecutable(runtimeCommands[name]) !== undefined,
+  )
+  const settings = { ...parsed.settings, runtime }
+  if (parsed.needsRewrite || runtime !== parsed.settings.runtime) saveSettings(settings)
   return settings
 }
 
