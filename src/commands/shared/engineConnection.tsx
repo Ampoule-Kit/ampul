@@ -5,6 +5,7 @@ import {
   type EngineDiagnosis,
   type EngineRepair,
 } from '../../engine/engineReadiness.ts'
+import { runtimeControlFor } from '../../engine/runtimeControl.ts'
 import { Problem } from '../../problems/Problem.ts'
 import { UserCancelled } from '../../problems/UserCancelled.ts'
 import { LogFile } from '../../tasks/LogFile.ts'
@@ -14,6 +15,7 @@ import { SelectList } from '../../ui/components/SelectList.tsx'
 import { runTasks } from '../../ui/runTasks.tsx'
 import { showInteractiveScreen } from '../../ui/terminal.tsx'
 import { withSpinner } from '../../ui/withSpinner.tsx'
+import { startRuntime } from './runtimePower.tsx'
 
 const repairAttempts = 2
 
@@ -52,6 +54,7 @@ async function runRepair(engine: ContainerEngine, repair: EngineRepair): Promise
           const exitCode = await engine.stream(args, {
             onOutput: context.output,
             onLine: context.outputLine,
+            detached: true,
           })
           if (exitCode !== 0) {
             throw new Problem(`${repair.progressTitle} failed`, {
@@ -71,6 +74,33 @@ async function runRepair(engine: ContainerEngine, repair: EngineRepair): Promise
   if (!result.succeeded) throw result.problem
 }
 
+interface Offer {
+  repair: EngineRepair
+  run: () => Promise<void>
+}
+
+// What ampul offers to do about it: the repair the diagnosis names, or, when the runtime is
+// only stopped, starting it the way stopping and starting it from ampul does.
+async function offerFor(
+  engine: ContainerEngine,
+  diagnosis: Extract<EngineDiagnosis, { ready: false }>,
+): Promise<Offer | undefined> {
+  const { repair } = diagnosis
+  if (repair) return { repair, run: () => runRepair(engine, repair) }
+  if (!diagnosis.runtimeStopped) return undefined
+  const control = await runtimeControlFor(engine)
+  const [firstStep] = control.startSteps ?? []
+  if (!firstStep || firstStep.needsTerminal) return undefined
+  return {
+    repair: {
+      offer: `Start ${control.name} now`,
+      progressTitle: `Starting ${control.name}`,
+      command: firstStep.command,
+    },
+    run: () => startRuntime(engine, control),
+  }
+}
+
 export async function connectToEngine(interactive: boolean): Promise<ContainerEngine> {
   const engine = createEngine()
   let diagnosis: EngineDiagnosis = await withSpinner(
@@ -78,9 +108,11 @@ export async function connectToEngine(interactive: boolean): Promise<ContainerEn
     diagnoseEngine(engine),
   )
   for (let attempt = 0; attempt < repairAttempts && !diagnosis.ready; attempt++) {
-    if (!interactive || !diagnosis.repair) break
-    if (!(await offerRepair(diagnosis.problem, diagnosis.repair))) throw new UserCancelled()
-    await runRepair(engine, diagnosis.repair)
+    if (!interactive) break
+    const offer = await offerFor(engine, diagnosis)
+    if (!offer) break
+    if (!(await offerRepair(diagnosis.problem, offer.repair))) throw new UserCancelled()
+    await offer.run()
     diagnosis = await diagnoseEngine(engine)
   }
   if (!diagnosis.ready) throw diagnosis.problem

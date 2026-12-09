@@ -1,79 +1,97 @@
 import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
-import { AppleContainerEngine } from '../engine/apple/AppleContainerEngine.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { createEngine } from '../engine/engineReadiness.ts'
+import { managementFor } from '../engine/management/managementFor.ts'
+import { type RuntimeControl, runtimeControlFor } from '../engine/runtimeControl.ts'
 import { Problem } from '../problems/Problem.ts'
-import { isMacOS } from '../system/platform.ts'
-import { EngineScreen, type EngineSection } from '../ui/screens/engine/EngineScreen.tsx'
+import {
+  EngineScreen,
+  type EngineScreenResult,
+  type EngineSection,
+  engineSectionNames,
+} from '../ui/screens/engine/EngineScreen.tsx'
 import { showInteractiveScreen } from '../ui/terminal.tsx'
+import { applyRuntimePower } from './shared/runtimePower.tsx'
 
-const sectionNames: EngineSection[] = ['containers', 'images', 'volumes', 'builder', 'service']
+// `service` is what the runtime section was called when only Apple container had it.
+const sectionAliases: Record<string, EngineSection> = { service: 'runtime' }
 
-function notAppleContainer(engine: ContainerEngine): Problem {
-  return new Problem('ampul engine is for Apple container', {
-    explanation: `It manages the containers, images, volumes, builder and service of Apple’s container, and ampul uses ${engine.displayName}.`,
-    fixes: isMacOS
-      ? [
-          {
-            description: 'Use Apple container for one command',
-            command: 'AMPUL_RUNTIME=apple ampul engine',
-          },
-        ]
-      : [],
-  })
-}
-
-export async function showEngineScreen(
-  engine: AppleContainerEngine,
+export function showEngineScreen(
+  engine: ContainerEngine,
+  control: RuntimeControl,
   initialSection?: EngineSection,
-): Promise<void> {
-  await showInteractiveScreen<undefined>(
-    (finish) => <EngineScreen engine={engine} initialSection={initialSection} finish={finish} />,
+): Promise<EngineScreenResult> {
+  const management = managementFor(engine)
+  return showInteractiveScreen<EngineScreenResult>(
+    (finish) => (
+      <EngineScreen
+        engine={engine}
+        management={management}
+        control={control}
+        initialSection={initialSection}
+        finish={finish}
+      />
+    ),
     () => null,
   )
 }
 
+function sectionNamed(engine: ContainerEngine, given: string): EngineSection | undefined {
+  const section = sectionAliases[given] ?? engineSectionNames.find((name) => name === given)
+  if (section === 'builder' && engine.runtime !== 'apple') return undefined
+  return section
+}
+
 async function run(invocation: Invocation): Promise<number> {
-  // No readiness check: the screen can start the service when it is stopped.
+  // No readiness check: the screen can start the runtime when it is stopped.
   const engine = createEngine()
-  if (!(engine instanceof AppleContainerEngine)) throw notAppleContainer(engine)
   if (!invocation.interactive) {
     throw new Problem('ampul engine needs an interactive terminal', {
       explanation: 'It is a screen you move around with the keyboard.',
-      fixes: [{ description: 'Use container directly in scripts', command: 'container ls --all' }],
+      fixes: [
+        {
+          description: `Use ${engine.commandName} directly in scripts`,
+          command: `${engine.commandName} ps --all`,
+        },
+      ],
     })
   }
   const [given] = invocation.positionals
-  const section = sectionNames.find((name) => name === given)
+  const section = given ? sectionNamed(engine, given) : undefined
   if (given && !section) {
+    const names = engineSectionNames.filter((name) => sectionNamed(engine, name))
     throw new Problem(`'${given}' is not a part of ampul engine`, {
-      explanation: `Pick one of ${sectionNames.join(', ')}, or leave it out to choose from a list.`,
+      explanation: `Pick one of ${names.join(', ')}, or leave it out to choose from a list.`,
     })
   }
-  await showEngineScreen(engine, section)
+  const control = await runtimeControlFor(engine)
+  const { power } = await showEngineScreen(engine, control, section)
+  if (power) await applyRuntimePower(engine, control, power)
   return 0
 }
 
 export const engineCommand: CommandDefinition = {
   name: 'engine',
-  summary: 'Manage Apple container: containers, images, volumes, the builder and the service',
+  summary: 'Manage the container runtime: containers, images, volumes, and the runtime itself',
   arguments: [
     {
       name: 'section',
       required: false,
-      description: `Where to start: ${sectionNames.join(', ')}. When left out, ampul engine lets you pick.`,
+      description:
+        'Where to start: containers, images, volumes, runtime, or builder with Apple container. When left out, ampul engine lets you pick.',
     },
   ],
   flags: [],
   description: [
-    'Shows everything Apple’s container runs on this Mac, ampul’s and otherwise, and follows it live. It is the same screen as the c key in ampul, and it is only there when ampul uses Apple container.',
-    'Containers lists every container with its state, address, CPUs, memory limit and the memory and CPU it uses now, and marks ampul’s projects. You can start, stop and delete one, give back the disk space it freed, and read its logs.',
-    'Images and Volumes list their size and which containers use them. You can delete one that no container uses, or prune those no container uses. Builder shows the virtual machine images are built in, and starts, stops or deletes it. Service shows the status, version, kernel and disk usage of Apple’s container, and starts, stops or restarts it.',
-    'Every action shows the container command it runs, so you can run it yourself. Before deleting anything, or stopping the service, it lists what goes and asks first.',
+    'Shows everything the container runtime runs, ampul’s and otherwise, and follows it live. It is the same screen as the c key in ampul, and works with Apple container, Podman and Docker.',
+    'Containers lists every container with its state and the memory and CPU it uses now, and marks ampul’s projects. You can start, stop and delete one, and read its logs. With Apple container it also shows each container’s address, CPUs and memory limit, and can give back the disk space a container freed.',
+    'Images and Volumes list which containers use them. You can delete one that no container uses, or prune those no container uses. Runtime shows whether the runtime runs, its version and disk usage, and starts, stops or restarts it: Apple container’s service, the Podman machine, Docker Desktop, Colima, OrbStack, Rancher Desktop or the Docker service. With Apple container, Builder shows the virtual machine images are built in, and starts, stops or deletes it.',
+    'Stopping the runtime stops every container first, and ampul quits afterwards. Every action shows the command it runs, so you can run it yourself. Before deleting anything, or stopping the runtime, it lists what goes and asks first.',
   ],
   examples: [
     { command: 'ampul engine', explanation: 'Pick what to look at.' },
     { command: 'ampul engine volumes', explanation: 'Go straight to the volumes.' },
+    { command: 'ampul engine runtime', explanation: 'Start, stop or restart the runtime.' },
   ],
   seeAlso: ['doctor', 'ls'],
   run,

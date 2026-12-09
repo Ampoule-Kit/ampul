@@ -2,14 +2,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
+import { formatBytes, unusedImages, unusedVolumes } from '../management/inventory.ts'
 import {
   commandText,
   containerRows,
   engineCommands,
-  formatBytes,
   imageRows,
-  unusedImages,
-  unusedVolumes,
   volumeRows,
 } from './appleManagement.ts'
 import { parseContainers, parseImages, parseStats, parseVolumes } from './appleOutput.ts'
@@ -25,25 +23,26 @@ describe('Apple container screen', () => {
   it('lists running containers first, with their usage and project', () => {
     const rows = containerRows([...stopped, ...running], parseStats(fixture('stats.json')))
     assert.deepEqual(
-      rows.map((row) => row.container.id),
+      rows.map((row) => row.id),
       ['probe', 'buildkit', 'p5'],
     )
     assert.equal(rows[0]?.projectName, 'probe')
-    assert.equal(rows[0]?.stats?.memoryUsageBytes, 3_264_512)
-    assert.equal(rows[1]?.stats, undefined)
+    assert.match(rows[0]?.usage ?? '', /^3\.1 MB/)
+    assert.equal(rows[1]?.usage, undefined)
+    assert.equal(rows[1]?.isBuilder, true)
   })
 
   it('knows which images and volumes a container uses', () => {
     const images = imageRows(parseImages(fixture('image-list.json')), running)
     assert.deepEqual(
-      images.map((row) => [row.image.name, row.usedBy]),
+      images.map((row) => [row.name, row.usedBy]),
       [
         ['alpine', ['probe']],
         ['ampul-probe', []],
       ],
     )
     assert.deepEqual(
-      unusedImages(images).map((row) => row.image.name),
+      unusedImages(images).map((row) => row.name),
       ['ampul-probe'],
     )
 

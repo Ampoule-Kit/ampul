@@ -10,15 +10,15 @@ import {
   type BuilderInfo,
   commandText,
   engineCommands,
-  formatBytes,
   loadBuilderInfo,
 } from '../../../engine/apple/appleManagement.ts'
+import { formatBytes } from '../../../engine/management/inventory.ts'
 import { hostCapacity, largestMemoryGigabytes } from '../../../projects/projectResources.ts'
 import { Question } from '../../components/Question.tsx'
 import { SelectList } from '../../components/SelectList.tsx'
+import { useLiveData } from '../../components/useLiveData.ts'
 import { colors, symbols } from '../../theme.ts'
 import { CommandFooter, type ScreenAction, useScreenActions } from './engineActions.tsx'
-import { useLiveData } from './useLiveData.ts'
 
 const builderSizes: BuilderResources[] = [
   { cpus: 2, memoryGigabytes: 2 },
@@ -98,7 +98,7 @@ export function BuilderSection({
   onBack: () => void
 }) {
   const { data: info, error, refresh } = useLiveData(() => loadBuilderInfo(engine))
-  const actions = useScreenActions(engine, refresh)
+  const actions = useScreenActions(engine, commandText, refresh)
   const [choosingSize, setChoosingSize] = useState(false)
   const available = info ? builderActions(info) : []
   const builder = info?.builder
@@ -178,7 +178,7 @@ export function BuilderSection({
       </Box>
       {error && <Text color={colors.danger}>{error}</Text>}
       {actions.view}
-      {!actions.busy && <CommandFooter actions={available} extra={[]} />}
+      {!actions.busy && <CommandFooter actions={available} extra={[]} commandText={commandText} />}
     </Box>
   )
 }

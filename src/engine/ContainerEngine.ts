@@ -101,6 +101,12 @@ export abstract class ContainerEngine {
 
   abstract labelledContainers(label: string): Promise<LabelledContainer[]>
 
+  // The names of every running container, ampul's and others.
+  abstract runningContainers(): Promise<string[]>
+
+  // Stops the given running containers, or every running one where the engine can say so.
+  abstract stopContainersArguments(names: string[]): string[]
+
   abstract containerId(container: string): Promise<string | undefined>
 
   // The environment the container was created with, one NAME=value per line.

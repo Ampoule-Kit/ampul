@@ -13,6 +13,9 @@ export interface ProcessOptions {
   environment?: Record<string, string> | undefined
   workingDirectory?: string | undefined
   timeoutMilliseconds?: number | undefined
+  // Runs it in a session of its own, so what it leaves running, such as the virtual machine of
+  // \`podman machine start\`, is not ended with this terminal or ampul's process group.
+  detached?: boolean | undefined
 }
 
 export interface StreamingOptions extends ProcessOptions {
@@ -36,6 +39,7 @@ function startProcess(
     env: { ...process.env, ...options.environment },
     stdio: stdio === 'inherit' ? 'inherit' : ['pipe', 'pipe', 'pipe'],
     timeout: options.timeoutMilliseconds,
+    detached: options.detached === true,
     windowsHide: true,
   })
   runningChildren.add(child)

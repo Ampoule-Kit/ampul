@@ -80,6 +80,20 @@ export class DockerCompatibleEngine extends ContainerEngine {
       })
   }
 
+  async runningContainers(): Promise<string[]> {
+    const { exitCode, stdout } = await this.capture(['ps', '--format', '{{.Names}}'])
+    if (exitCode !== 0) return []
+    return stdout
+      .split('\n')
+      .map((name) => name.trim())
+      .filter(Boolean)
+  }
+
+  // Docker has no stop --all.
+  stopContainersArguments(names: string[]): string[] {
+    return this.runtime === 'podman' ? ['stop', '--all'] : ['stop', ...names]
+  }
+
   async containerId(container: string): Promise<string | undefined> {
     const { exitCode, stdout } = await this.capture([
       'container',
