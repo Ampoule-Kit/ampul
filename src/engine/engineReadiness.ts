@@ -22,7 +22,14 @@ export interface EngineRepair {
 
 export type EngineDiagnosis =
   | { ready: true; engine: ContainerEngine }
-  | { ready: false; engine: ContainerEngine; problem: Problem; repair?: EngineRepair | undefined }
+  | {
+      ready: false
+      engine: ContainerEngine
+      problem: Problem
+      repair?: EngineRepair | undefined
+      // The runtime is not running, and starting it would help, as with Docker Desktop closed.
+      runtimeStopped?: boolean | undefined
+    }
 
 export function createEngine(): ContainerEngine {
   return engineFor(selectRuntime())
@@ -157,6 +164,7 @@ function diagnoseDocker(engine: ContainerEngine, errorOutput: string): EngineDia
   return {
     ready: false,
     engine,
+    runtimeStopped: !permissionDenied,
     problem: new Problem(
       permissionDenied ? 'Docker refused the connection' : 'The Docker engine is not running',
       {

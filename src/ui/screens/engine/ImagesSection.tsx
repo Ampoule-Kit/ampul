@@ -1,28 +1,28 @@
 import { Box, Text, useInput } from 'ink'
-import type { AppleContainerEngine } from '../../../engine/apple/AppleContainerEngine.ts'
+import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
+import type { EngineManagement } from '../../../engine/management/EngineManagement.ts'
 import {
-  engineCommands,
+  describeImage,
   formatBytes,
+  formatOptionalBytes,
   type ImageRow,
-  imageLabel,
-  loadImageRows,
   unusedImages,
-} from '../../../engine/apple/appleManagement.ts'
+} from '../../../engine/management/inventory.ts'
 import { Description } from '../../components/Description.tsx'
 import { useListNavigation } from '../../components/useListNavigation.ts'
+import { useLiveData } from '../../components/useLiveData.ts'
 import { colors } from '../../theme.ts'
 import { CommandFooter, type ScreenAction, useScreenActions } from './engineActions.tsx'
 import { Table, type TableRow } from './Table.tsx'
-import { useLiveData } from './useLiveData.ts'
 
 function tableRow(row: ImageRow): TableRow {
   const inUse = row.usedBy.length > 0
   return {
-    key: row.image.reference,
+    key: `${row.reference}:${row.tag}`,
     cells: [
-      row.image.name,
-      row.image.tag,
-      formatBytes(row.image.sizeBytes),
+      row.name,
+      row.tag,
+      formatOptionalBytes(row.sizeBytes),
       {
         text: inUse ? `in use by ${row.usedBy.join(', ')}` : 'not in use',
         color: inUse ? colors.success : colors.muted,
@@ -31,22 +31,27 @@ function tableRow(row: ImageRow): TableRow {
   }
 }
 
-export function imageActions(rows: ImageRow[], focused: ImageRow | undefined): ScreenAction[] {
+export function imageActions(
+  rows: ImageRow[],
+  focused: ImageRow | undefined,
+  management: EngineManagement,
+): ScreenAction[] {
   const unused = unusedImages(rows)
+  const { commands } = management
   const actions: ScreenAction[] = []
   if (focused) {
-    const name = imageLabel(focused.image)
+    const name = focused.reference
     actions.push({
       key: 'd',
       label: 'delete',
-      commands: [engineCommands.deleteImage(name)],
+      commands: [commands.deleteImage(name)],
       refusal:
         focused.usedBy.length > 0
           ? `${name} is in use by ${focused.usedBy.join(', ')}. Delete ${focused.usedBy.length === 1 ? 'that container' : 'those containers'} first.`
           : undefined,
       confirmation: {
         title: `Delete the image ${name}?`,
-        removes: [`${name}, ${formatBytes(focused.image.sizeBytes)}`],
+        removes: [describeImage(focused)],
         yesLabel: 'Delete',
       },
       done: `Deleted ${name}.`,
@@ -56,7 +61,7 @@ export function imageActions(rows: ImageRow[], focused: ImageRow | undefined): S
     {
       key: 'p',
       label: 'prune dangling',
-      commands: [engineCommands.pruneDanglingImages()],
+      commands: [commands.pruneDanglingImages()],
       confirmation: {
         title: 'Remove dangling images?',
         removes: ['Image layers no tag points to any more, such as those left by earlier builds'],
@@ -67,13 +72,11 @@ export function imageActions(rows: ImageRow[], focused: ImageRow | undefined): S
     {
       key: 'a',
       label: 'prune all unused',
-      commands: [engineCommands.pruneUnusedImages()],
+      commands: [commands.pruneUnusedImages()],
       refusal: unused.length === 0 ? 'Every image is in use by a container.' : undefined,
       confirmation: {
         title: `Remove the ${unused.length === 1 ? 'image' : `${unused.length} images`} no container uses?`,
-        removes: unused.map(
-          (row) => `${imageLabel(row.image)}, ${formatBytes(row.image.sizeBytes)}`,
-        ),
+        removes: unused.map(describeImage),
         yesLabel: 'Prune',
       },
       done: 'Removed every unused image.',
@@ -84,18 +87,20 @@ export function imageActions(rows: ImageRow[], focused: ImageRow | undefined): S
 
 export function ImagesSection({
   engine,
+  management,
   onBack,
 }: {
-  engine: AppleContainerEngine
+  engine: ContainerEngine
+  management: EngineManagement
   onBack: () => void
 }) {
-  const { data: rows, error, refresh } = useLiveData(() => loadImageRows(engine))
-  const actions = useScreenActions(engine, refresh)
+  const { data: rows, error, refresh } = useLiveData(() => management.loadImages())
+  const actions = useScreenActions(engine, management.commandText, refresh)
   const list = rows ?? []
   const navigation = useListNavigation(Math.max(list.length, 1))
   const focusedIndex = Math.min(navigation.focusedIndex, Math.max(list.length - 1, 0))
   const focused = list[focusedIndex]
-  const available = imageActions(list, focused)
+  const available = imageActions(list, focused, management)
 
   useInput(
     (input, key) => {
@@ -110,7 +115,7 @@ export function ImagesSection({
     { isActive: !actions.busy },
   )
 
-  const totalBytes = list.reduce((total, row) => total + row.image.sizeBytes, 0)
+  const totalBytes = list.reduce((total, row) => total + (row.sizeBytes ?? 0), 0)
   return (
     <Box flexDirection="column">
       <Text bold>Images</Text>
@@ -124,7 +129,7 @@ export function ImagesSection({
         <Table
           columns={[
             { title: 'NAME', width: 44 },
-            { title: 'TAG', width: 12 },
+            { title: 'TAG', width: 14 },
             { title: 'SIZE', width: 10 },
             { title: 'IN USE', width: 34 },
           ]}
@@ -135,7 +140,13 @@ export function ImagesSection({
       )}
       {error && <Description color={colors.danger}>{error}</Description>}
       {actions.view}
-      {!actions.busy && <CommandFooter actions={available} extra={[['↑↓', 'move']]} />}
+      {!actions.busy && (
+        <CommandFooter
+          actions={available}
+          extra={[['↑↓', 'move']]}
+          commandText={management.commandText}
+        />
+      )}
     </Box>
   )
 }

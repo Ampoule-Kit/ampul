@@ -85,6 +85,16 @@ export class AppleContainerEngine extends ContainerEngine {
       .map((container) => ({ name: container.id, status: container.state }))
   }
 
+  async runningContainers(): Promise<string[]> {
+    return (await this.allContainers())
+      .filter((container) => container.state === 'running')
+      .map((container) => container.id)
+  }
+
+  stopContainersArguments(_names: string[]): string[] {
+    return ['stop', '--all']
+  }
+
   // A container keeps its name as its ID across restarts, so the start time tells one run from
   // the next. The port forwarder of an earlier run is then never taken for this one's.
   async containerId(container: string): Promise<string | undefined> {

@@ -1,6 +1,6 @@
 import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
 import { allContainerStates } from '../containers/containerState.ts'
-import { AppleContainerEngine } from '../engine/apple/AppleContainerEngine.ts'
+import { runtimeControlFor } from '../engine/runtimeControl.ts'
 import { listProjects } from '../projects/projectStore.ts'
 import { type HomeAction, type HomeChoice, HomeScreen } from '../ui/screens/HomeScreen.tsx'
 import { showInteractiveScreen } from '../ui/terminal.tsx'
@@ -13,10 +13,13 @@ import { removeCommand } from './remove.tsx'
 import { setupCommand } from './setup.tsx'
 import { connectToEngine } from './shared/engineConnection.tsx'
 import { describeRuntime } from './shared/runtimeDescription.ts'
+import { applyRuntimePower } from './shared/runtimePower.tsx'
 import { startCommand } from './start.tsx'
 import { stopCommand } from './stop.tsx'
 
-const commandsByAction: Record<Exclude<HomeAction, 'quit' | 'engine'>, CommandDefinition> = {
+type CommandAction = Exclude<HomeAction, 'quit' | 'engine' | 'runtime-stop' | 'runtime-start'>
+
+const commandsByAction: Record<CommandAction, CommandDefinition> = {
   start: startCommand,
   stop: stopCommand,
   rebuild: rebuildCommand,
@@ -27,11 +30,14 @@ const commandsByAction: Record<Exclude<HomeAction, 'quit' | 'engine'>, CommandDe
   new: newProjectCommand,
 }
 
-const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports', 'dotfiles', 'engine'])
+const actionsThatReturnHome = new Set<HomeAction>(['stop', 'ports', 'dotfiles'])
 
 export async function runHome(): Promise<number> {
   const engine = await connectToEngine(true)
-  const runtimeDescription = await describeRuntime(engine)
+  const [runtimeDescription, control] = await Promise.all([
+    describeRuntime(engine),
+    runtimeControlFor(engine),
+  ])
 
   let focusedProjectName: string | undefined
   while (true) {
@@ -44,7 +50,8 @@ export async function runHome(): Promise<number> {
           projects={projects}
           states={states}
           runtimeDescription={runtimeDescription}
-          hasEngineScreen={engine instanceof AppleContainerEngine}
+          engineName={engine.displayName}
+          control={control}
           focusedProjectName={projectToFocus}
           finish={finish}
         />
@@ -52,12 +59,22 @@ export async function runHome(): Promise<number> {
       () => null,
     )
     if (choice.action === 'quit') return 0
-    focusedProjectName = choice.projectName
-    if (choice.action === 'engine' && engine instanceof AppleContainerEngine) {
-      await showEngineScreen(engine)
+    focusedProjectName = choice.projectName ?? focusedProjectName
+
+    // Nothing in ampul works without the runtime, so stopping it always quits.
+    if (choice.action === 'runtime-stop') {
+      await applyRuntimePower(engine, control, 'stop')
+      return 0
+    }
+    if (choice.action === 'runtime-start') {
+      await applyRuntimePower(engine, control, 'start')
       continue
     }
-    if (choice.action === 'engine') continue
+    if (choice.action === 'engine') {
+      const { power } = await showEngineScreen(engine, control)
+      if (power && (await applyRuntimePower(engine, control, power))) return 0
+      continue
+    }
 
     const invocation: Invocation = {
       positionals: choice.projectName ? [choice.projectName] : [],

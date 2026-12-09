@@ -1,13 +1,23 @@
 import fs from 'node:fs'
 import { cacheLabel, projectLabel } from '../../containers/naming.ts'
+import { displayPath } from '../../system/platform.ts'
+import type { EngineManagement, ManagementCommands } from '../management/EngineManagement.ts'
+import { logLineCount, outputLines } from '../management/EngineManagement.ts'
+import {
+  type ContainerRow,
+  type DetailLine,
+  type DiskUsageRow,
+  formatBytes,
+  type ImageRow,
+  sortContainerRows,
+  type VolumeRow,
+} from '../management/inventory.ts'
 import type { AppleContainerEngine } from './AppleContainerEngine.ts'
 import { type BuilderResources, builderStartArguments, builderState } from './appleBuilder.ts'
 import {
   type AppleContainer,
   type AppleContainerStats,
-  type AppleDiskUsage,
   type AppleImage,
-  type AppleSystemStatus,
   type AppleVolume,
   parseContainers,
   parseDiskUsage,
@@ -16,41 +26,18 @@ import {
   parseVolumes,
   shortImageReference,
 } from './appleOutput.ts'
-import { defaultKernelPath, hasDefaultKernel, startServiceCommand } from './appleReadiness.ts'
+import {
+  defaultKernelPath,
+  hasDefaultKernel,
+  installKernelCommand,
+  startServiceCommand,
+} from './appleReadiness.ts'
 
-// What the Apple container screen shows and does. Every action is a `container` command, which
-// the screen shows as it is, so people can learn it and run it themselves.
-
-export interface ContainerRow {
-  container: AppleContainer
-  stats: AppleContainerStats | undefined
-  projectName: string | undefined
-}
-
-export interface ImageRow {
-  image: AppleImage
-  usedBy: string[]
-}
-
-export interface VolumeRow {
-  volume: AppleVolume
-  sizeBytes: number | undefined
-  usedBy: string[]
-  isAmpul: boolean
-}
-
-export interface ServiceInfo {
-  status: AppleSystemStatus
-  kernelPath: string
-  hasKernel: boolean
-  diskUsage: AppleDiskUsage | undefined
-}
+// What the container runtime screen shows and does with Apple's container.
 
 export interface BuilderInfo {
   builder: AppleContainer | undefined
 }
-
-export const logLineCount = 200
 
 export const engineCommands = {
   startContainer: (id: string) => ['start', id],
@@ -80,47 +67,47 @@ export function commandText(args: readonly string[]): string {
   return ['container', ...args].join(' ')
 }
 
-const bytesPerUnit = 1024
-const sizeUnits = ['B', 'KB', 'MB', 'GB', 'TB']
+const percent = 100
 
-export function formatBytes(bytes: number): string {
-  let value = bytes
-  let unit = 0
-  while (value >= bytesPerUnit && unit < sizeUnits.length - 1) {
-    value /= bytesPerUnit
-    unit++
-  }
-  const rounded = value >= 10 || unit === 0 ? Math.round(value) : Math.round(value * 10) / 10
-  return `${rounded} ${sizeUnits[unit]}`
+function usageText(stats: AppleContainerStats | undefined): string | undefined {
+  if (!stats) return undefined
+  const cpu =
+    stats.cpuFraction === undefined ? '' : ` · ${Math.round(stats.cpuFraction * percent)}% CPU`
+  return `${formatBytes(stats.memoryUsageBytes)}${cpu}`
 }
 
 export function containerRows(
   containers: AppleContainer[],
   stats: AppleContainerStats[],
 ): ContainerRow[] {
-  return containers
-    .map((container) => ({
-      container,
-      stats: stats.find((entry) => entry.id === container.id),
+  return sortContainerRows(
+    containers.map((container) => ({
+      id: container.id,
+      state: container.state,
+      isRunning: container.state === 'running',
+      image: shortImageReference(container.image),
+      address: container.address,
+      cpus: container.cpus,
+      memoryLimitBytes: container.memoryBytes,
+      usage: usageText(stats.find((entry) => entry.id === container.id)),
       projectName: container.labels[projectLabel],
-    }))
-    .toSorted(
-      (first, second) =>
-        Number(second.container.state === 'running') -
-          Number(first.container.state === 'running') ||
-        first.container.id.localeCompare(second.container.id),
-    )
+      isBuilder: container.isBuilder,
+    })),
+  )
 }
 
 export function imageRows(images: AppleImage[], containers: AppleContainer[]): ImageRow[] {
   return images
+    .toSorted((first, second) => first.reference.localeCompare(second.reference))
     .map((image) => ({
-      image,
+      reference: shortImageReference(image.reference),
+      name: image.name,
+      tag: image.tag,
+      sizeBytes: image.sizeBytes,
       usedBy: containers
         .filter((container) => container.image === image.reference)
         .map((container) => container.id),
     }))
-    .toSorted((first, second) => first.image.reference.localeCompare(second.image.reference))
 }
 
 function allocatedBytes(file: string): number | undefined {
@@ -137,8 +124,9 @@ export function volumeRows(
   sizeOf: (file: string) => number | undefined = allocatedBytes,
 ): VolumeRow[] {
   return volumes
+    .toSorted((first, second) => first.name.localeCompare(second.name))
     .map((volume) => ({
-      volume,
+      name: volume.name,
       // A volume is a disk image that only takes the space written to it.
       sizeBytes: volume.imagePath ? sizeOf(volume.imagePath) : undefined,
       usedBy: containers
@@ -146,19 +134,6 @@ export function volumeRows(
         .map((container) => container.id),
       isAmpul: projectLabel in volume.labels || cacheLabel in volume.labels,
     }))
-    .toSorted((first, second) => first.volume.name.localeCompare(second.volume.name))
-}
-
-export function unusedImages(rows: ImageRow[]): ImageRow[] {
-  return rows.filter((row) => row.usedBy.length === 0)
-}
-
-export function unusedVolumes(rows: VolumeRow[]): VolumeRow[] {
-  return rows.filter((row) => row.usedBy.length === 0)
-}
-
-export function imageLabel(image: AppleImage): string {
-  return shortImageReference(image.reference)
 }
 
 async function listOf<T>(
@@ -170,60 +145,77 @@ async function listOf<T>(
   return exitCode === 0 ? parse(stdout) : []
 }
 
-export async function loadContainerRows(engine: AppleContainerEngine): Promise<ContainerRow[]> {
-  const [containers, stats] = await Promise.all([
-    listOf(engine, ['ls', '--all', '--format', 'json'], parseContainers),
-    listOf(engine, ['stats', '--no-stream', '--format', 'json'], parseStats),
-  ])
-  return containerRows(containers, stats)
-}
-
-export async function loadImageRows(engine: AppleContainerEngine): Promise<ImageRow[]> {
-  const [images, containers] = await Promise.all([
-    listOf(engine, ['image', 'ls', '--format', 'json'], parseImages),
-    listOf(engine, ['ls', '--all', '--format', 'json'], parseContainers),
-  ])
-  return imageRows(images, containers)
-}
-
-export async function loadVolumeRows(engine: AppleContainerEngine): Promise<VolumeRow[]> {
-  const [volumes, containers] = await Promise.all([
-    listOf(engine, ['volume', 'ls', '--format', 'json'], parseVolumes),
-    listOf(engine, ['ls', '--all', '--format', 'json'], parseContainers),
-  ])
-  return volumeRows(volumes, containers)
-}
+const listContainers = ['ls', '--all', '--format', 'json']
 
 export async function loadBuilderInfo(engine: AppleContainerEngine): Promise<BuilderInfo> {
   return { builder: await builderState(engine) }
 }
 
-export async function loadServiceInfo(engine: AppleContainerEngine): Promise<ServiceInfo> {
-  const { status } = await engine.systemStatus()
-  const diskUsage = status.running
-    ? parseDiskUsage((await engine.capture(['system', 'df', '--format', 'json'])).stdout)
-    : undefined
-  return {
-    status,
-    kernelPath: defaultKernelPath(status),
-    hasKernel: hasDefaultKernel(status),
-    diskUsage,
+export class AppleManagement implements EngineManagement {
+  readonly place = 'this Mac'
+  readonly sizesEachContainer = true
+  readonly hasBootLog = true
+  readonly commands: ManagementCommands = {
+    ...engineCommands,
+    reclaimDisk: engineCommands.cleanContainer,
   }
-}
+  readonly commandText = commandText
+  private readonly engine: AppleContainerEngine
 
-export async function runningProjectContainers(engine: AppleContainerEngine): Promise<string[]> {
-  return (await loadContainerRows(engine))
-    .filter((row) => row.projectName !== undefined && row.container.state === 'running')
-    .map((row) => row.container.id)
-}
+  constructor(engine: AppleContainerEngine) {
+    this.engine = engine
+  }
 
-export async function readLogs(
-  engine: AppleContainerEngine,
-  id: string,
-  boot: boolean,
-): Promise<string[]> {
-  const { stdout, stderr } = await engine.capture(engineCommands.containerLogs(id, boot))
-  return `${stdout}${stderr}`.split('\n').filter((line, index, lines) => {
-    return line !== '' || index < lines.length - 1
-  })
+  async loadContainers(): Promise<ContainerRow[]> {
+    const [containers, stats] = await Promise.all([
+      listOf(this.engine, listContainers, parseContainers),
+      listOf(this.engine, ['stats', '--no-stream', '--format', 'json'], parseStats),
+    ])
+    return containerRows(containers, stats)
+  }
+
+  async loadImages(): Promise<ImageRow[]> {
+    const [images, containers] = await Promise.all([
+      listOf(this.engine, ['image', 'ls', '--format', 'json'], parseImages),
+      listOf(this.engine, listContainers, parseContainers),
+    ])
+    return imageRows(images, containers)
+  }
+
+  async loadVolumes(): Promise<VolumeRow[]> {
+    const [volumes, containers] = await Promise.all([
+      listOf(this.engine, ['volume', 'ls', '--format', 'json'], parseVolumes),
+      listOf(this.engine, listContainers, parseContainers),
+    ])
+    return volumeRows(volumes, containers)
+  }
+
+  async loadDiskUsage(): Promise<DiskUsageRow[] | undefined> {
+    const { exitCode, stdout } = await this.engine.capture(['system', 'df', '--format', 'json'])
+    const usage = exitCode === 0 ? parseDiskUsage(stdout) : undefined
+    if (!usage) return undefined
+    return (['images', 'containers', 'volumes'] as const).map((kind) => ({
+      kind,
+      count: String(usage[kind].total),
+      size: formatBytes(usage[kind].sizeBytes),
+      reclaimable: formatBytes(usage[kind].reclaimableBytes),
+    }))
+  }
+
+  async loadDetails(): Promise<DetailLine[]> {
+    const { status } = await this.engine.systemStatus()
+    const versions = `Client ${status.clientVersion ?? '–'} · service ${status.serverVersion ?? '–'}${status.hostCpus === undefined ? '' : ` · ${status.hostCpus} CPUs`}`
+    const kernel = hasDefaultKernel(status)
+      ? { text: `Kernel: ${displayPath(defaultKernelPath(status))}`, isProblem: false }
+      : {
+          text: `Kernel: none installed. Install it with ${installKernelCommand.join(' ')}`,
+          isProblem: true,
+        }
+    return [{ text: versions, isProblem: false }, kernel]
+  }
+
+  async readLogs(id: string, boot: boolean): Promise<string[]> {
+    const { stdout, stderr } = await this.engine.capture(engineCommands.containerLogs(id, boot))
+    return outputLines(stdout, stderr)
+  }
 }
