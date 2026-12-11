@@ -1,11 +1,72 @@
 {
   "label": "Godot",
-  "description": "The Godot engine and editor. Pick a GDScript build, or a .NET build for C# scripting, which brings the .NET 8 SDK.",
+  "description": "The Godot engine and editor. Pick a GDScript build, or a .NET build for C# scripting, which brings the .NET SDK it needs (.NET 10 for 4.8, .NET 8 before that).",
   "selectedByDefault": false,
   "packages": [
     "libfontconfig1"
   ],
   "versions": [
+    {
+      "id": "4.8",
+      "label": "4.8 GDScript",
+      "version": "4.8-stable",
+      "latestVersion": {
+        "url": "https://api.github.com/repos/godotengine/godot/releases?per_page=100",
+        "match": "\"tag_name\":\\s*\"(4\\.8(?:\\.[0-9]+)?-stable)\""
+      },
+      "downloads": [
+        {
+          "url": "https://github.com/godotengine/godot/releases/download/{version}/Godot_v{version}_linux.{arch}.zip",
+          "architectures": {
+            "arm64": "arm64",
+            "amd64": "x86_64"
+          },
+          "sha256": {
+            "arm64": "0d9b5588338eec74d190e0b48f2c5667a67dbfc6571be2ef1372a1363fdda8eb",
+            "amd64": "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893"
+          },
+          "installTo": "/opt/godot",
+          "commands": [
+            {
+              "path": "Godot_v{version}_linux.{arch}",
+              "as": "godot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4.8-dotnet",
+      "label": "4.8 .NET (C#)",
+      "version": "4.8-stable",
+      "latestVersion": {
+        "url": "https://api.github.com/repos/godotengine/godot/releases?per_page=100",
+        "match": "\"tag_name\":\\s*\"(4\\.8(?:\\.[0-9]+)?-stable)\""
+      },
+      "requires": [
+        "dotnet@10"
+      ],
+      "downloads": [
+        {
+          "url": "https://github.com/godotengine/godot/releases/download/{version}/Godot_v{version}_mono_linux_{arch}.zip",
+          "architectures": {
+            "arm64": "arm64",
+            "amd64": "x86_64"
+          },
+          "sha256": {
+            "arm64": "6946f7e3d97385fac411b004b49c677f6b4ac3b8de569cb3f4cd597753dd277e",
+            "amd64": "f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324"
+          },
+          "installTo": "/opt/godot",
+          "commands": [
+            {
+              "path": "Godot_v{version}_mono_linux.{arch}",
+              "as": "godot"
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "4.7",
       "label": "4.7 GDScript",

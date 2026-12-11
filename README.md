@@ -219,9 +219,9 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 #### Game engines
 
-| Tool      | Default | Versions                                              | Notes                                                                     |
-| --------- | :-----: | ----------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Godot** |   ➖    | **4.7** · 4.7.2<br>**4.6** · 4.6.3<br>**4.5** · 4.5.2 | GDScript or .NET (C#) builds of each. A .NET build brings the .NET 8 SDK. |
+| Tool      | Default | Versions                                                               | Notes                                                                                                                        |
+| --------- | :-----: | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Godot** |   ➖    | **4.8** · 4.8<br>**4.7** · 4.7.2<br>**4.6** · 4.6.3<br>**4.5** · 4.5.2 | GDScript or .NET (C#) builds of each. A .NET build brings the .NET SDK it needs: .NET 10 for 4.8, .NET 8 for older versions. |
 
 #### 3D
 
