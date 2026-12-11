@@ -1,6 +1,6 @@
 {
   "name": "ampul",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Portable, containerized developer environments, one command away.",
   "license": "MIT",
   "private": true,
