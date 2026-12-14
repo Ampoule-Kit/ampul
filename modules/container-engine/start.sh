@@ -94,10 +94,14 @@ stop_engine() {
 
 # Podman keeps runtime state under /run, which outlives a container restart,
 # and refuses to start when the machine's boot ID has changed since. The state
-# is only a cache of the current boot, so removing it is always safe: images
-# and containers live in /var/lib/containers.
+# is only a cache of the current boot, so removing it is always safe: images,
+# containers and volumes live in /var/lib/containers, and network definitions
+# in /etc/containers/networks. This includes netavark's network state in
+# /run/containers/networks: the aardvark-dns records and IPAM leases. Left in
+# place, a container that restarts with a new IP still resolves to its old one
+# as well.
 clear_stale_engine_state() {
-  sudo rm -rf /run/containers/storage /run/libpod "$ENGINE_SOCKET"
+  sudo rm -rf /run/containers/storage /run/containers/networks /run/libpod "$ENGINE_SOCKET"
   sudo mkdir -p "$(dirname "$ENGINE_SOCKET")"
 }
 
