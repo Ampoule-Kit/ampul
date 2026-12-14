@@ -1,7 +1,7 @@
 {
   "label": "Gemini CLI",
   "description": "Google's coding agent for the terminal. Start it with gemini. It runs on Node.js, which is selected with it.",
-  "version": "0.72.0",
+  "version": "0.73.0",
   "selectedByDefault": false,
   "requires": [
     "node"
@@ -14,8 +14,8 @@
         "amd64": "any"
       },
       "sha256": {
-        "arm64": "f0493ada7715625007e303e43991a035cf7f25fc22d2da39d9e0e1ad383d1454",
-        "amd64": "f0493ada7715625007e303e43991a035cf7f25fc22d2da39d9e0e1ad383d1454"
+        "arm64": "e938d0f8867f18a0a04597252dc7cc65d3a1ee784d5e243605a21223ca147d16",
+        "amd64": "e938d0f8867f18a0a04597252dc7cc65d3a1ee784d5e243605a21223ca147d16"
       },
       "installTo": "/opt/gemini-cli",
       "commands": [

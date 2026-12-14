@@ -1,7 +1,7 @@
 {
   "label": "Azure CLI",
   "description": "Microsoft's command line for Azure, the az command.",
-  "version": "2.94.0",
+  "version": "2.94.1",
   "selectedByDefault": false,
   "downloads": [
     {
@@ -11,8 +11,8 @@
         "amd64": "amd64"
       },
       "sha256": {
-        "arm64": "5d38a5c6f6b57fd380cf154206b6c639d11b32f4570fd88995a0448779d6795a",
-        "amd64": "36da2ee83a804aa6137878f9e119485020cb43cf56a3c395a564bf12a6d77611"
+        "arm64": "bc6a3d07bad4ca8ea975d543868c956e6c8d973aeff2efbf142af1014a7ff266",
+        "amd64": "36fec012c5d5406c7a72a59d492adf74583290a126a0174f68adf25796ab9570"
       },
       "installTo": "/opt/azure-cli",
       "fileName": "azure-cli.deb"

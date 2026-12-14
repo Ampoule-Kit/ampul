@@ -1,7 +1,7 @@
 {
   "label": "tree-sitter CLI",
   "description": "The tree-sitter command, which Neovim uses to build its syntax parsers.",
-  "version": "0.27.2",
+  "version": "0.27.3",
   "selectedByDefault": true,
   "requires": [
     "build-essential"
@@ -14,8 +14,8 @@
         "amd64": "x64"
       },
       "sha256": {
-        "arm64": "34fcc5c4fa7bdd2058a2a45a03b6eb9a49b03a93b6d52ec750f99b1516d98d33",
-        "amd64": "7ed56d152c52437397b9fcaa43cf341f49933cecc1ca291843f0d347c6e2cb3a"
+        "arm64": "e6f441fac912f570d5acb20102207d72ed7dd45ce4f14db6396e1a72efbbb1e5",
+        "amd64": "7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e"
       },
       "installTo": "/opt/tree-sitter",
       "fileName": "tree-sitter",

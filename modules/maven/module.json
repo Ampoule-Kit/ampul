@@ -1,7 +1,7 @@
 {
   "label": "Maven",
   "description": "Apache Maven, for building Java and Kotlin projects. It runs on Java, which is selected with it.",
-  "version": "3.10.2",
+  "version": "3.10.3",
   "selectedByDefault": false,
   "requires": [
     "java"
@@ -13,11 +13,11 @@
         "arm64": "any",
         "amd64": "any"
       },
-      "sha512": {
-        "arm64": "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119",
-        "amd64": "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119"
-      },
-      "installTo": "/opt/maven"
+      "installTo": "/opt/maven",
+      "sha256": {
+        "arm64": "b1700e1b386c37af31b844749c33b478b7074646af6bd7f399eede47538176a1",
+        "amd64": "b1700e1b386c37af31b844749c33b478b7074646af6bd7f399eede47538176a1"
+      }
     }
   ],
   "path": [

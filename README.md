@@ -134,17 +134,17 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 #### Editor
 
-| Tool                | Default | Versions                               | Notes                                                                                                                |
-| ------------------- | :-----: | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Neovim**          |   ✅    | **0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
-| **tree-sitter CLI** |   ✅    | 0.27.2                                 | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
-| **Helix**           |   ➖    | 25.07.1                                | Modal editor, `hx`, with language server support built in.                                                           |
+| Tool                | Default | Versions                                                    | Notes                                                                                                                |
+| ------------------- | :-----: | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Neovim**          |   ✅    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
+| **tree-sitter CLI** |   ✅    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
+| **Helix**           |   ➖    | 25.07.1                                                     | Modal editor, `hx`, with language server support built in.                                                           |
 
 #### Terminal tools
 
 | Tool        | Default | Versions       | Notes                                             |
 | ----------- | :-----: | -------------- | ------------------------------------------------- |
-| **lazygit** |   ✅    | 0.67.0         | Terminal UI for git.                              |
+| **lazygit** |   ✅    | 0.68.0         | Terminal UI for git.                              |
 | **Yazi**    |   ✅    | 26.9.1         | Terminal file manager.                            |
 | **Zellij**  |   ✅    | 0.46.1         | Terminal multiplexer.                             |
 | **tmux**    |   ➖    | Ubuntu package | Terminal multiplexer, if you prefer it to Zellij. |
@@ -152,25 +152,25 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **ripgrep** |   ✅    | Ubuntu package | Fast recursive search, `rg`.                      |
 | **fd**      |   ✅    | Ubuntu package | A fast, friendly `find`.                          |
 | **fzf**     |   ✅    | Ubuntu package | Fuzzy finder.                                     |
-| **yq**      |   ➖    | 4.54.3         | jq for YAML, JSON, TOML and XML.                  |
+| **yq**      |   ➖    | 4.55.1         | jq for YAML, JSON, TOML and XML.                  |
 
 #### AI
 
 | Tool            | Default | Versions | Notes                                                          |
 | --------------- | :-----: | -------- | -------------------------------------------------------------- |
-| **Claude Code** |   ✅    | 2.1.335  | Coding agent for the terminal. Start it with `claude`.         |
-| **Codex CLI**   |   ➖    | 0.173.0  | OpenAI's coding agent. Start it with `codex`.                  |
-| **Gemini CLI**  |   ➖    | 0.72.0   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
+| **Claude Code** |   ✅    | 2.1.346  | Coding agent for the terminal. Start it with `claude`.         |
+| **Codex CLI**   |   ➖    | 0.177.4  | OpenAI's coding agent. Start it with `codex`.                  |
+| **Gemini CLI**  |   ➖    | 0.73.0   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
 
 #### Languages
 
 | Tool                | Default | Versions                                                                        | Notes                                                                     |
 | ------------------- | :-----: | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Node.js**         |   ✅    | **26 LTS** · 26.14.0<br>**24 LTS** · 24.23.0<br>**22 LTS** · 22.23.5            | With npm.                                                                 |
+| **Node.js**         |   ✅    | **26 LTS** · 26.15.0<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
 | **build-essential** |   ✅    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
 | **Python**          |   ➖    | Ubuntu package                                                                  | Python 3 with pip, venv and development headers.                          |
 | **Java (Temurin)**  |   ➖    | **25 LTS** · 25.0.5.1+2<br>**21 LTS** · 21.0.13.1+2<br>**17 LTS** · 17.0.21.1+2 | Eclipse Temurin JDK with `JAVA_HOME` set.                                 |
-| **Go**              |   ➖    | **1.27** · 1.27.4<br>**1.26** · 1.26.11                                         | Module cache kept across rebuilds. `go install` puts tools in `~/go/bin`. |
+| **Go**              |   ➖    | **1.27** · 1.27.5<br>**1.26** · 1.26.12                                         | Module cache kept across rebuilds. `go install` puts tools in `~/go/bin`. |
 | **Rust**            |   ➖    | rust 1.100.1<br>rustup 1.29.3                                                   | With clippy, rustfmt and rust-analyzer. Brings build-essential.           |
 | **Kotlin**          |   ➖    | 2.5.0                                                                           | The `kotlinc` compiler. Brings Java.                                      |
 | **Zig**             |   ➖    | 0.17.1                                                                          | Also a C and C++ compiler, with `zig cc`.                                 |
@@ -180,42 +180,42 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                    | Notes                                                                                 |
 | ------------------- | :-----: | --------------------------- | ------------------------------------------------------------------------------------- |
-| **pnpm**            |   ➖    | 12.25.1                     | Node.js package manager. Brings Node.js.                                              |
-| **uv**              |   ➖    | 0.13.12                     | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
-| **Maven**           |   ➖    | 3.10.2                      | Brings Java.                                                                          |
-| **Gradle**          |   ➖    | 9.9.3                       | For projects without a Gradle wrapper, and for `gradle init`. Brings Java.            |
+| **pnpm**            |   ➖    | 12.29.0                     | Node.js package manager. Brings Node.js.                                              |
+| **uv**              |   ➖    | 0.13.15                     | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
+| **Maven**           |   ➖    | 3.10.3                      | Brings Java.                                                                          |
+| **Gradle**          |   ➖    | 9.9.4                       | For projects without a Gradle wrapper, and for `gradle init`. Brings Java.            |
 | **CMake and Ninja** |   ➖    | cmake 4.5.1<br>ninja 1.13.2 | For C and C++ projects. Brings build-essential.                                       |
 
 #### .NET
 
 | Tool         | Default | Versions                                                                                                     | Notes                                                                                                                                        |
 | ------------ | :-----: | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **.NET SDK** |   ➖    | **11 STS** · 11.0.100<br>**10 LTS** · 10.0.404<br>**8 LTS** · 8.0.428<br>**6 LTS, out of support** · 6.0.428 | Pick every SDK you need. NuGet cache kept across rebuilds. Trusts the ASP.NET Core dev certificate made by `dotnet dev-certs https --trust`. |
+| **.NET SDK** |   ➖    | **11 STS** · 11.0.101<br>**10 LTS** · 10.0.405<br>**8 LTS** · 8.0.428<br>**6 LTS, out of support** · 6.0.428 | Pick every SDK you need. NuGet cache kept across rebuilds. Trusts the ASP.NET Core dev certificate made by `dotnet dev-certs https --trust`. |
 
 #### Cloud and infrastructure
 
 | Tool          | Default | Versions                                                     | Notes                                                                                 |
 | ------------- | :-----: | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| **kubectl**   |   ➖    | **1.37** · 1.37.3<br>**1.36** · 1.36.7<br>**1.35** · 1.35.11 | Kubernetes command line. Pick the version of your cluster.                            |
-| **Helm**      |   ➖    | **4** · 4.3.2<br>**3** · 3.22.1                              | Kubernetes package manager. Pick the major version your charts expect.                |
+| **kubectl**   |   ➖    | **1.37** · 1.37.4<br>**1.36** · 1.36.8<br>**1.35** · 1.35.12 | Kubernetes command line. Pick the version of your cluster.                            |
+| **Helm**      |   ➖    | **4** · 4.3.3<br>**3** · 3.22.2                              | Kubernetes package manager. Pick the major version your charts expect.                |
 | **k3d**       |   ➖    | 5.9.0                                                        | Local k3s Kubernetes clusters in containers. Brings the container engine and kubectl. |
 | **Terraform** |   ➖    | **1.17** · 1.17.3<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9  | Infrastructure as code. Update checks are turned off.                                 |
 | **Ansible**   |   ➖    | ansible 15.1.0<br>core 2.22.1                                | With the community collections, on its own Python 3.14. Brings uv.                    |
-| **Azure CLI** |   ➖    | 2.94.0                                                       | The `az` command. Telemetry is turned off.                                            |
-| **AWS CLI**   |   ➖    | 2.43.2                                                       | The `aws` command, version 2.                                                         |
+| **Azure CLI** |   ➖    | 2.94.1                                                       | The `az` command. Telemetry is turned off.                                            |
+| **AWS CLI**   |   ➖    | 2.43.7                                                       | The `aws` command, version 2.                                                         |
 
 #### Databases
 
 | Tool                  | Default | Versions                                                                             | Notes                                                                                                                          |
 | --------------------- | :-----: | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | **PostgreSQL client** |   ➖    | **19** · 19.0<br>**18** · 18.7<br>**17** · 17.12<br>**16** · 16.16<br>**15** · 15.20 | `psql`, `pg_dump` and `pg_restore`, from the PostgreSQL project's packages. They work with servers of their version and older. |
-| **MongoDB Shell**     |   ➖    | 2.14.3                                                                               | The `mongosh` shell.                                                                                                           |
+| **MongoDB Shell**     |   ➖    | 2.14.4                                                                               | The `mongosh` shell.                                                                                                           |
 
 #### Testing
 
 | Tool                     | Default | Versions | Notes                                                                                                                         |
 | ------------------------ | :-----: | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Playwright libraries** |   ➖    | 1.65.2   | System libraries for Playwright's browsers. Your project's Playwright downloads the browsers into `~/.cache`. Brings Node.js. |
+| **Playwright libraries** |   ➖    | 1.66.0   | System libraries for Playwright's browsers. Your project's Playwright downloads the browsers into `~/.cache`. Brings Node.js. |
 
 #### Game engines
 
@@ -233,7 +233,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                 | Default | Versions                        | Notes                                                                                   |
 | -------------------- | :-----: | ------------------------------- | --------------------------------------------------------------------------------------- |
-| **Container engine** |   ➖    | docker 29.10.1<br>compose 5.8.1 | Podman (Ubuntu package) with the docker CLI and compose. The container runs privileged. |
+| **Container engine** |   ➖    | docker 29.10.2<br>compose 5.8.1 | Podman (Ubuntu package) with the docker CLI and compose. The container runs privileged. |
 
 Selecting a tool also selects the tools it brings, so they are installed together.
 

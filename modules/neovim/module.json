@@ -11,6 +11,31 @@
   ],
   "versions": [
     {
+      "id": "0.13",
+      "version": "0.13.0",
+      "latestVersion": {
+        "url": "https://api.github.com/repos/neovim/neovim/releases?per_page=100",
+        "match": "\"tag_name\":\\s*\"v(0\\.13\\.[0-9]+)\""
+      },
+      "downloads": [
+        {
+          "url": "https://github.com/neovim/neovim/releases/download/v{version}/nvim-linux-{arch}.tar.gz",
+          "architectures": {
+            "arm64": "arm64",
+            "amd64": "x86_64"
+          },
+          "sha256": {
+            "arm64": "2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8",
+            "amd64": "c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0"
+          },
+          "installTo": "/opt/neovim",
+          "commands": [
+            "bin/nvim"
+          ]
+        }
+      ]
+    },
+    {
       "id": "0.12",
       "version": "0.12.7",
       "latestVersion": {
