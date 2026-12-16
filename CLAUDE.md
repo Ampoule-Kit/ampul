@@ -22,21 +22,28 @@ npm run modules:update-version -- <module>[@<version>|:<download>] [<version>]
 - `src/engine/` the container engines behind `ContainerEngine.ts`: `apple/`, `dockerCompatible/`.
 - `src/containers/`, `src/projects/`, `src/forwarding/`, `src/lan/` image builds, project state, port and LAN forwarding.
 - `src/modules/` module schema, catalog checks and selection; no tool-specific code.
+- `src/catalog/` where the module catalog lives, its format and signature, and `ampul update`.
 - `src/ui/` Ink screens and components.
 - `modules/<id>/` one folder per tool; must be listed in `modules/catalog.json`. See `modules/README.md`.
-- `image/` Containerfiles and install helpers; `image/base-image.json` pins the Ubuntu image by digest.
+- `image/` Containerfiles and install helpers; `image/base-image.json` pins the Ubuntu image by digest
+  and Ubuntu packages by snapshot.
+- The module catalog is `modules/` plus `image/base-image.json`. It is not in the binary: CI
+  publishes it signed, and `ampul update` installs it. Run from source, ampul reads the checkout's.
 - `container/` scripts that run inside the container.
 - `scripts/` build, installer and module maintenance.
 
 ## Rules
 
-- Every module version is pinned with sha256 for arm64 and amd64. Pin with
-  `modules:update-version`, never by hand.
+- Every module version is pinned with sha256 for arm64 and amd64, and Ubuntu packages by the apt
+  snapshot. Pin with `modules:update-version` (`-- apt-snapshot` for the snapshot), never by hand.
 - A new release line of a tool (Node 26, Neovim 0.13) is added as a new entry first in
   `versions`; patch and minor updates replace the pinned version.
 - The tool tables in `README.md` are maintained by hand: update them when a module or version changes.
-- Every push to `main` publishes the version in `package.json` as a release. Bump it in
-  `package.json` and both fields in `package-lock.json` for every release.
+- A push to `main` that changes ampul itself publishes the version in `package.json` as a release:
+  bump it in `package.json` and both fields in `package-lock.json`. A push that changes only the
+  catalog or docs publishes a new catalog and no binaries, and needs no version bump.
+- Raise `catalogSchemaVersion` in `src/catalog/catalogFormat.ts` when a catalog change needs a
+  newer ampul (a new `module.json` field, a module script calling a new `image/` helper).
 - Strict TypeScript (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), oxlint pedantic,
   biome: single quotes, no semicolons, 100 columns. ESM imports with `.ts` extensions.
 - Prose in README, messages and comments: plain, direct sentences; no marketing tone.

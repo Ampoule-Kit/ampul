@@ -39,6 +39,7 @@ export const ampulPaths = {
   projects: path.join(homeDirectory, '.ampul', 'projects'),
   logs: path.join(stateRoot(), 'ampul', 'logs'),
   forwarding: path.join(stateRoot(), 'ampul', 'forwarding'),
+  catalog: path.join(stateRoot(), 'ampul', 'catalog'),
   cache: path.join(cacheRoot(), 'ampul'),
 }
 

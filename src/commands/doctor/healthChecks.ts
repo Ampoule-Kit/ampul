@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import sea from 'node:sea'
+import { catalogDirectory, isUsingRepositoryCatalog } from '../../catalog/catalogDirectory.ts'
 import { AppleContainerEngine } from '../../engine/apple/AppleContainerEngine.ts'
 import { builderState, recommendedBuilderResources } from '../../engine/apple/appleBuilder.ts'
 import {
@@ -21,6 +22,7 @@ import {
 import { engineFor } from '../../engine/engineFactory.ts'
 import { diagnoseEngine } from '../../engine/engineReadiness.ts'
 import { selectRuntime } from '../../engine/runtimeSelection.ts'
+import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import { asProblem, type ProblemFix } from '../../problems/Problem.ts'
 import { hostCapacity } from '../../projects/projectResources.ts'
 import { findExecutable } from '../../system/executables.ts'
@@ -229,9 +231,23 @@ function userCheck(): HealthCheck {
   }
 }
 
+function catalogCheck(): HealthCheck {
+  const title = 'Module catalog'
+  try {
+    const { modules } = moduleCatalog()
+    const source = isUsingRepositoryCatalog()
+      ? `the modules/ folder of ${displayPath(catalogDirectory())}`
+      : `catalog ${path.basename(catalogDirectory())}`
+    return { title, status: 'pass', detail: `${modules.length} tools, from ${source}.` }
+  } catch (error) {
+    return failureFrom(title, error)
+  }
+}
+
 export async function runHealthChecks(): Promise<HealthCheck[]> {
   const installation = installationCheck()
   return [
+    catalogCheck(),
     ...(await runtimeChecks()),
     ...(await gitChecks()),
     sshCheck(),

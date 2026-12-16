@@ -1,9 +1,13 @@
 ---
 name: update-modules
-description: Bring every ampul module up to date with its upstream releases, add new release lines as new versions, flag unpinned versions that moved, bump ampul's minor version, update the README tool tables, and commit and push the release to main. Use when asked to update, refresh or check the modules or tool versions, or to cut a release with the latest tools.
+description: Bring every ampul module up to date with its upstream releases, add new release lines as new versions, move the Ubuntu apt snapshot on and report what it moved, update the README tool tables, and commit and push to main, which publishes a new module catalog. Use when asked to update, refresh or check the modules or tool versions, or to publish a catalog with the latest tools.
 ---
 
-# Update the modules and release
+# Update the modules and publish a catalog
+
+The modules are not built into ampul: a push to `main` that changes only `modules/`, `image/base-image.json`
+or docs publishes a new signed module catalog and no binaries, and users get it with `ampul update`. So
+this needs no ampul version bump.
 
 Work from the repository root. This is usually run inside an ampul container: do **not** build or start a
 container to test (always pass `--skip-install-test`); the smoke test below tests in this container instead.
@@ -54,7 +58,7 @@ npm run modules:update-version -- <module>@<new-id> <version> --skip-install-tes
 
 ```sh
 npm run modules:update-version -- --all --skip-install-test     # long: run it in the background
-npm run modules:update-version -- ubuntu 26.04 --skip-install-test   # refresh the base image digest
+npm run modules:update-version -- ubuntu 26.04 --skip-install-test   # refresh the base image digest and the apt snapshot
 npm run modules:outdated                                         # everything should now be up to date
 ```
 
@@ -73,9 +77,10 @@ the file, checks its sha256, unpacks it with the image's own `extract_archive`, 
 commands (or its main tool) to print a version. Every line must be `OK` with the new version. The other
 architecture is only covered by its checksum; say so in the report.
 
-## 5. Flag unpinned versions that moved
+## 5. Report what the apt snapshot moved
 
-Do not change these, just report them:
+Ubuntu packages are pinned by the snapshot in `image/base-image.json`, which step 3's `ubuntu` update moved
+to now. This container was built from the previous snapshot, so compare it with the live archive:
 
 ```sh
 bash .claude/skills/update-modules/unpinned-apt.sh <scratch-dir>
@@ -83,8 +88,9 @@ bash .claude/skills/update-modules/unpinned-apt.sh <scratch-dir>
 
 It compares every apt package the base image (`image/base.Containerfile`) and the modules (`packages`)
 install with the Ubuntu archive: the version in the release, the newest in `-updates`/`-security`, and the
-one in this container. Report the `BUMPED` ones, the bigger jumps (a new upstream version, not just an
-`ubuntuN.M` suffix) first.
+one in this container. The `BUMPED` ones whose newest version differs from this container's are what the
+new snapshot moves; report them, the bigger jumps (a new upstream version, not just an `ubuntuN.M` suffix)
+first.
 
 Also check the indirect ones:
 
@@ -111,22 +117,24 @@ npm run validate
 If `tsc` or `biome` cannot start because `node_modules` was installed for the host's platform, do not
 reinstall it (it is the host's checkout); run `npm test` and say that typecheck and format were not run.
 
-## 8. Bump the version, commit and push
+## 8. Commit and push
 
-Bump the **minor** version (`3.1.1` → `3.2.0`) in `package.json` and both `version` fields at the top of
-`package-lock.json`. Then commit everything as one commit and push to `main`; pushing to `main` runs the
-release workflow, so confirm with the user before pushing unless they already asked for it.
+Do not bump ampul's version: only the catalog changed. Commit everything as one commit and push to `main`;
+pushing publishes the catalog, so confirm with the user before pushing unless they already asked for it.
+If the change needs a newer ampul (a new `module.json` field, a module script calling a new `image/`
+helper), stop and say so: that is an ampul release with a raised `catalogSchemaVersion`, not this skill.
 
-Commit message, in the style of the earlier releases:
+Commit message:
 
 ```
-Release <version> with the latest tool versions[ and <new line>]
+Update the modules to the latest tool versions[ and add <new line>]
 
 <One paragraph: what was added as a new version. One paragraph: the tools updated, old → new.
-Mention the refreshed Ubuntu base image.>
+Mention the refreshed Ubuntu base image and apt snapshot.>
 ```
 
 ## Report back
 
 Tell the user: what was added, what was replaced (old → new), how it was tested (and what was not, such as
-the other architecture or a skipped typecheck), the unpinned versions that moved, and the commit pushed.
+the other architecture or a skipped typecheck), the Ubuntu packages the snapshot moved, and the commit
+pushed. Remind them to run `ampul update` once the release workflow has published the catalog.

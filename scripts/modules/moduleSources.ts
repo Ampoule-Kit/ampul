@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
+import { type BaseImage, baseImageFileSchema } from '../../src/catalog/baseImage.ts'
 import {
   type ModuleCatalogFile,
   type ModuleFileSource,
@@ -13,8 +14,6 @@ import { repositoryRoot } from '../shared/repository.ts'
 export const modulesDirectory = path.join(repositoryRoot, 'modules')
 export const catalogFile = path.join(modulesDirectory, 'catalog.json')
 const baseImageFile = path.join(repositoryRoot, 'image', 'base-image.json')
-
-const baseImageSchema = z.strictObject({ image: z.string().min(1) })
 
 export function moduleFilePath(moduleId: string): string {
   return path.join(modulesDirectory, moduleId, 'module.json')
@@ -48,12 +47,12 @@ export function moduleIdsInCatalogOrder(): string[] {
   return readCatalog().sections.flatMap((section) => section.modules)
 }
 
-export function readBaseImage(): string {
-  return readJsonFile(baseImageSchema, baseImageFile).image
+export function readBaseImage(): BaseImage {
+  return readJsonFile(baseImageFileSchema, baseImageFile)
 }
 
-export function writeBaseImage(image: string): void {
-  writeJsonFile(baseImageFile, { image })
+export function writeBaseImage(baseImage: BaseImage): void {
+  writeJsonFile(baseImageFile, baseImage)
 }
 
 export interface InstallStep {

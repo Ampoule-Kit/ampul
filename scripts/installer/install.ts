@@ -149,6 +149,9 @@ async function install(): Promise<void> {
   await buildBinary()
   placeBinary(target)
 
+  console.log(style.muted('\nDownloading the module catalog…'))
+  spawnSync(target, ['update'], { stdio: 'inherit' })
+
   console.log(style.muted('\nChecking that this machine is ready…'))
   spawnSync(target, ['doctor'], { stdio: 'inherit' })
 }

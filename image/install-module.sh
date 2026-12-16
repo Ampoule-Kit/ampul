@@ -15,9 +15,7 @@ install_packages() {
   local packages
   packages=$(jq -r '.packages // [] | join(" ")' "$MODULE_FILE")
   [ -n "$packages" ] || return 0
-  apt-get update
-  apt-get install -y --no-install-recommends $packages
-  rm -rf /var/lib/apt/lists/*
+  /opt/ampul/apt-install.sh $packages
 }
 
 place_download() {

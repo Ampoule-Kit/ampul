@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import type { BaseImage } from '../../src/catalog/baseImage.ts'
 import type { ContainerEngine } from '../../src/engine/ContainerEngine.ts'
 import type { ModuleFileSource } from '../../src/modules/moduleSchema.ts'
 import { moduleVersion } from '../../src/modules/moduleVersions.ts'
@@ -10,13 +11,18 @@ import { type InstallStep, modulesDirectory, writeJsonFile } from './moduleSourc
 const installTestImage = 'ampul-install-test-base'
 const installTestCacheVolume = 'ampul-install-test-cache'
 const cacheLabel = 'ampul.cache=true'
-const installHelpers = ['install-helpers.sh', 'module-downloads.sh', 'install-module.sh']
+const installHelpers = [
+  'apt-install.sh',
+  'install-helpers.sh',
+  'module-downloads.sh',
+  'install-module.sh',
+]
 const testHome = '/root'
 const failureOutputLines = 25
 
 export async function buildInstallTestBase(
   engine: ContainerEngine,
-  baseImage: string,
+  baseImage: BaseImage,
 ): Promise<void> {
   console.log('==> Building the base image to test installs in')
   // No --quiet: Apple's container 1.7.1 hangs before building with it.
@@ -31,7 +37,9 @@ export async function buildInstallTestBase(
     '--label',
     cacheLabel,
     '--build-arg',
-    `UBUNTU_IMAGE=${baseImage}`,
+    `UBUNTU_IMAGE=${baseImage.image}`,
+    '--build-arg',
+    `APT_SNAPSHOT=${baseImage.aptSnapshot}`,
     repositoryRoot,
   ])
   if (exitCode !== 0) {

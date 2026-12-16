@@ -1,3 +1,2 @@
-apt-get update
-apt-get install -y --no-install-recommends /opt/postgres-client/*.deb
-rm -rf /var/lib/apt/lists/* /opt/postgres-client
+/opt/ampul/apt-install.sh /opt/postgres-client/*.deb
+rm -rf /opt/postgres-client

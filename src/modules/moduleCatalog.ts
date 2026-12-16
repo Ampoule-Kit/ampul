@@ -1,6 +1,7 @@
 import fs from 'node:fs'
+import path from 'node:path'
 import { z } from 'zod'
-import { resourcePath } from '../resources/resourceDirectory.ts'
+import { catalogDirectory } from '../catalog/catalogDirectory.ts'
 import type { ModuleCatalog, ModuleDefinition } from './ModuleDefinition.ts'
 import {
   brokenCatalog,
@@ -15,15 +16,16 @@ import { moduleVersions } from './moduleVersions.ts'
 let cachedCatalog: ModuleCatalog | undefined
 
 export function moduleCatalog(): ModuleCatalog {
-  cachedCatalog ??= loadModuleCatalog()
+  cachedCatalog ??= loadModuleCatalog(catalogDirectory())
   return cachedCatalog
 }
 
 function readValidatedJson<Schema extends z.ZodType>(
   schema: Schema,
+  root: string,
   relativePath: string,
 ): z.infer<Schema> {
-  const absolutePath = resourcePath(relativePath)
+  const absolutePath = path.join(root, relativePath)
   if (!fs.existsSync(absolutePath)) {
     throw brokenCatalog(
       `${relativePath} does not exist`,
@@ -46,12 +48,12 @@ function readValidatedJson<Schema extends z.ZodType>(
   return parsed.data
 }
 
-export function readModuleFile(id: string): ModuleFile {
-  return readValidatedJson(moduleFileSchema, `${modulesFolder}/${id}/${moduleFileName}`)
+export function readModuleFile(id: string, root = catalogDirectory()): ModuleFile {
+  return readValidatedJson(moduleFileSchema, root, `${modulesFolder}/${id}/${moduleFileName}`)
 }
 
-function loadModule(id: string, section: string): ModuleDefinition {
-  const file = readModuleFile(id)
+function loadModule(root: string, id: string, section: string): ModuleDefinition {
+  const file = readModuleFile(id, root)
   return {
     id,
     label: file.label,
@@ -60,29 +62,31 @@ function loadModule(id: string, section: string): ModuleDefinition {
     selectedByDefault: file.selectedByDefault,
     mutuallyExclusiveWith: file.mutuallyExclusiveWith,
     container: file.container,
-    hasSetup: fs.existsSync(resourcePath(modulesFolder, id, 'setup.sh')),
+    hasSetup: fs.existsSync(path.join(root, modulesFolder, id, 'setup.sh')),
     hasVersionChoice: file.versions !== undefined,
     multipleVersions: file.multipleVersions,
     versions: moduleVersions(file),
   }
 }
 
-function moduleFolders(): string[] {
+function moduleFolders(root: string): string[] {
   return fs
-    .readdirSync(resourcePath(modulesFolder), { withFileTypes: true })
+    .readdirSync(path.join(root, modulesFolder), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
 }
 
-function loadModuleCatalog(): ModuleCatalog {
+// Reads and checks the catalog in root, which holds the modules/ folder.
+export function loadModuleCatalog(root: string): ModuleCatalog {
   const catalogFile = readValidatedJson(
     moduleCatalogFileSchema,
+    root,
     `${modulesFolder}/${catalogFileName}`,
   )
   const modules = catalogFile.sections.flatMap((section) =>
-    section.modules.map((id) => loadModule(id, section.title)),
+    section.modules.map((id) => loadModule(root, id, section.title)),
   )
   const byId = new Map(modules.map((module) => [module.id, module]))
-  checkModuleCatalog(modules, byId, moduleFolders())
+  checkModuleCatalog(modules, byId, moduleFolders(root))
   return { modules, byId }
 }

@@ -11,12 +11,19 @@ const podmanStepPattern = /STEP (\d+)\/(\d+): (.*)$/
 const dockerStepPattern = /^#\d+ \[(?:[\w-]+\/[\w/-]+\s+)?[\w-]*\s+(\d+)\/(\d+)\] (.*)$/
 const moduleInstallPattern = /install-module\.sh ([\w-]+)(?: ([\w.-]+))?/
 const outOfMemoryPattern = /out of memory|signal: killed|exit code: 137/i
+// The image's own scripts mark a warning for ampul to show, such as image/apt-install.sh.
+const warningPattern = /ampul warning: (.*)$/
 
 export function parseBuildStep(line: string): BuildStep | undefined {
   const match = podmanStepPattern.exec(line) ?? dockerStepPattern.exec(line)
   const [, stepNumber, stepTotal, instruction] = match ?? []
   if (stepNumber === undefined || stepTotal === undefined) return undefined
   return { number: Number(stepNumber), total: Number(stepTotal), instruction: instruction ?? '' }
+}
+
+export function buildWarning(line: string): string | undefined {
+  const warning = warningPattern.exec(line)?.[1]?.trim()
+  return warning === '' ? undefined : warning
 }
 
 export function isOutOfMemoryMessage(line: string): boolean {

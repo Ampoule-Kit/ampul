@@ -4,11 +4,12 @@ import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { describeConflict, moduleInstalls, selectionConflicts } from '../modules/moduleSelection.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import { resourceDirectory } from '../resources/resourceDirectory.ts'
 import { hostGroupId, hostUserId } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
+import { buildContextDirectory } from './buildContext.ts'
 import { baseImage, writeContainerfile } from './containerfile.ts'
 import {
+  buildWarning,
   describeBuildInstruction,
   isOutOfMemoryMessage,
   parseBuildStep,
@@ -16,6 +17,7 @@ import {
 import { containerUser, imageName, projectLabel } from './naming.ts'
 
 function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[]): string[] {
+  const { image, aptSnapshot } = baseImage()
   return [
     'build',
     '--file',
@@ -25,14 +27,16 @@ function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[])
     '--label',
     `${projectLabel}=${project.name}`,
     '--build-arg',
-    `UBUNTU_IMAGE=${baseImage()}`,
+    `UBUNTU_IMAGE=${image}`,
+    '--build-arg',
+    `APT_SNAPSHOT=${aptSnapshot}`,
     '--build-arg',
     `USER_NAME=${containerUser()}`,
     '--build-arg',
     `USER_UID=${hostUserId()}`,
     '--build-arg',
     `USER_GID=${hostGroupId()}`,
-    resourceDirectory(),
+    buildContextDirectory(project.name),
   ]
 }
 
@@ -61,6 +65,8 @@ export async function buildImage(
       onLine: (line) => {
         context.outputLine(line)
         if (isOutOfMemoryMessage(line)) sawOutOfMemory = true
+        const warning = buildWarning(line)
+        if (warning) context.warn(warning)
         const step = parseBuildStep(line)
         if (step) {
           context.progress(step.number, step.total)

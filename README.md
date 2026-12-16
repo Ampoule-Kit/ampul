@@ -47,7 +47,7 @@ npm run cli:install
 
 This builds a single `ampul` binary and installs it to your user's program folder (see [platform notes](#platform-notes)). To install it somewhere else, set the `AMPUL_BIN_DIR` environment variable to that folder before running the install.
 
-When it finishes, it runs `ampul doctor` to check that your machine is ready. To update ampul, pull the repo and run `npm run cli:install` again.
+When it finishes, it downloads the [module catalog](#tool-versions-and-the-module-catalog) with `ampul update` and runs `ampul doctor` to check that your machine is ready. To update ampul, pull the repo and run `npm run cli:install` again. To get new tool versions, run `ampul update`.
 
 The first time ampul runs, it asks which container runtime to use and what to call your user in the containers, and saves the answers in [`settings.json`](#settingsjson).
 
@@ -99,6 +99,7 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 | `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                                                                                                                                                                                                  |
 | `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                                                                                                                                                                                                        |
 | `ampul purge`          | Removes every ampul project, container, image and volume.                                                                                                                                                                                                                                                             |
+| `ampul update`         | Downloads the latest [module catalog](#tool-versions-and-the-module-catalog), which pins every tool's version.                                                                                                                                                                                                        |
 | `ampul engine`         | Shows and manages the container runtime's containers, images and volumes, and stops, starts or restarts the runtime. The same screen as `c`.                                                                                                                                                                          |
 | `ampul doctor`         | Checks that your machine is ready and explains how to fix anything that isn't.                                                                                                                                                                                                                                        |
 | `ampul help [command]` | Shows the manual for ampul or for one command.                                                                                                                                                                                                                                                                        |
@@ -237,6 +238,14 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 Selecting a tool also selects the tools it brings, so they are installed together.
 
+### Tool versions and the module catalog
+
+The tools ampul offers, and the version each is pinned to, come from the module catalog. It is published apart from ampul, so new tool versions arrive without a new ampul. ampul needs a catalog to create or build a project; until one is installed, it says to run `ampul update`.
+
+`ampul update` downloads the latest catalog for your ampul, checks that it is signed by the ampul project, and installs it. ampul never updates the catalog on its own, and projects only get the new versions when they are rebuilt. When a catalog needs a newer ampul, older ampul versions keep the newest catalog they can read, and `ampul update` says that a newer one exists.
+
+Every download is pinned with its checksum. Ubuntu packages, including the ones the base image installs, come from the [Ubuntu snapshot](https://snapshot.ubuntu.com) the catalog names, so a rebuild installs the same package versions until the catalog moves the snapshot on. Only `ca-certificates` comes from the live archive, since the snapshot server can only be reached over HTTPS. If the snapshot server can't be reached, the build installs the latest packages from the live archive instead and warns about it. As of apt 3.2.1, apt only warns when it can't read a snapshot and then finds no packages, so ampul runs `apt-get update --error-on=any` to notice.
+
 You work as the user `dev`, or the `containerUser` in your [settings](#settingsjson), with passwordless `sudo`.
 
 ### Git and SSH
@@ -341,7 +350,7 @@ This replaces the container's copy of your dotfiles and links each one into plac
 npm run modules:add
 ```
 
-This asks how the tool installs, checks that the packages or downloads exist and match their checksums, and tests it in a container before adding it. Run `npm run cli:install` afterwards, and the new tool appears in `ampul new` and `ampul config`.
+This asks how the tool installs, checks that the packages or downloads exist and match their checksums, and tests it in a container before adding it. Run from source with `npm run dev`, ampul uses the `modules/` folder of the checkout, so the new tool appears in `ampul new` and `ampul config` straight away. Once it is pushed to `main`, it is published in a new catalog, and the installed `ampul` gets it with `ampul update`.
 
 A tool is a folder in [`modules/`](modules) and nothing else: ampul has no code for any one tool. What it requires, what it can't be selected with, what it installs, and what the container needs to run it are all fields of its `module.json`, described in [`modules/README.md`](modules/README.md).
 
@@ -353,9 +362,10 @@ npm run modules:update-version -- neovim          # pin the latest version
 npm run modules:update-version -- neovim 0.12.7   # pin a given version
 npm run modules:update-version -- node@24         # pin one version of a tool with versions
 npm run modules:update-version -- --all           # pin every outdated tool to its latest
+npm run modules:update-version -- apt-snapshot    # pin Ubuntu packages to today's snapshot
 ```
 
-The new version is downloaded, its checksums are recorded and verified, and it is tested in a container before anything changes. Run `npm run cli:install`, then `ampul rebuild <name>` to use it.
+The new version is downloaded, its checksums are recorded and verified, and it is tested in a container before anything changes. Try it with `npm run dev -- rebuild <name>`. Once it is pushed to `main`, it is published in a new catalog: run `ampul update`, then `ampul rebuild <name>` to use it.
 
 ## Configuration
 
@@ -437,6 +447,7 @@ ampul works around these, or can't, as of Apple container 1.7.1. Check them agai
 | Config folder    | `~/.config/ampul`, or `$XDG_CONFIG_HOME/ampul`                 |
 | Project settings | `~/.ampul/projects`                                            |
 | Logs             | `~/.local/state/ampul/logs/<name>`, or under `$XDG_STATE_HOME` |
+| Module catalog   | `~/.local/state/ampul/catalog`, or under `$XDG_STATE_HOME`     |
 
 ### Linux
 
@@ -461,6 +472,7 @@ File locations are the same as on macOS.
 | Config folder    | `%USERPROFILE%\.config\ampul`      |
 | Project settings | `%USERPROFILE%\.ampul\projects`    |
 | Logs             | `%LOCALAPPDATA%\ampul\logs\<name>` |
+| Module catalog   | `%LOCALAPPDATA%\ampul\catalog`     |
 
 ## Troubleshooting
 

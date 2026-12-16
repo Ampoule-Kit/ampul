@@ -1,3 +1,2 @@
-apt-get update
-apt-get install -y --no-install-recommends /opt/azure-cli/azure-cli.deb
-rm -rf /var/lib/apt/lists/* /opt/azure-cli
+/opt/ampul/apt-install.sh /opt/azure-cli/azure-cli.deb
+rm -rf /opt/azure-cli

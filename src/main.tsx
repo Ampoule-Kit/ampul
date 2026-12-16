@@ -16,7 +16,7 @@ const cancelledExitCode = 130
 const failureExitCode = 1
 const versionFlags = new Set(['--version', '-v', 'version'])
 const helpFlags = new Set(['--help', '-h'])
-const commandsThatNeedNoSettings = new Set(['help'])
+const commandsThatNeedNoSettings = new Set(['help', 'update'])
 
 async function dispatch(args: string[]): Promise<number> {
   const [commandName, ...rest] = args

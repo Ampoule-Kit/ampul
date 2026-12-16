@@ -2,6 +2,12 @@
 
 Every tool ampul can put in a container is a module: a folder here with a `module.json`. ampul itself knows nothing about any one tool. It reads these folders and handles them all the same way, so adding or changing a tool only ever touches this folder.
 
+## The catalog
+
+This folder and [`image/base-image.json`](../image/base-image.json) make up the module catalog. It is not built into the `ampul` binary. Each push to `main` that changes it publishes a new catalog, signed in the release workflow, and installed `ampul` binaries get it with `ampul update`. Run from source with `npm run dev`, ampul reads this folder directly, so a change can be tried before it is pushed.
+
+A catalog is built from a commit and named after the time of that commit in UTC, such as `20261216T203000Z`. `src/catalog/catalogFormat.ts` sets the catalog format that ampul reads. Raise it when a change here needs a newer ampul, such as a new field in `module.json` or a script that calls a new helper in `image/`. Older ampul versions then keep the newest catalog in their format.
+
 ## Add a module
 
 ```sh
@@ -27,12 +33,12 @@ The latest version comes from the module's `latestVersion` when it has one, and 
 
 ## The folder
 
-| File          | When it runs                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| `module.json` | Required. What the module is and how it installs, described below.                             |
-| `install.sh`  | At image build, as root, after the packages and downloads are in place.                        |
-| `setup.sh`    | In the container after your dotfiles are linked, as the user. `step` and `warn` are available. |
-| `start.sh`    | Each time the container starts, as the user, for services the tool needs. `$LOG_DIR` is set.   |
+| File          | When it runs                                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `module.json` | Required. What the module is and how it installs, described below.                                                                                                                         |
+| `install.sh`  | At image build, as root, after the packages and downloads are in place. Install `.deb` files with `/opt/ampul/apt-install.sh`, so their dependencies come from the pinned Ubuntu snapshot. |
+| `setup.sh`    | In the container after your dotfiles are linked, as the user. `step` and `warn` are available.                                                                                             |
+| `start.sh`    | Each time the container starts, as the user, for services the tool needs. `$LOG_DIR` is set.                                                                                               |
 
 A module carries no dotfiles or tool config: those belong to the user, in `~/.config/ampul/dotfiles`. A `setup.sh` that works on the user's config should skip its steps when that config is not there.
 
@@ -48,7 +54,7 @@ A module carries no dotfiles or tool config: those belong to the user, in `~/.co
 | `selectedByDefault`     | Whether new projects get it.                                                                                                                                |
 | `requires`              | Ids of the modules it needs. They are selected with it and installed before it. `<module>@<version>` needs one version of a module with `multipleVersions`. |
 | `mutuallyExclusiveWith` | Ids of modules it can never be selected with. It works both ways, so only one of the two needs to list the other. Selecting one unselects the other.        |
-| `packages`              | Ubuntu packages to install with apt.                                                                                                                        |
+| `packages`              | Ubuntu packages to install with apt, from the Ubuntu snapshot in `image/base-image.json`.                                                                   |
 | `downloads`             | Release files to download, verify and unpack, described below.                                                                                              |
 | `environment`           | Environment variables for the container. `{home}` becomes the user's home folder.                                                                           |
 | `path`                  | Folders to put at the front of `PATH`. `{home}` works here too.                                                                                             |

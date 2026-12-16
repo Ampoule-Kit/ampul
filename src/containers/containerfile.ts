@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { z } from 'zod'
+import { type BaseImage, baseImageFileName, baseImageFileSchema } from '../catalog/baseImage.ts'
+import { catalogPath } from '../catalog/catalogDirectory.ts'
 import type { ModuleInstall } from '../modules/ModuleDefinition.ts'
 import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulPaths } from '../system/platform.ts'
@@ -10,11 +11,9 @@ const downloadCacheMount = '--mount=type=cache,target=/var/cache/ampul'
 const homePlaceholder = '{home}'
 const installedModulesFile = '/opt/ampul/installed-modules'
 
-const baseImageFileSchema = z.strictObject({ image: z.string().min(1) })
-
-export function baseImage(): string {
-  const file = fs.readFileSync(resourcePath('image', 'base-image.json'), 'utf8')
-  return baseImageFileSchema.parse(JSON.parse(file)).image
+export function baseImage(): BaseImage {
+  const file = fs.readFileSync(catalogPath('image', baseImageFileName), 'utf8')
+  return baseImageFileSchema.parse(JSON.parse(file))
 }
 
 function readImageFile(name: string): string {

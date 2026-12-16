@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { catalogFiles } from '../../src/catalog/catalogFormat.ts'
 import type { EmbeddedResources } from '../../src/resources/embeddedResources.ts'
 import { repositoryRoot } from '../shared/repository.ts'
 
-const embeddedFolders = ['image', 'container', 'modules']
+const embeddedFolders = ['image', 'container']
+// The catalog's files are downloaded by `ampul update`, not built into the binary.
+const catalogFilesInEmbeddedFolders: ReadonlySet<string> = new Set(catalogFiles)
 const embeddedFiles = ['.dockerignore']
 const fingerprintLength = 16
 const permissionBits = 0o777
@@ -21,7 +24,9 @@ function asPortablePath(relativePath: string): string {
 }
 
 export function embedResources(outputDirectory: string): string {
-  const relativePaths = [...embeddedFolders.flatMap(filesUnder), ...embeddedFiles].toSorted()
+  const relativePaths = [...embeddedFolders.flatMap(filesUnder), ...embeddedFiles]
+    .filter((relativePath) => !catalogFilesInEmbeddedFolders.has(asPortablePath(relativePath)))
+    .toSorted()
   const fingerprint = createHash('sha256')
   const files = relativePaths.map((relativePath) => {
     const absolutePath = path.join(repositoryRoot, relativePath)

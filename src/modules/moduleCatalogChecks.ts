@@ -1,3 +1,4 @@
+import { isUsingRepositoryCatalog } from '../catalog/catalogDirectory.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ModuleDefinition } from './ModuleDefinition.ts'
 import { areMutuallyExclusive } from './moduleSelection.ts'
@@ -8,13 +9,10 @@ export const catalogFileName = 'catalog.json'
 export const moduleFileName = 'module.json'
 
 export function brokenCatalog(title: string, explanation: string): Problem {
-  return new Problem(title, {
-    explanation,
-    fixes: [
-      { description: `Fix it in the ${modulesFolder}/ folder of the ampul repo` },
-      { description: 'Then build and install ampul again', command: 'npm run cli:install' },
-    ],
-  })
+  const fixes = isUsingRepositoryCatalog()
+    ? [{ description: `Fix it in the ${modulesFolder}/ folder of the ampul repo` }]
+    : [{ description: 'Download a fixed catalog', command: 'ampul update' }]
+  return new Problem(title, { explanation, fixes })
 }
 
 function checkEveryFolderIsListed(

@@ -14,6 +14,7 @@ import { removeCommand } from './remove.tsx'
 import { setupCommand } from './setup.tsx'
 import { startCommand } from './start.tsx'
 import { stopCommand } from './stop.tsx'
+import { updateCommand } from './update.tsx'
 
 const helpCommand = createHelpCommand(allCommands)
 
@@ -29,6 +30,7 @@ export function allCommands(): CommandDefinition[] {
     setupCommand,
     removeCommand,
     purgeCommand,
+    updateCommand,
     engineCommand,
     doctorCommand,
     helpCommand,

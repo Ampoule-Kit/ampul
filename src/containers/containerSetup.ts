@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { catalogPath } from '../catalog/catalogDirectory.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import type { ModuleDefinition } from '../modules/ModuleDefinition.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
@@ -76,7 +77,7 @@ export async function copyConfigIntoContainer(
     engine,
     project,
     context,
-    resourcePath('modules'),
+    catalogPath('modules'),
     `${containerAmpulFolder()}/modules`,
   )
 }

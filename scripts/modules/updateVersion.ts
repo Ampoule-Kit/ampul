@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
+import { aptSnapshotAt, aptSnapshotPattern } from '../../src/catalog/baseImage.ts'
 import type { ModuleDownload, ModuleFileSource } from '../../src/modules/moduleSchema.ts'
 import { fail } from '../shared/terminalOutput.ts'
 import { requireRunningEngine } from './containerEngine.ts'
@@ -31,7 +32,8 @@ const usage = `Usage: npm run modules:update-version                            
        npm run modules:update-version -- <module>:<download> [<version>] Pin one named download of a module
        npm run modules:update-version -- <module>@<version-id> [<version>] Pin one version of a module with versions
        npm run modules:update-version -- --all                          Pin every outdated module to its latest
-       npm run modules:update-version -- ubuntu <tag>                   Pin the base image to ubuntu:<tag>
+       npm run modules:update-version -- ubuntu <tag>                   Pin the base image to ubuntu:<tag>, and apt to now
+       npm run modules:update-version -- apt-snapshot [<id>]            Pin apt to the Ubuntu snapshot <id>, or to now
 
 Options:
   --skip-install-test    Don't test the install in a container
@@ -51,6 +53,7 @@ module.json: copy the entry of the line next to it, change its id, label and lat
 then pin it with this command.`
 
 const validVersion = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/
+const millisecondsPerDay = 24 * 60 * 60 * 1000
 const ubuntuTagInImage = /^.*:([^@]+)@.*$/
 const dockerHubRegistry = 'https://registry-1.docker.io/v2/library/ubuntu/manifests'
 const dockerHubToken =
@@ -98,7 +101,8 @@ async function latestText(target: VersionTarget): Promise<string> {
 async function listPins(withLatest: boolean): Promise<void> {
   const rows = [
     ['MODULE', 'VERSION', ...(withLatest ? ['LATEST'] : [])],
-    ['ubuntu', ubuntuTag(readBaseImage())],
+    ['ubuntu', ubuntuTag(readBaseImage().image)],
+    ['apt-snapshot', readBaseImage().aptSnapshot, ...(withLatest ? [aptSnapshotAge()] : [])],
   ]
   for (const moduleId of moduleIdsInCatalogOrder()) {
     const module = readModuleSource(moduleId)
@@ -148,20 +152,44 @@ async function resolveUbuntuImage(tag: string): Promise<string> {
   return `docker.io/library/ubuntu:${tag}@${digest}`
 }
 
+function aptSnapshotAge(): string {
+  const id = readBaseImage().aptSnapshot
+  const taken = Date.parse(
+    `${id.slice(0, 4)}-${id.slice(4, 6)}-${id.slice(6, 8)}T${id.slice(9, 11)}:${id.slice(11, 13)}:${id.slice(13, 15)}Z`,
+  )
+  const days = Math.floor((Date.now() - taken) / millisecondsPerDay)
+  return days === 0 ? 'taken today' : `${days} days old`
+}
+
+async function updateAptSnapshot(snapshot: string | undefined, skipInstallTest: boolean) {
+  const aptSnapshot = snapshot ?? aptSnapshotAt(new Date())
+  if (!aptSnapshotPattern.test(aptSnapshot)) {
+    throw new Error(`${aptSnapshot} is not an Ubuntu snapshot id, such as 20261216T000000Z.`)
+  }
+  const baseImage = { ...readBaseImage(), aptSnapshot }
+  if (!skipInstallTest) {
+    await buildInstallTestBase(await requireRunningEngine(), baseImage)
+    console.log('    passed')
+  }
+  writeBaseImage(baseImage)
+  console.log(`Pinned apt to Ubuntu snapshot ${aptSnapshot}.`)
+}
+
 async function updateUbuntu(tag: string, skipInstallTest: boolean): Promise<void> {
-  const currentTag = ubuntuTag(readBaseImage())
+  const currentTag = ubuntuTag(readBaseImage().image)
   const image = await resolveUbuntuImage(tag)
   if (tag.split('.')[0] !== currentTag.split('.')[0]) {
     console.log(
       `Note: this moves from Ubuntu ${currentTag} to ${tag}. Ubuntu package names in the modules' packages may differ; build a project with them to check.`,
     )
   }
+  const baseImage = { image, aptSnapshot: aptSnapshotAt(new Date()) }
   if (!skipInstallTest) {
-    await buildInstallTestBase(await requireRunningEngine(), image)
+    await buildInstallTestBase(await requireRunningEngine(), baseImage)
     console.log('    passed')
   }
-  writeBaseImage(image)
-  console.log(`Pinned ubuntu to ${tag}.`)
+  writeBaseImage(baseImage)
+  console.log(`Pinned ubuntu to ${tag}, and apt to Ubuntu snapshot ${baseImage.aptSnapshot}.`)
 }
 
 interface PinScope {
@@ -357,6 +385,8 @@ async function main(): Promise<void> {
   } else if (target === 'ubuntu') {
     if (version === undefined) throw new Error('Give the Ubuntu tag to pin, such as 26.04.')
     await updateUbuntu(version, skipInstallTest)
+  } else if (target === 'apt-snapshot') {
+    await updateAptSnapshot(version, skipInstallTest)
   } else {
     await updateModule(target, version, skipInstallTest)
   }

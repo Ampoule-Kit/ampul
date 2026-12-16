@@ -142,7 +142,7 @@ async function askPackages(engine: ContainerEngine): Promise<string[]> {
         return invalid.length > 0 ? `Not valid package names: ${invalid.join(' ')}` : undefined
       })
     ).split(/\s+/)
-    console.log(`==> Checking the packages exist in ${readBaseImage().replace(/@.*/, '')}`)
+    console.log(`==> Checking the packages exist in ${readBaseImage().image.replace(/@.*/, '')}`)
     const missing = await missingUbuntuPackages(engine, packages)
     if (missing.length === 0) return packages
     console.log(`  Not found in Ubuntu: ${missing.join(' ')}`)
