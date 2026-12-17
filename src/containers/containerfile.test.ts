@@ -42,6 +42,25 @@ describe('containerfileFor', () => {
   })
 })
 
+describe('containerfileFor with SSH access', () => {
+  const catalog = catalogForTests([moduleForTests('runtime', { path: ['/opt/runtime/bin'] })])
+  const modules = moduleInstalls(selectionOf(['runtime']), catalog)
+
+  it('installs the SSH server after the tools, and before the user is created', () => {
+    const containerfile = containerfileFor(modules, { ssh: true })
+    const toolStep = containerfile.indexOf('install-module.sh runtime')
+    const sshStep = containerfile.indexOf('apt-install.sh openssh-server')
+    const userStep = containerfile.indexOf('RUN /opt/ampul/create-user.sh')
+    assert.ok(toolStep > 0 && sshStep > toolStep && userStep > sshStep)
+    assert.match(containerfile, /COPY container\/ssh-session\.sh \/opt\/ampul\//)
+  })
+
+  it('leaves the SSH server out unless the project asks for it', () => {
+    assert.doesNotMatch(containerfileFor(modules), /openssh-server/)
+    assert.doesNotMatch(containerfileFor(modules, { ssh: false }), /openssh-server/)
+  })
+})
+
 describe('containerfileFor with module versions', () => {
   const catalog = catalogForTests([
     moduleForTests('sdk', {

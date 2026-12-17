@@ -61,21 +61,32 @@ function environmentInstruction(modules: ModuleInstall[]): string | undefined {
   return `ENV ${assignments.join(' \\\n    ')}`
 }
 
-export function containerfileFor(modules: ModuleInstall[]): string {
+export interface ImageOptions {
+  // An SSH server for editors that work over SSH. It comes after the tools, so turning it on or off
+  // rebuilds only the last few steps.
+  ssh: boolean
+}
+
+export function containerfileFor(modules: ModuleInstall[], options?: ImageOptions): string {
   const sections = [
     readImageFile('base.Containerfile'),
     'FROM base AS ampul',
     ...modules.map(moduleInstructions),
     installedModulesInstruction(modules),
     environmentInstruction(modules),
+    options?.ssh ? readImageFile('ssh.Containerfile') : undefined,
     readImageFile('user.Containerfile'),
   ]
   return sections.filter(Boolean).join('\n\n') + '\n'
 }
 
-export function writeContainerfile(projectName: string, modules: ModuleInstall[]): string {
+export function writeContainerfile(
+  projectName: string,
+  modules: ModuleInstall[],
+  options: ImageOptions,
+): string {
   const file = path.join(ampulPaths.cache, 'builds', `${projectName}.Containerfile`)
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, containerfileFor(modules))
+  fs.writeFileSync(file, containerfileFor(modules, options))
   return file
 }

@@ -59,6 +59,10 @@ describe('image build output', () => {
       describeBuildInstruction('FROM ubuntu AS base', modules),
       'Preparing the Ubuntu base image',
     )
+    assert.equal(
+      describeBuildInstruction('RUN /opt/ampul/apt-install.sh openssh-server', modules),
+      'Installing the SSH server',
+    )
   })
 
   it('notices when the build ran out of memory', () => {

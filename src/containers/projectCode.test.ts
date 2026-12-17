@@ -12,6 +12,7 @@ function projectWith(codeSource: ProjectSettings['codeSource']): ProjectSettings
     modules: [],
     moduleVersions: {},
     lan: { enabled: false, closedPorts: [] },
+    ssh: false,
   }
 }
 

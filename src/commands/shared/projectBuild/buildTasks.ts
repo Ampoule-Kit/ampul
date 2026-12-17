@@ -9,6 +9,7 @@ import { cloneRepositories } from '../../../containers/projectCode.ts'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
 import { lanSupport, sharedNetworkConflict } from '../../../lan/lanSupport.ts'
 import type { ProjectSettings } from '../../../projects/ProjectSettings.ts'
+import { hasPublicSshKey, sshHostName, syncHostSshConfig } from '../../../ssh/hostSshConfig.ts'
 import type { Task } from '../../../tasks/TaskRunner.ts'
 import { pluralize } from '../../../text/prose.ts'
 
@@ -38,6 +39,13 @@ export function setupTask(engine: ContainerEngine, project: ProjectSettings): Ta
       context.detail('Copying your dotfiles in')
       await copyConfigIntoContainer(engine, project, context)
       await runContainerSetup(engine, project, context)
+      if (project.ssh) context.detail(`Adding ${sshHostName(project.name)} to your SSH config`)
+      syncHostSshConfig(engine)
+      if (project.ssh && !hasPublicSshKey()) {
+        context.warn(
+          `ssh ${sshHostName(project.name)} needs a public key in ~/.ssh, and there is none. Create one with ssh-keygen, then run ampul setup ${project.name}.`,
+        )
+      }
     },
   }
 }

@@ -21,7 +21,7 @@ function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[])
   return [
     'build',
     '--file',
-    writeContainerfile(project.name, modules),
+    writeContainerfile(project.name, modules, { ssh: project.ssh }),
     '--tag',
     imageName(project.name),
     '--label',

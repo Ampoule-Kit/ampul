@@ -8,6 +8,7 @@ import {
 import { stopAllPortForwarding } from '../forwarding/portForwarding.ts'
 import { removeLanNetwork } from '../lan/lanNetwork.ts'
 import { deleteAllProjectSettings, listProjectNames } from '../projects/projectStore.ts'
+import { syncHostSshConfig } from '../ssh/hostSshConfig.ts'
 import { ampulPaths, displayPath } from '../system/platform.ts'
 import { LogFile } from '../tasks/LogFile.ts'
 import { runTasks } from '../ui/runTasks.tsx'
@@ -50,7 +51,13 @@ async function run(invocation: Invocation): Promise<number> {
       },
       { title: 'Remove every ampul image', run: () => removeEveryAmpulImage(engine) },
       { title: 'Remove every ampul volume', run: () => removeEveryAmpulVolume(engine) },
-      { title: 'Remove the project settings', run: deleteAllProjectSettings },
+      {
+        title: 'Remove the project settings',
+        run: () => {
+          deleteAllProjectSettings()
+          syncHostSshConfig(engine)
+        },
+      },
     ],
     new LogFile('engine', 'purge'),
   )

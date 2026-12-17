@@ -12,6 +12,7 @@ import {
   projectResources,
 } from '../../projects/projectResources.ts'
 import { describeTools, describeVersions } from '../../projects/projectSummary.ts'
+import { sshHostName } from '../../ssh/hostSshConfig.ts'
 import { joinInProse, pluralize } from '../../text/prose.ts'
 import { Question } from '../components/Question.tsx'
 import { SelectList, type SelectOption } from '../components/SelectList.tsx'
@@ -60,7 +61,10 @@ function setupStepDescription(project: ProjectSettings): string {
     .filter((module) => module.hasSetup)
     .map((module) => module.label)
   const toolSetup = toolsWithSetup.length > 0 ? `, then set up ${joinInProse(toolsWithSetup)}` : ''
-  return `Link your dotfiles, and your git and SSH config${toolSetup}.`
+  const sshHost = project.ssh
+    ? ` Add the host ${sshHostName(project.name)} to your SSH config on this machine.`
+    : ''
+  return `Link your dotfiles, and your git and SSH config${toolSetup}.${sshHost}`
 }
 
 function codeStepDescription(source: CodeSource): string {
@@ -144,6 +148,10 @@ function networkText(settings: ProjectSettings): string {
   return settings.lan.enabled ? 'This machine and devices on your network' : 'Only this machine'
 }
 
+function sshText(settings: ProjectSettings): string {
+  return settings.ssh ? `Yes, as ssh ${sshHostName(settings.name)}` : 'No'
+}
+
 function resourcesText(host: HostCapacity): (settings: ProjectSettings) => string {
   return (settings) =>
     describeResources(
@@ -151,7 +159,7 @@ function resourcesText(host: HostCapacity): (settings: ProjectSettings) => strin
     )
 }
 
-const textsThatNeedRebuild = [codeSourceText, describeTools, describeVersions]
+const textsThatNeedRebuild = [codeSourceText, describeTools, describeVersions, sshText]
 
 export function needsRebuild(
   original: ProjectSettings | undefined,
@@ -233,6 +241,11 @@ export function ReviewStep({
           label="Network"
           value={networkText(project)}
           changed={hasChanged(original, networkText, project)}
+        />
+        <SummaryRow
+          label="SSH"
+          value={sshText(project)}
+          changed={hasChanged(original, sshText, project)}
         />
         <SummaryRow label="Runtime" value={context.runtimeDescription} />
       </Box>

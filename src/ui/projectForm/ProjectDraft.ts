@@ -15,6 +15,7 @@ export interface ProjectDraft {
   moduleVersions: Record<string, string[]>
   lanAccess: boolean
   lanClosedPorts: string[]
+  sshAccess: boolean
   resources: ProjectResources | undefined
 }
 
@@ -28,6 +29,7 @@ export function emptyDraft(name = ''): ProjectDraft {
     moduleVersions: {},
     lanAccess: false,
     lanClosedPorts: [],
+    sshAccess: false,
     resources: undefined,
   }
 }
@@ -43,6 +45,7 @@ export function draftFromSettings(settings: ProjectSettings): ProjectDraft {
     moduleVersions: settings.moduleVersions,
     lanAccess: settings.lan.enabled,
     lanClosedPorts: settings.lan.closedPorts,
+    sshAccess: settings.ssh,
     resources: settings.resources,
   }
 }
@@ -53,6 +56,7 @@ export function settingsFromDraft(draft: ProjectDraft): ProjectSettings {
     codeSource: draftCodeSource(draft),
     ...withRequiredModules(draft, moduleCatalog()),
     lan: { enabled: draft.lanAccess, closedPorts: draft.lanClosedPorts },
+    ssh: draft.sshAccess,
     ...(draft.resources ? { resources: draft.resources } : {}),
   }
 }

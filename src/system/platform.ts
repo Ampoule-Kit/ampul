@@ -37,6 +37,7 @@ export const ampulPaths = {
   settings: path.join(configFolder, 'settings.json'),
   dotfiles: path.join(configFolder, 'dotfiles'),
   projects: path.join(homeDirectory, '.ampul', 'projects'),
+  sshConfig: path.join(homeDirectory, '.ampul', 'ssh_config'),
   logs: path.join(stateRoot(), 'ampul', 'logs'),
   forwarding: path.join(stateRoot(), 'ampul', 'forwarding'),
   catalog: path.join(stateRoot(), 'ampul', 'catalog'),

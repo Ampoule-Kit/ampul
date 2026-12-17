@@ -11,6 +11,7 @@ const project: ProjectSettings = {
   modules: [],
   moduleVersions: {},
   lan: { enabled: false, closedPorts: [] },
+  ssh: false,
 }
 
 const context: ContainerRunContext = {

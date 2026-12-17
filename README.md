@@ -65,6 +65,7 @@ ampul              # see all your projects and manage them with single keys
 2. **A name**, suggested from your code.
 3. **Extra tools**, such as Go, Rust, .NET SDKs, Java, cloud command lines, database clients or a container engine.
 4. **Who can reach its apps**: only your machine, or [devices on your network](#devices-on-your-network) too.
+5. **SSH access**, for editors that [connect over SSH](#connect-over-ssh), such as Zed and VS Code.
 
 Ports themselves need no answer: every port an app listens on in the container is [forwarded to your machine](#ports) on its own. You can review everything before it builds, and press Esc to go back a step at any time. When it's done, ampul offers to connect you.
 
@@ -94,7 +95,7 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 | `ampul stop [name]`    | Stops a project. Use `--all` to stop every project.                                                                                                                                                                                                                                                                   |
 | `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                                                                                                                                                                                                |
 | `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                                                                                                                                                                                                |
-| `ampul config [name]`  | Changes where a project's code comes from, its tools, or its CPUs and memory.                                                                                                                                                                                                                                         |
+| `ampul config [name]`  | Changes where a project's code comes from, its tools, its CPUs and memory, or its SSH access.                                                                                                                                                                                                                         |
 | `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                                                                                                                                                                                                 |
 | `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                                                                                                                                                                                                  |
 | `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                                                                                                                                                                                                        |
@@ -255,6 +256,17 @@ Containers use the git and SSH setup from your home folder (`~`):
 - **git** uses your `~/.gitconfig` and global ignore file. Stored HTTPS credentials are not shared with the container, so git asks for them inside it and they are kept only there. If your credential helper can't run inside the container, such as one tied to your system's keychain, it is replaced with an in-memory cache that lasts 8 hours.
 - **SSH** uses your keys and config from `~/.ssh`, read-only. Each container runs its own `ssh-agent`, so with `AddKeysToAgent yes` you enter a passphrase once per session. With Apple container, the container uses your Mac's SSH agent instead.
 
+### Connect over SSH
+
+Editors that work on a remote machine over SSH, such as Zed's remote projects and VS Code's Remote - SSH, can work in a project too. Choose **Yes, set up SSH** when `ampul new` or `ampul config` asks, and ampul:
+
+- Installs an SSH server in the project's image, which accepts the public keys (`*.pub`) in your `~/.ssh`.
+- Adds the host `ampul-<project>` to `~/.ampul/ssh_config`, and includes that file at the top of your `~/.ssh/config`.
+
+Connect with `ssh ampul-<project>`, or add `ampul-<project>` as a server in your editor and open `~/work`. No port is opened and no SSH server runs in the background: each connection starts one through the container engine, so the project must be running. Start it with `ampul start -d <project>`. The session gets the container's environment, so the tools are on the `PATH` as they are in `ampul start`.
+
+Turning SSH access on or off applies when you rebuild the project. ampul rewrites `~/.ampul/ssh_config` when it sets up or removes a project. The `Include` line in `~/.ssh/config` stays, and does nothing once no project has SSH access. As the connection never leaves your machine, ampul turns off host key checks for these hosts, so a rebuild doesn't make ssh warn about a changed key.
+
 ### Ports
 
 Every port an app listens on in the container is available on your machine at `localhost`, under the same number, as soon as the app starts listening. When the app stops, so does the forward. There is nothing to choose up front, so tools that pick their ports at random, such as Aspire, work as they are, and links they show, such as those in the Aspire dashboard, open on your machine. Your apps don't need to listen on `0.0.0.0`, so dev servers that bind to localhost by default, such as Angular, Vite and ASP.NET, work as they are too.
@@ -369,11 +381,12 @@ The new version is downloaded, its checksums are recorded and verified, and it i
 
 ## Configuration
 
-| Path                            | What it holds                                                 |
-| ------------------------------- | ------------------------------------------------------------- |
-| `~/.config/ampul/settings.json` | Your settings, described below.                               |
-| `~/.config/ampul/dotfiles/`     | Your [dotfiles](#dotfiles).                                   |
-| `~/.ampul/projects/<name>.json` | A project's settings. Change them with `ampul config <name>`. |
+| Path                            | What it holds                                                   |
+| ------------------------------- | --------------------------------------------------------------- |
+| `~/.config/ampul/settings.json` | Your settings, described below.                                 |
+| `~/.config/ampul/dotfiles/`     | Your [dotfiles](#dotfiles).                                     |
+| `~/.ampul/projects/<name>.json` | A project's settings. Change them with `ampul config <name>`.   |
+| `~/.ampul/ssh_config`           | The SSH hosts of projects with [SSH access](#connect-over-ssh). |
 
 `~/.config/ampul` holds nothing about any one project, so you can keep it in a git repository and bring the same settings and dotfiles to every machine. Project settings stay apart in `~/.ampul/projects`. [Platform notes](#platform-notes) list where these folders are on each system.
 

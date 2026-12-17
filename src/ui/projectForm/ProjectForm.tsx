@@ -15,6 +15,7 @@ import type { ProjectDraft } from './ProjectDraft.ts'
 import { describeRepositories, RepositoriesStep } from './RepositoriesStep.tsx'
 import { describeResourcesAnswer, ResourcesStep } from './ResourcesStep.tsx'
 import { type ProjectFormAction, type ReviewContext, ReviewStep } from './ReviewStep.tsx'
+import { describeSsh, SshStep } from './SshStep.tsx'
 import {
   describeVersionsAnswer,
   hasVersionsToChoose,
@@ -45,6 +46,7 @@ const stepsOfferedForChanges = new Set([
   'versions',
   'resources',
   'network',
+  'ssh',
 ])
 
 // The summary of answered steps never renders a step, so it needs no real LAN support.
@@ -113,6 +115,12 @@ function questionSteps(
       title: 'Network',
       summary: describeNetwork,
       render: (controls) => <NetworkStep {...controls} lanSupport={lanSupport} />,
+    },
+    {
+      id: 'ssh',
+      title: 'SSH',
+      summary: describeSsh,
+      render: (controls) => <SshStep {...controls} />,
     },
   ]
 }

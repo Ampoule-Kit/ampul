@@ -1,6 +1,7 @@
 import { Box, Text } from 'ink'
 import { codeSourceFolderNames, repositoryFolderName } from '../../../projects/codeSources.ts'
 import type { ProjectSettings } from '../../../projects/ProjectSettings.ts'
+import { sshHostName } from '../../../ssh/hostSshConfig.ts'
 import { homeDirectory } from '../../../system/platform.ts'
 import { pluralize } from '../../../text/prose.ts'
 import { Bullet, Callout } from '../../../ui/components/Callout.tsx'
@@ -46,6 +47,11 @@ export function ReadySummary({ project, unclonedRepositories, warnings }: ReadyS
       <Box marginTop={1}>
         <Text color={colors.muted}>
           Connect any time with <Text color={colors.accent}>ampul start {project.name}</Text>
+          {project.ssh && (
+            <>
+              , or over SSH as <Text color={colors.accent}>ssh {sshHostName(project.name)}</Text>
+            </>
+          )}
         </Text>
       </Box>
     </Callout>

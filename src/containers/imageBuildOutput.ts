@@ -51,6 +51,7 @@ export function describeBuildInstruction(
   if (keyword === 'FROM') return 'Preparing the Ubuntu base image'
   if (keyword === 'COPY') return 'Copying the install scripts'
   if (instruction.includes('apt-get install')) return 'Installing the Ubuntu basics'
+  if (instruction.includes('openssh-server')) return 'Installing the SSH server'
   if (instruction.includes('create-user.sh')) return 'Creating your user'
   return 'Configuring the image'
 }

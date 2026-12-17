@@ -6,6 +6,7 @@ import { removeImage, removeProjectVolumes } from '../containers/removal.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { moduleVolumes } from '../modules/moduleSelection.ts'
 import { deleteProjectSettings, projectSettingsFile } from '../projects/projectStore.ts'
+import { syncHostSshConfig } from '../ssh/hostSshConfig.ts'
 import { displayPath } from '../system/platform.ts'
 import { LogFile } from '../tasks/LogFile.ts'
 import { runTasks } from '../ui/runTasks.tsx'
@@ -56,6 +57,7 @@ async function run(invocation: Invocation): Promise<number> {
         title: 'Remove the settings',
         run: () => {
           deleteProjectSettings(project.name)
+          syncHostSshConfig(engine)
         },
       },
     ],

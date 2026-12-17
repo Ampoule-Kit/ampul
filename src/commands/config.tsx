@@ -97,7 +97,7 @@ async function run(invocation: Invocation): Promise<number> {
 export const configCommand: CommandDefinition = {
   name: 'config',
   summary:
-    'Change where a project’s code comes from, its tools, its CPUs and memory, or who can reach its apps',
+    'Change where a project’s code comes from, its tools, its CPUs and memory, who can reach its apps, or SSH access',
   arguments: [
     {
       name: 'project',
@@ -108,7 +108,7 @@ export const configCommand: CommandDefinition = {
   flags: [],
   description: [
     'Opens the same form as ampul new, filled in with the project’s current settings. The review at the end marks what changed.',
-    'Changes to the code, tools, CPUs or memory apply when the container is rebuilt. You can rebuild right away from the review, or later with ampul rebuild.',
+    'Changes to the code, tools, CPUs, memory or SSH access apply when the container is rebuilt. You can rebuild right away from the review, or later with ampul rebuild.',
     'A change to who can reach the apps (LAN access) applies to the container right away on macOS. On Linux, it applies when the container is rebuilt.',
   ],
   examples: [

@@ -42,6 +42,9 @@ export const projectSettingsSchema = z.object({
   modules: z.array(z.string()),
   moduleVersions: z.record(z.string(), z.array(z.string())).default({}),
   lan: lanSettingsSchema.default({ enabled: false, closedPorts: [] }),
+  // Whether the image gets an SSH server, which ssh ampul-<name> reaches through the container
+  // engine, for editors that work over SSH.
+  ssh: z.boolean().default(false),
   resources: resourcesSchema.optional(),
 })
 

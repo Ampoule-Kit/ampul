@@ -173,6 +173,20 @@ link_host_ssh() {
     } >"$HOME/.ssh/config"
     chmod 600 "$HOME/.ssh/config"
   fi
+
+  authorize_host_keys "$host_ssh"
+}
+
+# The host's public keys may log in over SSH, when the project has SSH access (image/sshd.conf).
+authorize_host_keys() {
+  local host_ssh=$1 key_folder=$AMPUL_DIR/ssh key
+  mkdir -p "$key_folder"
+  chmod go-w "$AMPUL_DIR"
+  chmod 700 "$key_folder"
+  for key in "$host_ssh"/*.pub; do
+    if [ -f "$key" ]; then cat "$key"; fi
+  done >"$key_folder/authorized_keys"
+  chmod 600 "$key_folder/authorized_keys"
 }
 
 mkdir -p "$(dirname "$LOG_FILE")"
