@@ -4,6 +4,32 @@
   "selectedByDefault": false,
   "versions": [
     {
+      "id": "1.38",
+      "version": "1.38.0",
+      "latestVersion": {
+        "url": "https://dl.k8s.io/release/stable-1.38.txt",
+        "match": "^v([0-9]+\\.[0-9]+\\.[0-9]+)"
+      },
+      "downloads": [
+        {
+          "url": "https://dl.k8s.io/release/v{version}/bin/linux/{arch}/kubectl",
+          "architectures": {
+            "arm64": "arm64",
+            "amd64": "amd64"
+          },
+          "sha256": {
+            "arm64": "221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0",
+            "amd64": "1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+          },
+          "installTo": "/opt/kubectl",
+          "fileName": "kubectl",
+          "commands": [
+            "kubectl"
+          ]
+        }
+      ]
+    },
+    {
       "id": "1.37",
       "version": "1.37.4",
       "latestVersion": {

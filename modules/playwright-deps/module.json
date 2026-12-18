@@ -1,7 +1,7 @@
 {
   "label": "Playwright libraries",
   "description": "The system libraries that Playwright's Chromium, Firefox and WebKit need. Your project's Playwright downloads the browsers into ~/.cache, which is kept across rebuilds.",
-  "version": "1.66.0",
+  "version": "1.66.1",
   "selectedByDefault": false,
   "requires": [
     "node"
@@ -14,8 +14,8 @@
         "amd64": "any"
       },
       "sha256": {
-        "arm64": "48c71e982a7bfa578df2dd534f26aab915d19e85ea7aa931ea550da25ef30890",
-        "amd64": "48c71e982a7bfa578df2dd534f26aab915d19e85ea7aa931ea550da25ef30890"
+        "arm64": "278b23535e0c0047aba3e773dc6733320afcc029d045664ee56b6e0d272ec743",
+        "amd64": "278b23535e0c0047aba3e773dc6733320afcc029d045664ee56b6e0d272ec743"
       },
       "installTo": "/opt/playwright-core"
     }

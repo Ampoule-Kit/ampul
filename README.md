@@ -160,20 +160,20 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool            | Default | Versions | Notes                                                          |
 | --------------- | :-----: | -------- | -------------------------------------------------------------- |
-| **Claude Code** |   ✅    | 2.1.346  | Coding agent for the terminal. Start it with `claude`.         |
-| **Codex CLI**   |   ➖    | 0.177.4  | OpenAI's coding agent. Start it with `codex`.                  |
-| **Gemini CLI**  |   ➖    | 0.73.0   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
+| **Claude Code** |   ✅    | 2.1.352  | Coding agent for the terminal. Start it with `claude`.         |
+| **Codex CLI**   |   ➖    | 0.179.0  | OpenAI's coding agent. Start it with `codex`.                  |
+| **Gemini CLI**  |   ➖    | 0.74.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
 
 #### Languages
 
 | Tool                | Default | Versions                                                                        | Notes                                                                     |
 | ------------------- | :-----: | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Node.js**         |   ✅    | **26 LTS** · 26.15.0<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
+| **Node.js**         |   ✅    | **26 LTS** · 26.15.1<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
 | **build-essential** |   ✅    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
 | **Python**          |   ➖    | Ubuntu package                                                                  | Python 3 with pip, venv and development headers.                          |
 | **Java (Temurin)**  |   ➖    | **25 LTS** · 25.0.5.1+2<br>**21 LTS** · 21.0.13.1+2<br>**17 LTS** · 17.0.21.1+2 | Eclipse Temurin JDK with `JAVA_HOME` set.                                 |
 | **Go**              |   ➖    | **1.27** · 1.27.5<br>**1.26** · 1.26.12                                         | Module cache kept across rebuilds. `go install` puts tools in `~/go/bin`. |
-| **Rust**            |   ➖    | rust 1.100.1<br>rustup 1.29.3                                                   | With clippy, rustfmt and rust-analyzer. Brings build-essential.           |
+| **Rust**            |   ➖    | rust 1.100.1<br>rustup 1.29.4                                                   | With clippy, rustfmt and rust-analyzer. Brings build-essential.           |
 | **Kotlin**          |   ➖    | 2.5.0                                                                           | The `kotlinc` compiler. Brings Java.                                      |
 | **Zig**             |   ➖    | 0.17.1                                                                          | Also a C and C++ compiler, with `zig cc`.                                 |
 | **Bun**             |   ➖    | 1.4.5                                                                           | JavaScript runtime and package manager, `bun` and `bunx`.                 |
@@ -182,8 +182,8 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                    | Notes                                                                                 |
 | ------------------- | :-----: | --------------------------- | ------------------------------------------------------------------------------------- |
-| **pnpm**            |   ➖    | 12.29.0                     | Node.js package manager. Brings Node.js.                                              |
-| **uv**              |   ➖    | 0.13.15                     | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
+| **pnpm**            |   ➖    | 12.30.1                     | Node.js package manager. Brings Node.js.                                              |
+| **uv**              |   ➖    | 0.14.0                      | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
 | **Maven**           |   ➖    | 3.10.3                      | Brings Java.                                                                          |
 | **Gradle**          |   ➖    | 9.9.4                       | For projects without a Gradle wrapper, and for `gradle init`. Brings Java.            |
 | **CMake and Ninja** |   ➖    | cmake 4.5.1<br>ninja 1.13.2 | For C and C++ projects. Brings build-essential.                                       |
@@ -196,15 +196,15 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 #### Cloud and infrastructure
 
-| Tool          | Default | Versions                                                     | Notes                                                                                 |
-| ------------- | :-----: | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| **kubectl**   |   ➖    | **1.37** · 1.37.4<br>**1.36** · 1.36.8<br>**1.35** · 1.35.12 | Kubernetes command line. Pick the version of your cluster.                            |
-| **Helm**      |   ➖    | **4** · 4.3.3<br>**3** · 3.22.2                              | Kubernetes package manager. Pick the major version your charts expect.                |
-| **k3d**       |   ➖    | 5.9.0                                                        | Local k3s Kubernetes clusters in containers. Brings the container engine and kubectl. |
-| **Terraform** |   ➖    | **1.17** · 1.17.3<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9  | Infrastructure as code. Update checks are turned off.                                 |
-| **Ansible**   |   ➖    | ansible 15.1.0<br>core 2.22.1                                | With the community collections, on its own Python 3.14. Brings uv.                    |
-| **Azure CLI** |   ➖    | 2.94.1                                                       | The `az` command. Telemetry is turned off.                                            |
-| **AWS CLI**   |   ➖    | 2.43.7                                                       | The `aws` command, version 2.                                                         |
+| Tool          | Default | Versions                                                                          | Notes                                                                                 |
+| ------------- | :-----: | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **kubectl**   |   ➖    | **1.38** · 1.38.0<br>**1.37** · 1.37.4<br>**1.36** · 1.36.8<br>**1.35** · 1.35.12 | Kubernetes command line. Pick the version of your cluster.                            |
+| **Helm**      |   ➖    | **4** · 4.3.3<br>**3** · 3.22.2                                                   | Kubernetes package manager. Pick the major version your charts expect.                |
+| **k3d**       |   ➖    | 5.9.0                                                                             | Local k3s Kubernetes clusters in containers. Brings the container engine and kubectl. |
+| **Terraform** |   ➖    | **1.17** · 1.17.3<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9                       | Infrastructure as code. Update checks are turned off.                                 |
+| **Ansible**   |   ➖    | ansible 15.1.0<br>core 2.22.1                                                     | With the community collections, on its own Python 3.14. Brings uv.                    |
+| **Azure CLI** |   ➖    | 2.94.1                                                                            | The `az` command. Telemetry is turned off.                                            |
+| **AWS CLI**   |   ➖    | 2.44.3                                                                            | The `aws` command, version 2.                                                         |
 
 #### Databases
 
@@ -217,7 +217,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                     | Default | Versions | Notes                                                                                                                         |
 | ------------------------ | :-----: | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Playwright libraries** |   ➖    | 1.66.0   | System libraries for Playwright's browsers. Your project's Playwright downloads the browsers into `~/.cache`. Brings Node.js. |
+| **Playwright libraries** |   ➖    | 1.66.1   | System libraries for Playwright's browsers. Your project's Playwright downloads the browsers into `~/.cache`. Brings Node.js. |
 
 #### Game engines
 
