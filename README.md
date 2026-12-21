@@ -160,7 +160,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions | Notes                                                          |
 | ------------------- | :-----: | -------- | -------------------------------------------------------------- |
-| **Claude Code**     |   ✅    | 2.1.352  | Coding agent for the terminal. Start it with `claude`.         |
+| **Claude Code**     |   ✅    | 2.1.353  | Coding agent for the terminal. Start it with `claude`.         |
 | **Codex CLI**       |   ➖    | 0.179.0  | OpenAI's coding agent. Start it with `codex`.                  |
 | **Gemini CLI**      |   ➖    | 0.74.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
 | **Antigravity CLI** |   ➖    | 1.6.1    | Google's Antigravity coding agent. Start it with `agy`.        |
@@ -177,7 +177,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **Rust**            |   ➖    | rust 1.100.1<br>rustup 1.29.4                                                   | With clippy, rustfmt and rust-analyzer. Brings build-essential.           |
 | **Kotlin**          |   ➖    | 2.5.0                                                                           | The `kotlinc` compiler. Brings Java.                                      |
 | **Zig**             |   ➖    | 0.17.1                                                                          | Also a C and C++ compiler, with `zig cc`.                                 |
-| **Bun**             |   ➖    | 1.4.5                                                                           | JavaScript runtime and package manager, `bun` and `bunx`.                 |
+| **Bun**             |   ➖    | 1.5.0                                                                           | JavaScript runtime and package manager, `bun` and `bunx`.                 |
 
 #### Build tools
 
@@ -187,7 +187,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **uv**              |   ➖    | 0.14.0                      | Python package and project manager, `uv` and `uvx`. Installs its own Python versions. |
 | **Maven**           |   ➖    | 3.10.3                      | Brings Java.                                                                          |
 | **Gradle**          |   ➖    | 9.9.4                       | For projects without a Gradle wrapper, and for `gradle init`. Brings Java.            |
-| **CMake and Ninja** |   ➖    | cmake 4.5.1<br>ninja 1.13.2 | For C and C++ projects. Brings build-essential.                                       |
+| **CMake and Ninja** |   ➖    | cmake 4.5.2<br>ninja 1.13.2 | For C and C++ projects. Brings build-essential.                                       |
 
 #### .NET
 
@@ -205,7 +205,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **Terraform** |   ➖    | **1.17** · 1.17.3<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9                       | Infrastructure as code. Update checks are turned off.                                 |
 | **Ansible**   |   ➖    | ansible 15.1.0<br>core 2.22.1                                                     | With the community collections, on its own Python 3.14. Brings uv.                    |
 | **Azure CLI** |   ➖    | 2.94.1                                                                            | The `az` command. Telemetry is turned off.                                            |
-| **AWS CLI**   |   ➖    | 2.44.3                                                                            | The `aws` command, version 2.                                                         |
+| **AWS CLI**   |   ➖    | 2.44.5                                                                            | The `aws` command, version 2.                                                         |
 
 #### Databases
 

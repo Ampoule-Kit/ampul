@@ -1,7 +1,7 @@
 {
   "label": "CMake and Ninja",
   "description": "CMake and the Ninja build system, for C and C++ projects. They build with build-essential, which is selected with them.",
-  "version": "4.5.1",
+  "version": "4.5.2",
   "selectedByDefault": false,
   "requires": [
     "build-essential"
@@ -14,8 +14,8 @@
         "amd64": "x86_64"
       },
       "sha256": {
-        "arm64": "3bec208f11ed96c173032eeaf97937c54dd246acefee22acd7794a6b4e70d536",
-        "amd64": "83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d"
+        "arm64": "293b43e1be5c99147cdbe5eac3b217991df9da70657f45f04bf017d809faf553",
+        "amd64": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a"
       },
       "installTo": "/opt/cmake"
     },

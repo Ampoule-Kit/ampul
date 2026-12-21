@@ -1,7 +1,7 @@
 {
   "label": "Bun",
   "description": "The Bun JavaScript runtime, package manager and test runner, the bun and bunx commands.",
-  "version": "1.4.5",
+  "version": "1.5.0",
   "selectedByDefault": false,
   "downloads": [
     {
@@ -11,8 +11,8 @@
         "amd64": "x64"
       },
       "sha256": {
-        "arm64": "18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84",
-        "amd64": "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb"
+        "arm64": "24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159",
+        "amd64": "a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e"
       },
       "installTo": "/opt/bun",
       "commands": [
