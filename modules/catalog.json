@@ -27,7 +27,8 @@
       "modules": [
         "claude-code",
         "codex-cli",
-        "gemini-cli"
+        "gemini-cli",
+        "antigravity-cli"
       ]
     },
     {

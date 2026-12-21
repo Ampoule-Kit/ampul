@@ -158,11 +158,12 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 #### AI
 
-| Tool            | Default | Versions | Notes                                                          |
-| --------------- | :-----: | -------- | -------------------------------------------------------------- |
-| **Claude Code** |   ✅    | 2.1.352  | Coding agent for the terminal. Start it with `claude`.         |
-| **Codex CLI**   |   ➖    | 0.179.0  | OpenAI's coding agent. Start it with `codex`.                  |
-| **Gemini CLI**  |   ➖    | 0.74.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
+| Tool                | Default | Versions | Notes                                                          |
+| ------------------- | :-----: | -------- | -------------------------------------------------------------- |
+| **Claude Code**     |   ✅    | 2.1.352  | Coding agent for the terminal. Start it with `claude`.         |
+| **Codex CLI**       |   ➖    | 0.179.0  | OpenAI's coding agent. Start it with `codex`.                  |
+| **Gemini CLI**      |   ➖    | 0.74.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
+| **Antigravity CLI** |   ➖    | 1.6.1    | Google's Antigravity coding agent. Start it with `agy`.        |
 
 #### Languages
 
