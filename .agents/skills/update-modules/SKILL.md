@@ -69,7 +69,7 @@ download says `matches the checksum GitHub publishes` where GitHub publishes one
 ## 4. Smoke test in this container
 
 ```sh
-bash .claude/skills/update-modules/smoke-test.sh "$PWD" <scratch-dir>
+bash .agents/skills/update-modules/scripts/smoke-test.sh "$PWD" <scratch-dir>
 ```
 
 For every download whose checksum changed since `HEAD`, for this container's architecture, it downloads
@@ -83,7 +83,7 @@ Ubuntu packages are pinned by the snapshot in `image/base-image.json`, which ste
 to now. This container was built from the previous snapshot, so compare it with the live archive:
 
 ```sh
-bash .claude/skills/update-modules/unpinned-apt.sh <scratch-dir>
+bash .agents/skills/update-modules/scripts/unpinned-apt.sh <scratch-dir>
 ```
 
 It compares every apt package the base image (`image/base.Containerfile`) and the modules (`packages`)

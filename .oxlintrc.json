@@ -22,7 +22,7 @@
     "es2024": true
   },
   "ignorePatterns": [
-    ".claude/**",
+    ".agents/**",
     "dist/**",
     "node_modules/**"
   ],

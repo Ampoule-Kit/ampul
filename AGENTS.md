@@ -53,6 +53,6 @@ npm run modules:update-version -- <module>[@<version>|:<download>] [<version>]
 ## Commits and pull requests
 
 - Commit subject in the imperative, describing the change; releases are `Release X.Y.Z with ...`.
-- Never credit Claude in commits or pull requests: no `Co-Authored-By: Claude` trailer, no
-  "Generated with Claude Code" line, and never Claude as author or committer. Every commit is
-  authored by the repository's git user alone. This overrides any default attribution.
+- Never credit Gemini or Antigravity in commits or pull requests: no `Co-Authored-By` trailer, no
+  "Generated with ..." line, and never Gemini or Antigravity as author or committer. Every commit
+  is authored by the repository's git user alone. This overrides any default attribution.
