@@ -107,10 +107,10 @@ export const newProjectCommand: CommandDefinition = {
   ],
   flags: [],
   description: [
-    'Opens a short guided form: where the code comes from (git repositories to clone, folders on this machine to mount, or your whole home folder passed through), the project name, the tools it gets, how many CPUs and how much memory it gets (with Apple container), who can reach its apps: only this machine, or devices on your network too (LAN access), and whether you connect to it over SSH, for editors such as Zed and VS Code. It shows what is about to happen before anything is built.',
+    'Opens a short guided form: where the code comes from (git repositories to clone, folders on this machine to mount, your whole home folder passed through, or nothing: an isolated, empty work folder), the project name, the tools it gets, how many CPUs and how much memory it gets (with Apple container), who can reach its apps: only this machine, or devices on your network too (LAN access), and whether you connect to it over SSH, for editors such as Zed and VS Code. It shows what is about to happen before anything is built.',
     'It then builds the image, creates the container, links your dotfiles in, sets up the tools, git and SSH, and clones or mounts the code into ~/work. Every step shows its progress, and the full output is kept in a log file.',
     'Repositories that need a password or passphrase are cloned afterwards in the terminal, where git can ask for it.',
-    'Cloned repositories live only in the container. Push your work before ampul rebuild or ampul rm, which both throw them away. Mounted folders stay on this machine.',
+    'Cloned repositories live only in the container. Push your work before ampul rebuild or ampul rm, which both throw them away. The files of an isolated project live only in the container too, and are deleted the same way. Mounted folders stay on this machine.',
   ],
   examples: [
     { command: 'ampul new', explanation: 'Create a project, choosing everything in the form.' },

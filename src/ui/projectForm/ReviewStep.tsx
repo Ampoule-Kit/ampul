@@ -11,6 +11,7 @@ import { Question } from '../components/Question.tsx'
 import { SelectList, type SelectOption } from '../components/SelectList.tsx'
 import type { StepControls } from '../components/Wizard.tsx'
 import { colorOrTerminalDefault, colors, symbols } from '../theme.ts'
+import { isolatedWarning } from './isolatedWarning.ts'
 import { type ProjectDraft, settingsFromDraft } from './ProjectDraft.ts'
 import { plannedSteps } from './plannedSteps.ts'
 import {
@@ -85,7 +86,7 @@ function reviewChoices(
       value: 'save-and-rebuild',
       label: 'Save and rebuild now',
       description:
-        'Recreates the container with the new settings. Unpushed work in cloned repositories is lost.',
+        'Recreates the container with the new settings. Files stored only in the container are lost, including unpushed work in cloned repositories.',
     },
     {
       value: 'save',
@@ -170,6 +171,13 @@ export function ReviewStep({
               <Text>{step}</Text>
             </Box>
           ))}
+        </Box>
+      )}
+      {project.codeSource.kind === 'isolated' && (
+        <Box marginTop={1}>
+          <Text color={colors.warning}>
+            {symbols.warning} {isolatedWarning}
+          </Text>
         </Box>
       )}
       {lanConflict && (

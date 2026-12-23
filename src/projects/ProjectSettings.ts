@@ -14,10 +14,16 @@ const passThroughSourceSchema = z.object({
   kind: z.literal('pass-through'),
 })
 
+// No code from outside: ~/work starts empty and lives only in the container.
+const isolatedSourceSchema = z.object({
+  kind: z.literal('isolated'),
+})
+
 const codeSourceSchema = z.union([
   repositoriesSourceSchema,
   mountedFoldersSourceSchema,
   passThroughSourceSchema,
+  isolatedSourceSchema,
 ])
 
 export const portKeyPattern = /^([1-9]\d{0,4})\/(tcp|udp)$/

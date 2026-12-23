@@ -4,6 +4,7 @@ import { sharedCacheVolume } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { moduleVolumes } from '../modules/moduleSelection.ts'
+import { codeOnlyInContainer } from '../projects/codeSources.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { confirmDestructiveAction } from './shared/confirmation.tsx'
 import { connectToEngine } from './shared/engineConnection.tsx'
@@ -15,21 +16,18 @@ export async function confirmAndRebuild(
   project: ProjectSettings,
   invocation: Invocation,
 ): Promise<number> {
+  const codeLost = codeOnlyInContainer(project.codeSource)
   if ((await containerState(engine, project.name)) !== 'missing') {
     await confirmDestructiveAction({
       invocation,
       commandLine: `ampul rebuild ${project.name}`,
       title: `Rebuilding recreates ${project.name} from scratch.`,
       lost: [
-        ...(project.codeSource.kind === 'repositories'
-          ? ['The clones in ~/work, including uncommitted and unpushed work']
-          : []),
+        ...(codeLost ? [`The ${codeLost}`] : []),
         'Anything else you changed inside the container',
       ],
       kept: [
-        ...(project.codeSource.kind === 'repositories'
-          ? []
-          : ['The folders mounted in ~/work, which stay on this machine']),
+        ...(codeLost ? [] : ['The folders mounted in ~/work, which stay on this machine']),
         engine.cacheVolume(project.name).name === sharedCacheVolume
           ? 'The shared package cache (everything in ~/.cache)'
           : 'The package cache (everything in ~/.cache)',
@@ -67,7 +65,7 @@ export const rebuildCommand: CommandDefinition = {
   description: [
     'Builds the image again with the project’s current settings and pinned tool versions, replaces the container, sets it up and fetches the code again. Use it after ampul config, after pinning a new tool version, or when a container is broken.',
     'Image layers that did not change are reused, so a rebuild is much faster than the first build.',
-    'The container is thrown away, and cloned repositories in ~/work with it: push your work first. Mounted folders stay on this machine.',
+    'The container is thrown away, and cloned repositories in ~/work with it: push your work first. The files of an isolated project go too. Mounted folders stay on this machine.',
   ],
   examples: [
     { command: 'ampul rebuild api', explanation: 'Rebuild api after confirming.' },

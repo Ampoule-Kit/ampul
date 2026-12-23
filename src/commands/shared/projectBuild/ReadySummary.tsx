@@ -27,6 +27,11 @@ export function ReadySummary({ project, unclonedRepositories, warnings }: ReadyS
       {project.codeSource.kind === 'pass-through' && (
         <Bullet>~/work is your home folder on this machine, {homeDirectory}</Bullet>
       )}
+      {project.codeSource.kind === 'isolated' && (
+        <Bullet color={colors.warning}>
+          ~/work is empty and stored only in the container. ampul rebuild and ampul rm delete it
+        </Bullet>
+      )}
       <Bullet>Every port an app listens on in the container is forwarded to localhost</Bullet>
       {project.lan.enabled && (
         <Bullet>

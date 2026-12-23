@@ -21,6 +21,10 @@ describe('codeMounts', () => {
     assert.deepEqual(codeMounts(projectWith({ kind: 'repositories', repositories: [] })), [])
   })
 
+  it('mounts nothing for an isolated project', () => {
+    assert.deepEqual(codeMounts(projectWith({ kind: 'isolated' })), [])
+  })
+
   it('mounts each folder under its own name', () => {
     const [mount] = codeMounts(projectWith({ kind: 'folders', folders: [import.meta.dirname] }))
     assert.equal(mount?.hostPath, import.meta.dirname)

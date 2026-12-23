@@ -23,6 +23,7 @@ function codeStepDescription(source: CodeSource): string {
   if (source.kind === 'folders') {
     return `Mount ${pluralize(source.folders.length, 'folder')} from this machine into ~/work.`
   }
+  if (source.kind === 'isolated') return 'Start with an empty ~/work, stored only in the container.'
   return 'Mount your home folder from this machine at ~/work.'
 }
 

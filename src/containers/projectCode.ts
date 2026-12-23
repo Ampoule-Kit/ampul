@@ -111,7 +111,7 @@ function folderMount(hostPath: string, containerPath: string): HostMount {
 
 export function codeMounts(project: ProjectSettings): HostMount[] {
   const source = project.codeSource
-  if (source.kind === 'repositories') return []
+  if (source.kind === 'repositories' || source.kind === 'isolated') return []
   if (source.kind === 'pass-through') return [folderMount(homeDirectory, containerCodeDirectory())]
   return source.folders.map((folder) => {
     if (!fs.existsSync(folder)) throw missingFolder(project, folder)

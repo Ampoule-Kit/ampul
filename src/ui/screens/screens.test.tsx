@@ -4,6 +4,7 @@ import { renderToString } from 'ink'
 import type { ReactElement } from 'react'
 import type { RuntimeControl } from '../../engine/RuntimeControl.ts'
 import { OutputLines } from '../components/OutputLines.tsx'
+import { CodeSourceStep } from '../projectForm/CodeSourceStep.tsx'
 import { emptyDraft } from '../projectForm/ProjectDraft.ts'
 import { ResourcesStep } from '../projectForm/ResourcesStep.tsx'
 import { VersionsStep } from '../projectForm/VersionsStep.tsx'
@@ -76,6 +77,13 @@ describe('the screens', () => {
     )
     assert.match(text, /How much memory should the container get\?/)
     assert.match(text, /too large/)
+  })
+
+  it('offer an isolated work folder', () => {
+    const draft = { ...emptyDraft('api'), codeSourceKind: 'isolated' as const }
+    const text = textOf(<CodeSourceStep draft={draft} {...answers} />)
+    assert.match(text, /❯ Isolated/)
+    assert.match(text, /~\/work starts empty/)
   })
 
   it('say why a project cannot be reached from the network', () => {

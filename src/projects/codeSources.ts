@@ -51,7 +51,17 @@ export function describeCodeSource(codeSource: CodeSource): string {
     const folders = codeSource.folders.map(displayPath).join(', ')
     return codeSource.folders.length === 1 ? `mount of ${folders}` : `mounts of ${folders}`
   }
+  if (codeSource.kind === 'isolated') return 'isolated, only in the container'
   return 'pass-through of your home folder'
+}
+
+// What is lost with the container, when the code has no copy on this machine.
+export function codeOnlyInContainer(codeSource: CodeSource): string | undefined {
+  if (codeSource.kind === 'repositories') {
+    return 'clones in ~/work, including uncommitted and unpushed work'
+  }
+  if (codeSource.kind === 'isolated') return 'files in ~/work, which are stored nowhere else'
+  return undefined
 }
 
 export function suggestedProjectName(codeSource: CodeSource): string {

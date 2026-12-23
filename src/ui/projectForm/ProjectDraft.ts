@@ -66,5 +66,5 @@ function draftCodeSource(draft: ProjectDraft): CodeSource {
     return { kind: 'repositories', repositories: draft.repositories }
   }
   if (draft.codeSourceKind === 'folders') return { kind: 'folders', folders: draft.folders }
-  return { kind: 'pass-through' }
+  return { kind: draft.codeSourceKind }
 }

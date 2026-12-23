@@ -26,7 +26,7 @@ async function run(invocation: Invocation): Promise<number> {
     title: 'Purging removes everything ampul created.',
     lost: [
       projectNames.length > 0
-        ? `Every project container, with its cloned repositories: ${projectNames.join(', ')}`
+        ? `Every project container, with its cloned repositories and isolated files: ${projectNames.join(', ')}`
         : 'Every ampul container',
       'Every ampul image and volume, including the shared package cache, and the LAN network',
       `All project settings in ${displayPath(ampulPaths.projects)}`,

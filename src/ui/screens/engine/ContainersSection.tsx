@@ -95,7 +95,7 @@ function containerActions(row: ContainerRow, management: EngineManagement): Scre
         title: `Delete the container ${id}?`,
         removes: [
           project
-            ? `The container of the ampul project ${project}, with everything changed inside it, such as cloned repositories. ampul rebuild ${project} creates it again.`
+            ? `The container of the ampul project ${project}, with everything changed inside it, such as cloned repositories and isolated files. ampul rebuild ${project} creates it again.`
             : `The container ${id}, with everything changed inside it`,
         ],
         yesLabel: 'Delete',

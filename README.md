@@ -61,7 +61,7 @@ ampul              # see all your projects and manage them with single keys
 
 `ampul new` asks for:
 
-1. **Your code.** Clone git repositories, use folders already on your machine, or bring your whole home folder along. See [your code](#your-code) for how each one works.
+1. **Your code.** Clone git repositories, use folders already on your machine, bring your whole home folder along, or start with an empty, isolated work folder. See [your code](#your-code) for how each one works.
 2. **A name**, suggested from your code.
 3. **Extra tools**, such as Go, Rust, .NET SDKs, Java, cloud command lines, database clients or a container engine.
 4. **Who can reach its apps**: only your machine, or [devices on your network](#devices-on-your-network) too.
@@ -78,12 +78,15 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 | Clone git repositories | A fresh clone of each repository in `~/work/<repository name>`    | A clean start, or code you don't have on your machine yet     |
 | Mount folders          | Each folder you pick from your machine, in `~/work/<folder name>` | Repositories and projects you already work on                 |
 | Pass-through           | Your whole home folder from your machine, as `~/work`             | Reaching all your own folders, as if you were on your machine |
+| Isolated               | An empty `~/work`, with no repository and no mounted folders      | Throwaway containers for testing                              |
 
 **Cloned repositories live only in the container.** Push your work before running `ampul rebuild` or `ampul rm`, as both throw the clones away and clone them again from scratch.
 
 **Mounted folders stay on your machine.** The container works on the real folders, so a change on either side shows up on the other straight away. Rebuilding or removing a project never deletes them.
 
 **Pass-through keeps the container's own setup.** Your home folder appears as `~/work`, not in place of the container's home folder, so the container still uses your [ampul dotfiles](#dotfiles). Your hidden folders, such as `.ssh` and `.config`, are visible inside `~/work` too.
+
+**Isolated files live only in the container.** Nothing in `~/work` is on your machine, and `ampul rebuild` and `ampul rm` delete it. Your dotfiles, git and SSH setup are there as in every project.
 
 ## Commands
 
@@ -328,7 +331,7 @@ Select the container engine to run Podman, docker and docker compose inside your
 | Package caches in `~/.cache`                         | Cloned repositories, which are cloned again |
 | Mounted folders, which stay on your machine          | Installed tools, and links to your dotfiles |
 | Images and data of containers run inside the project | Everything else in the container            |
-| Project settings                                     |                                             |
+| Project settings                                     | Files in `~/work` of an isolated project    |
 
 ## Make it yours
 

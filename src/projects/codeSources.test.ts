@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { describe, it } from 'node:test'
-import { mountedFolderProblem, repositoryFolderName, repositoryUrlProblem } from './codeSources.ts'
+import {
+  codeOnlyInContainer,
+  mountedFolderProblem,
+  repositoryFolderName,
+  repositoryUrlProblem,
+} from './codeSources.ts'
 
 describe('repository URLs', () => {
   it('finds the folder git clones into', () => {
@@ -19,6 +24,18 @@ describe('repository URLs', () => {
 
   it('rejects text that is not a URL', () => {
     assert.match(repositoryUrlProblem('not a url', []) ?? '', /does not look like/)
+  })
+})
+
+describe('code that lives only in the container', () => {
+  it('is reported for clones and isolated projects', () => {
+    assert.match(codeOnlyInContainer({ kind: 'repositories', repositories: [] }) ?? '', /clones/)
+    assert.match(codeOnlyInContainer({ kind: 'isolated' }) ?? '', /stored nowhere else/)
+  })
+
+  it('is not reported for folders of this machine', () => {
+    assert.equal(codeOnlyInContainer({ kind: 'folders', folders: [] }), undefined)
+    assert.equal(codeOnlyInContainer({ kind: 'pass-through' }), undefined)
   })
 })
 
