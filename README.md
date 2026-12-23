@@ -151,7 +151,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | ----------- | :-----: | -------------- | ------------------------------------------------- |
 | **lazygit** |   ✅    | 0.68.0         | Terminal UI for git.                              |
 | **Yazi**    |   ✅    | 26.9.1         | Terminal file manager.                            |
-| **Zellij**  |   ✅    | 0.46.1         | Terminal multiplexer.                             |
+| **Zellij**  |   ✅    | 0.46.2         | Terminal multiplexer.                             |
 | **tmux**    |   ➖    | Ubuntu package | Terminal multiplexer, if you prefer it to Zellij. |
 | **lsd**     |   ✅    | 1.2.0          | `ls` with colours and icons.                      |
 | **ripgrep** |   ✅    | Ubuntu package | Fast recursive search, `rg`.                      |
@@ -163,8 +163,8 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions | Notes                                                          |
 | ------------------- | :-----: | -------- | -------------------------------------------------------------- |
-| **Claude Code**     |   ✅    | 2.1.353  | Coding agent for the terminal. Start it with `claude`.         |
-| **Codex CLI**       |   ➖    | 0.179.0  | OpenAI's coding agent. Start it with `codex`.                  |
+| **Claude Code**     |   ✅    | 2.1.357  | Coding agent for the terminal. Start it with `claude`.         |
+| **Codex CLI**       |   ➖    | 0.180.0  | OpenAI's coding agent. Start it with `codex`.                  |
 | **Gemini CLI**      |   ➖    | 0.74.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
 | **Antigravity CLI** |   ➖    | 1.6.1    | Google's Antigravity coding agent. Start it with `agy`.        |
 
@@ -208,7 +208,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **Terraform** |   ➖    | **1.17** · 1.17.3<br>**1.16** · 1.16.7<br>**1.15** · 1.15.9                       | Infrastructure as code. Update checks are turned off.                                 |
 | **Ansible**   |   ➖    | ansible 15.1.0<br>core 2.22.1                                                     | With the community collections, on its own Python 3.14. Brings uv.                    |
 | **Azure CLI** |   ➖    | 2.94.1                                                                            | The `az` command. Telemetry is turned off.                                            |
-| **AWS CLI**   |   ➖    | 2.44.5                                                                            | The `aws` command, version 2.                                                         |
+| **AWS CLI**   |   ➖    | 2.44.7                                                                            | The `aws` command, version 2.                                                         |
 
 #### Databases
 

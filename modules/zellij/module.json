@@ -1,7 +1,7 @@
 {
   "label": "Zellij",
   "description": "A terminal multiplexer.",
-  "version": "0.46.1",
+  "version": "0.46.2",
   "selectedByDefault": true,
   "downloads": [
     {
@@ -11,8 +11,8 @@
         "amd64": "x86_64"
       },
       "sha256": {
-        "arm64": "f2ff1bc9dddda79d7c019dfb17f95b3c8a180b1fb2011ee339c6882711ae9bbd",
-        "amd64": "5bbfb977f383b78e9c3cc9342511f9a84d05f2283fb53f158737dcea2d59e2a6"
+        "arm64": "962af63592b6fe2779fb2a0341ceb34c64957c5eaea04521b58930bf707a29da",
+        "amd64": "dee6c1c6d0b22200f6e1dac1a35aef7417e4a67dcfcf1eb2f8b74c818224f810"
       },
       "installTo": "/opt/zellij",
       "commands": [
