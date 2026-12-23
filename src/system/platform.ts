@@ -8,7 +8,7 @@ export const isLinux = process.platform === 'linux'
 
 export const homeDirectory = os.homedir()
 
-const fallbackUserId = 1000
+const fallbackId = 1000
 
 function windowsLocalAppData(): string {
   return environmentVariable('LOCALAPPDATA') ?? path.join(homeDirectory, 'AppData', 'Local')
@@ -44,14 +44,16 @@ export const ampulPaths = {
   cache: path.join(cacheRoot(), 'ampul'),
 }
 
-export function hostUserId(): number {
-  const { uid } = os.userInfo()
-  return uid >= 0 ? uid : fallbackUserId
-}
-
-export function hostGroupId(): number {
-  const { gid } = os.userInfo()
-  return gid >= 0 ? gid : fallbackUserId
+// The user and group the container's user gets, so it owns the files in mounted folders. The
+// container has a root already, so when root runs ampul its user gets the usual IDs instead.
+export function containerOwnerIds(host: { uid: number; gid: number } = os.userInfo()): {
+  uid: number
+  gid: number
+} {
+  return {
+    uid: host.uid > 0 ? host.uid : fallbackId,
+    gid: host.gid > 0 ? host.gid : fallbackId,
+  }
 }
 
 export function hostTimeZone(): string | undefined {

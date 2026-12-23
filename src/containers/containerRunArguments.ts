@@ -1,20 +1,19 @@
 import type { ContainerRunContext } from '../engine/ContainerEngine.ts'
-import {
-  tunnelContainerPort,
-  tunnelPortVariable,
-  tunnelPublishArgument,
-  tunnelTokenVariable,
-} from '../forwarding/tunnel.ts'
+import { tunnelPublishArgument } from '../forwarding/tunnel.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import { volumeArgument } from './hostConfigMounts.ts'
 import {
   containerHome,
   containerName,
   imageName,
-  moduleVolumeName,
   projectLabel,
   sharedCacheVolume,
 } from './naming.ts'
+import {
+  hostMountArguments,
+  moduleArguments,
+  timeZoneArguments,
+  tunnelEnvironmentArguments,
+} from './sharedRunArguments.ts'
 
 function identityArguments(project: ProjectSettings): string[] {
   return [
@@ -35,37 +34,10 @@ function userNamespaceArguments(context: ContainerRunContext): string[] {
   return context.isRootlessPodman ? ['--userns=keep-id'] : []
 }
 
-function hostMountArguments(context: ContainerRunContext): string[] {
-  return context.hostMounts.flatMap((mount) => ['--volume', volumeArgument(mount)])
-}
-
-function moduleArguments(project: ProjectSettings, context: ContainerRunContext): string[] {
-  const privileged = context.modules.some((module) => module.container.privileged)
-  const volumes = context.modules.flatMap((module) => module.container.volumes)
-  return [
-    ...(privileged ? ['--privileged'] : []),
-    ...volumes.flatMap((volume) => [
-      '--volume',
-      `${moduleVolumeName(project.name, volume.name)}:${volume.path}`,
-    ]),
-  ]
-}
-
-export function timeZoneArguments(timeZone: string | undefined): string[] {
-  return timeZone === undefined ? [] : ['--env', `TZ=${timeZone}`]
-}
-
 // A container on this machine's network needs no tunnel: its ports are this machine's ports.
 function networkArguments(context: ContainerRunContext): string[] {
   if (context.sharesHostNetwork) return ['--network', 'host']
-  return [
-    '--publish',
-    tunnelPublishArgument(),
-    '--env',
-    `${tunnelPortVariable}=${tunnelContainerPort}`,
-    '--env',
-    `${tunnelTokenVariable}=${context.tunnelToken}`,
-  ]
+  return ['--publish', tunnelPublishArgument(), ...tunnelEnvironmentArguments(context)]
 }
 
 export function containerRunArguments(
@@ -82,7 +54,7 @@ export function containerRunArguments(
     ...sharedCacheArguments(),
     ...userNamespaceArguments(context),
     ...hostMountArguments(context),
-    ...moduleArguments(project, context),
+    ...moduleArguments(project, context, ['--privileged']),
     ...networkArguments(context),
     ...timeZoneArguments(context.timeZone),
     imageName(project.name),

@@ -22,6 +22,7 @@ interface SessionOptions {
 }
 
 const lanRetryMilliseconds = 10_000
+
 // Keeps the ports of one running container reachable: on localhost through the tunnel, and,
 // when the project has LAN access, on the network through gvproxy. It follows the project's
 // settings file, so a change made in ampul applies to the running container within a second.

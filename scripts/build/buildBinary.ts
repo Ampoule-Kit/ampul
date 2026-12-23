@@ -36,7 +36,8 @@ function writeSingleExecutableConfig(
     mainFormat: 'module',
     output: builtBinaryPath,
     disableExperimentalSEAWarning: true,
-    useCodeCache: false,
+    // V8 loads the compiled bundle instead of compiling it at every start.
+    useCodeCache: true,
     assets: { [embeddedResourcesAssetName]: resourcesFile },
   }
   fs.writeFileSync(configFile, JSON.stringify(config))

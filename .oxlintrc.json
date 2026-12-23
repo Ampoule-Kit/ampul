@@ -105,7 +105,8 @@
   "overrides": [
     {
       "files": [
-        "**/*.test.ts"
+        "**/*.test.ts",
+        "**/*.test.tsx"
       ],
       "rules": {
         "typescript/no-floating-promises": "off",

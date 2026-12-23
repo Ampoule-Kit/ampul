@@ -25,7 +25,7 @@ const requireForBundledCommonJs =
 export async function bundleApplication(outputDirectory: string): Promise<string> {
   const bundleFile = path.join(outputDirectory, 'ampul.mjs')
   await esbuild.build({
-    entryPoints: [path.join(repositoryRoot, 'src', 'main.tsx')],
+    entryPoints: [path.join(repositoryRoot, 'src', 'main.ts')],
     outfile: bundleFile,
     bundle: true,
     platform: 'node',

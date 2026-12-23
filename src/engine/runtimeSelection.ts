@@ -1,8 +1,8 @@
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import { ampulSettings } from '../settings/settingsStore.ts'
 import { environmentVariable } from '../system/environment.ts'
-import { findExecutable } from '../system/executables.ts'
 import { ampulPaths, displayPath, isLinux, isMacOS } from '../system/platform.ts'
+import { findRuntimeExecutable } from './runtimeExecutable.ts'
 import {
   type RuntimeName,
   runtimeCommands,
@@ -43,10 +43,6 @@ export function automaticRuntimeOrder(onMacOS: boolean): RuntimeName[] {
 }
 
 export type ExecutableFinder = (runtime: RuntimeName) => string | undefined
-
-export function findRuntimeExecutable(runtime: RuntimeName): string | undefined {
-  return findExecutable(runtimeCommands[runtime])
-}
 
 export function automaticRuntime(
   find: ExecutableFinder,
@@ -97,7 +93,7 @@ function selectRequestedRuntime(name: string, origin: string): RuntimeSelection 
     })
   }
   const command = runtimeCommands[name]
-  const executable = findExecutable(command)
+  const executable = findRuntimeExecutable(name)
   if (!executable) {
     throw new Problem(`${runtimeDisplayNames[name]} is not installed`, {
       explanation: `${origin} asks for ${name}, but there is no ${command} command on your PATH.`,

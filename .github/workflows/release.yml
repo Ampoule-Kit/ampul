@@ -41,8 +41,8 @@ jobs:
         run: |
           binary=true
           if [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            if ! git diff --name-only "$BEFORE" "$GITHUB_SHA" \
-              | grep -qvE '^(modules/|image/base-image\.json$|\.claude/)|\.md$'; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            if ! grep -qvE '^(modules/|image/base-image\.json$|\.claude/)|\.md$|^$' <<< "$changed"; then
               binary=false
               echo "Only the module catalog or docs changed: no binaries are released."
             fi

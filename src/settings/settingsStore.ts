@@ -1,6 +1,5 @@
 import fs from 'node:fs'
-import { runtimeCommands } from '../engine/runtimeNames.ts'
-import { findExecutable } from '../system/executables.ts'
+import { findRuntimeExecutable } from '../engine/runtimeExecutable.ts'
 import { writeFileAtomically } from '../system/files.ts'
 import { ampulPaths, isMacOS } from '../system/platform.ts'
 import { legacyAutomaticRuntime, parseSettingsFile, serializeSettings } from './settingsParsing.ts'
@@ -23,7 +22,7 @@ function loadSettings(): AmpulSettings {
     parsed.storedVersion,
     parsed.settings,
     isMacOS,
-    (name) => findExecutable(runtimeCommands[name]) !== undefined,
+    (name) => findRuntimeExecutable(name) !== undefined,
   )
   const settings = { ...parsed.settings, runtime }
   if (parsed.needsRewrite || runtime !== parsed.settings.runtime) saveSettings(settings)

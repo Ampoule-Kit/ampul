@@ -120,7 +120,7 @@ function stopStages(
   // Only the projects of this runtime: one on another, chosen with AMPUL_RUNTIME, keeps its ports.
   const projects = running.flatMap((name) => projectNameFromContainerName(name) ?? [])
   const stopForwarding = async () => {
-    for (const project of projects) await stopPortForwarding(project)
+    await Promise.all(projects.map(stopPortForwarding))
   }
   return [
     {

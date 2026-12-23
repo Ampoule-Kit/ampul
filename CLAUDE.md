@@ -8,9 +8,11 @@ built into a single binary.
 
 ```sh
 npm run dev -- <args>        # run from source
-npm run validate             # typecheck + lint + format check + tests; must pass before a commit
+npm run validate             # typecheck, lint, unused code, shell scripts, format, tests; must pass before a commit
+npm run lint:unused          # knip: files, exports and dependencies nothing uses
+npm run lint:shell           # shellcheck; skipped with a note where it is not installed, except in CI
 npm run format               # biome, writes fixes
-npm test                     # node --test, *.test.ts next to the code
+npm test                     # node --test, *.test.ts(x) next to the code
 npm run cli:install          # build the binary and install it
 npm run modules:outdated     # pinned vs latest version of every module
 npm run modules:update-version -- <module>[@<version>|:<download>] [<version>]
@@ -18,6 +20,8 @@ npm run modules:update-version -- <module>[@<version>|:<download>] [<version>]
 
 ## Layout
 
+- `src/main.ts` the entry point. It loads the terminal UI (`src/application.tsx`) only when a command
+  needs it: `--version` and the background port forwarder start without it.
 - `src/commands/` one file per CLI command; `registry.ts` lists them.
 - `src/engine/` the container engines behind `ContainerEngine.ts`: `apple/`, `dockerCompatible/`.
 - `src/containers/`, `src/projects/`, `src/forwarding/`, `src/lan/` image builds, project state, port and LAN forwarding.
@@ -44,6 +48,8 @@ npm run modules:update-version -- <module>[@<version>|:<download>] [<version>]
   catalog or docs publishes a new catalog and no binaries, and needs no version bump.
 - Raise `catalogSchemaVersion` in `src/catalog/catalogFormat.ts` when a catalog change needs a
   newer ampul (a new `module.json` field, a module script calling a new `image/` helper).
+- A source file has at most 250 lines and a function 120, without blank lines and comments; oxlint
+  checks both. Split by responsibility instead of raising the limit.
 - Strict TypeScript (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), oxlint pedantic,
   biome: single quotes, no semicolons, 100 columns. ESM imports with `.ts` extensions.
 - Prose in README, messages and comments: plain, direct sentences; no marketing tone.

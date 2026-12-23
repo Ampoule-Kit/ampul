@@ -1,6 +1,6 @@
 {
   "name": "ampul",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Portable, containerized developer environments, one command away.",
   "license": "MIT",
   "private": true,
@@ -10,7 +10,7 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
-    "dev": "tsx src/main.tsx",
+    "dev": "tsx src/main.ts",
     "build": "node scripts/build/buildBinary.ts",
     "cli:install": "node scripts/require-supported-node.mjs && node scripts/installer/install.ts",
     "cli:uninstall": "node scripts/require-supported-node.mjs && node scripts/installer/uninstall.ts",
@@ -23,7 +23,7 @@
     "lint:unused": "knip",
     "format": "biome check --write",
     "format:check": "biome check",
-    "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "test": "node --import tsx --test \"src/**/*.test.{ts,tsx}\" \"scripts/**/*.test.ts\"",
     "validate": "npm run typecheck && npm run lint && npm run lint:unused && npm run lint:shell && npm run format:check && npm run test"
   },
   "dependencies": {

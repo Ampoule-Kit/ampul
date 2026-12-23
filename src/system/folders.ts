@@ -29,8 +29,12 @@ function splitForCompletion(enteredPath: string): { parent: string; partialName:
 
 function isFolder(parent: string, entry: fs.Dirent): boolean {
   if (!entry.isSymbolicLink()) return entry.isDirectory()
-  const target = fs.statSync(path.join(parent, entry.name), { throwIfNoEntry: false })
-  return target?.isDirectory() ?? false
+  try {
+    return fs.statSync(path.join(parent, entry.name)).isDirectory()
+  } catch {
+    // One link that is broken or cannot be followed must not hide the other folders.
+    return false
+  }
 }
 
 export function matchingSubfolders(enteredPath: string): string[] {

@@ -7,7 +7,7 @@ import { moduleInstalls } from '../modules/moduleSelection.ts'
 import { describeConflict, selectionConflicts } from '../modules/mutualExclusion.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import { hostGroupId, hostUserId } from '../system/platform.ts'
+import { containerOwnerIds } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
 import { buildContextDirectory } from './buildContext.ts'
 import { writeContainerfile } from './containerfile.ts'
@@ -20,6 +20,7 @@ import {
 import { containerUser, imageName, projectLabel } from './naming.ts'
 
 function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[]): string[] {
+  const owner = containerOwnerIds()
   const { image, aptSnapshot } = loadBaseImage(catalogDirectory())
   return [
     'build',
@@ -36,9 +37,9 @@ function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[])
     '--build-arg',
     `USER_NAME=${containerUser()}`,
     '--build-arg',
-    `USER_UID=${hostUserId()}`,
+    `USER_UID=${owner.uid}`,
     '--build-arg',
-    `USER_GID=${hostGroupId()}`,
+    `USER_GID=${owner.gid}`,
     buildContextDirectory(project.name),
   ]
 }

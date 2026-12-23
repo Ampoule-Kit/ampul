@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/knip/schema.json",
   "entry": [
-    "src/**/*.test.ts",
+    "src/**/*.test.{ts,tsx}",
     "scripts/*/{buildBinary,catalogRelease,install,uninstall,addModule,updateVersion}.ts",
     ".claude/skills/**/*.mjs"
   ],

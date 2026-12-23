@@ -16,8 +16,6 @@ import type { TunnelEndpoint } from './PortForwarder.ts'
 import { sharedNetworkReport } from './sharedNetwork.ts'
 import { tokenFromEnvironment, tunnelContainerPort } from './tunnel.ts'
 
-export const forwarderCommandName = '__forward-ports'
-
 const retryIntervalMilliseconds = 5000
 const settingsCheckMilliseconds = 1000
 const exitGraceMilliseconds = 1000

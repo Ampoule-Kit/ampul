@@ -37,12 +37,13 @@ async function copyFolderIntoContainer(
   context: TaskContext,
   hostFolder: string,
   containerFolder: string,
+  entries?: string[],
 ): Promise<void> {
   const { exitCode, errorOutput } = await replaceContainerFolder(
     engine,
     project.name,
     containerFolder,
-    archiveOf(hostFolder),
+    archiveOf(hostFolder, entries),
   )
   context.output(errorOutput)
   if (exitCode !== 0) {
@@ -68,19 +69,33 @@ export async function copyDotfilesIntoContainer(
   )
 }
 
-export async function copyConfigIntoContainer(
+// Of the modules, the setup in the container only reads the setup scripts of the selected ones.
+async function copyModulesIntoContainer(
   engine: ContainerEngine,
   project: ProjectSettings,
   context: TaskContext,
 ): Promise<void> {
-  await copyDotfilesIntoContainer(engine, project, context)
+  const withSetup = projectModules(project).filter((module) => module.hasSetup)
+  if (withSetup.length === 0) return
   await copyFolderIntoContainer(
     engine,
     project,
     context,
     catalogPath('modules'),
     `${containerAmpulFolder()}/modules`,
+    withSetup.map((module) => module.id),
   )
+}
+
+export async function copyConfigIntoContainer(
+  engine: ContainerEngine,
+  project: ProjectSettings,
+  context: TaskContext,
+): Promise<void> {
+  await Promise.all([
+    copyDotfilesIntoContainer(engine, project, context),
+    copyModulesIntoContainer(engine, project, context),
+  ])
 }
 
 export interface ContainerSetupOptions {

@@ -83,7 +83,7 @@ export async function runHome(): Promise<number> {
       flags: new Set(choice.action === 'dotfiles' ? ['config-only'] : []),
       interactive: true,
     }
-    const exitCode = (await commandsByAction[choice.action].run(invocation)) ?? 0
+    const exitCode = await commandsByAction[choice.action].run(invocation)
     if (!actionsThatReturnHome.has(choice.action)) return exitCode
   }
 }

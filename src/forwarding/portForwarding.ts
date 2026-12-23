@@ -2,13 +2,14 @@ import { spawn } from 'node:child_process'
 import sea from 'node:sea'
 import { setTimeout as wait } from 'node:timers/promises'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
+import { forwarderCommandName } from './forwarderCommand.ts'
 import {
   isProcessAlive,
   projectsWithForwarders,
   readLiveLock,
   removeForwarderFiles,
 } from './forwarderFiles.ts'
-import { containerIdOf, forwarderCommandName } from './forwarderProcess.ts'
+import { containerIdOf } from './forwarderProcess.ts'
 
 const stopPollMilliseconds = 50
 const stopTimeoutMilliseconds = 3000
@@ -67,5 +68,5 @@ export async function stopPortForwarding(projectName: string): Promise<void> {
 }
 
 export async function stopAllPortForwarding(): Promise<void> {
-  for (const projectName of projectsWithForwarders()) await stopPortForwarding(projectName)
+  await Promise.all(projectsWithForwarders().map(stopPortForwarding))
 }
