@@ -1,9 +1,12 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
 import { errorCode } from '../system/errorCodes.ts'
+import { writeFileAtomically } from '../system/files.ts'
 import { ampulPaths } from '../system/platform.ts'
 
+const clockSlackMilliseconds = 10_000
 const lockSchema = z.object({ pid: z.int(), containerId: z.string() })
 const reportSchema = z.object({
   forwarded: z.array(z.int()),
@@ -52,9 +55,17 @@ export function isProcessAlive(pid: number): boolean {
   }
 }
 
+// After a restart of this machine, the process ID in a lock can belong to any other program.
+function isFromBeforeBoot(file: string): boolean {
+  const bootedAt = Date.now() - os.uptime() * 1000
+  const stats = fs.statSync(file, { throwIfNoEntry: false })
+  return stats !== undefined && stats.mtimeMs < bootedAt - clockSlackMilliseconds
+}
+
 export function readLiveLock(projectName: string): ForwarderLock | undefined {
-  const lock = readJson(lockFile(projectName), lockSchema)
-  return lock && isProcessAlive(lock.pid) ? lock : undefined
+  const file = lockFile(projectName)
+  const lock = readJson(file, lockSchema)
+  return lock && isProcessAlive(lock.pid) && !isFromBeforeBoot(file) ? lock : undefined
 }
 
 export function claimLock(projectName: string, containerId: string): boolean {
@@ -86,10 +97,7 @@ export function removeForwarderFiles(projectName: string): void {
 }
 
 export function writeReport(projectName: string, report: PortsReport): void {
-  const file = reportFile(projectName)
-  const staging = `${file}.${process.pid}`
-  fs.writeFileSync(staging, JSON.stringify(report) + '\n')
-  fs.renameSync(staging, file)
+  writeFileAtomically(reportFile(projectName), JSON.stringify(report) + '\n')
 }
 
 export function readReport(projectName: string): PortsReport | undefined {

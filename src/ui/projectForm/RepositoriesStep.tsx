@@ -1,5 +1,4 @@
 import { Box, Text } from 'ink'
-import { useState } from 'react'
 import { repositoryFolderName } from '../../projects/codeSources.ts'
 import { KeyHints } from '../components/KeyHints.tsx'
 import { Question } from '../components/Question.tsx'
@@ -8,30 +7,15 @@ import type { StepControls } from '../components/Wizard.tsx'
 import { colors, symbols } from '../theme.ts'
 import type { ProjectDraft } from './ProjectDraft.ts'
 import { evaluateRepositoryEntry } from './repositoryEntry.ts'
+import { useListEntry } from './useListEntry.ts'
 
 export function RepositoriesStep({ draft, submit, back }: StepControls<ProjectDraft>) {
-  const [repositories, setRepositories] = useState(draft.repositories)
-  const [url, setUrl] = useState('')
-  const [problem, setProblem] = useState<string>()
-
-  const add = (enteredUrl: string) => {
-    const outcome = evaluateRepositoryEntry(enteredUrl, repositories)
-    switch (outcome.kind) {
-      case 'finish':
-        submit({ repositories })
-        break
-      case 'problem':
-        setProblem(outcome.message)
-        break
-      case 'nothing':
-        break
-      case 'add':
-        setRepositories([...repositories, ...outcome.items])
-        setUrl('')
-        setProblem(undefined)
-        break
-    }
-  }
+  const entry = useListEntry({
+    initialItems: draft.repositories,
+    evaluate: evaluateRepositoryEntry,
+    onFinish: (repositories) => submit({ repositories }),
+  })
+  const { items: repositories, text: url, problem } = entry
 
   return (
     <Question
@@ -51,13 +35,10 @@ export function RepositoriesStep({ draft, submit, back }: StepControls<ProjectDr
         <Text color={colors.accent}>{symbols.prompt} </Text>
         <TextField
           value={url}
-          onChange={(value) => {
-            setUrl(value)
-            setProblem(undefined)
-          }}
-          onSubmit={add}
+          onChange={entry.change}
+          onSubmit={entry.submit}
           onCancel={back}
-          onBackspaceWhenEmpty={() => setRepositories(repositories.slice(0, -1))}
+          onBackspaceWhenEmpty={entry.removeLast}
           placeholder={
             repositories.length === 0
               ? 'git@github.com:you/project.git'

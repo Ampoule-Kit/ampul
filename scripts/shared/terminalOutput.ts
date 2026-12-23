@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { environmentVariable } from '../../src/system/environment.ts'
-import { isWindows } from './repository.ts'
+import { isWindows } from '../../src/system/platform.ts'
+import { outputLines } from '../../src/text/lines.ts'
 
 export interface Fix {
   description: string
@@ -24,7 +25,10 @@ function paint(ansiCode: string, text: string): string {
   return usesColor ? `\u001B[${ansiCode}m${text}\u001B[0m` : text
 }
 
-export const style = {
+export const style: Record<
+  'bold' | 'muted' | 'accent' | 'success' | 'warning' | 'danger',
+  (text: string) => string
+> = {
   bold: (text: string) => paint('1', text),
   muted: (text: string) => paint('90', text),
   accent: (text: string) => paint('36', text),
@@ -94,14 +98,15 @@ export function runStep(
     const child = spawn(executable, commandArguments, {
       cwd: workingDirectory,
       stdio: ['ignore', 'pipe', 'pipe'],
-      shell: isWindows,
+      // npm is a batch file on Windows, which only a shell runs.
+      shell: isWindows && executable === 'npm',
     })
     let output = ''
-    const collect = (chunk: Buffer) => {
-      output += chunk.toString()
+    const collect = (chunk: string) => {
+      output += chunk
     }
-    child.stdout.on('data', collect)
-    child.stderr.on('data', collect)
+    child.stdout.setEncoding('utf8').on('data', collect)
+    child.stderr.setEncoding('utf8').on('data', collect)
     const finish = (exitCode: number | null) => {
       stopSpinner()
       if (exitCode === 0) {
@@ -110,7 +115,7 @@ export function runStep(
         return
       }
       console.error(`${style.danger('✖')} ${title}`)
-      for (const line of output.trim().split('\n').slice(-failureOutputLines)) {
+      for (const line of outputLines(output).slice(-failureOutputLines)) {
         console.error(style.muted(`  │ ${line}`))
       }
       fail(failure.title ?? `${title} failed`, failure.explanation, failure.fixes)

@@ -1,12 +1,13 @@
 import { z } from 'zod'
-import { outputLines } from '../containers/containerErrors.ts'
 import { containerName } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { listPodmanMachines, preferredMachine } from '../engine/dockerCompatible/podmanMachine.ts'
 import { Problem } from '../problems/Problem.ts'
+import { parseJson } from '../system/json.ts'
+import { outputLines } from '../text/lines.ts'
 
 export const lanNetworkName = 'ampul-lan'
-export const lanNetworkLabel = 'ampul.network=lan'
+const lanNetworkLabel = 'ampul.network=lan'
 
 // Containers on the LAN network take addresses from this part of the Podman machine's network,
 // away from the gateway (.1), the machine itself (.2) and the host (.254).
@@ -34,14 +35,6 @@ export interface MachineNetwork {
   interfaceName: string
   gateway: string
   subnetPrefix: string
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
 }
 
 function networkProblem(detail: string, output = ''): Problem {

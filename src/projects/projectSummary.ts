@@ -1,7 +1,10 @@
 import { readReport } from '../forwarding/forwarderFiles.ts'
 import { formatPortKeyList } from '../lan/portKeys.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
-import { describeModuleSelection, describeVersionChoices } from '../modules/moduleSelection.ts'
+import {
+  describeModuleSelection,
+  describeVersionChoices,
+} from '../modules/selectionDescriptions.ts'
 import type { ProjectSettings } from './ProjectSettings.ts'
 import { formatPortList } from './ports.ts'
 

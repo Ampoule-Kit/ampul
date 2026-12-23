@@ -1,4 +1,4 @@
-import { type GvproxyClient, networkForward } from './gvproxy.ts'
+import { type GvproxyClient, type GvproxyOutcome, networkForward } from './gvproxy.ts'
 import { comparePortKeys, type PortKey, portKeyText } from './portKeys.ts'
 
 export interface LanReport {
@@ -16,6 +16,9 @@ interface OpenPort {
   remoteAddress: string
 }
 
+// gvproxy's answer when nothing is open on the port.
+const notOpenPattern = /proxy not found/i
+
 function sortedTexts(keys: Iterable<PortKey>): string[] {
   return [...keys].toSorted(comparePortKeys).map(portKeyText)
 }
@@ -25,6 +28,8 @@ function sortedTexts(keys: Iterable<PortKey>): string[] {
 // network, so devices on the network reach the app with their own address intact.
 export class LanForwarder {
   private readonly openPorts = new Map<string, OpenPort>()
+  // Ports gvproxy did not close. They stay in openPorts, and closing them is tried again.
+  private stuckOpen = new Set<string>()
   private readonly unavailable = new Map<string, PortKey>()
   private readonly options: LanForwarderOptions
 
@@ -32,8 +37,8 @@ export class LanForwarder {
     this.options = options
   }
 
-  get hasUnavailable(): boolean {
-    return this.unavailable.size > 0
+  get needsRetry(): boolean {
+    return this.unavailable.size > 0 || this.stuckOpen.size > 0
   }
 
   async closeUnwanted(wanted: PortKey[], remoteAddress: string | undefined): Promise<void> {
@@ -44,16 +49,25 @@ export class LanForwarder {
     const stale = [...this.openPorts.entries()].filter(
       ([text, open]) => !wantedTexts.has(text) || open.remoteAddress !== remoteAddress,
     )
+    this.stuckOpen = this.stuckOpen.intersection(new Set(stale.map(([text]) => text)))
     if (stale.length === 0) return
     const outcomes = await this.options.gvproxy.unexpose(
       stale.map(([, open]) => networkForward(open.key, open.remoteAddress)),
     )
-    stale.forEach(([text], index) => {
+    stale.forEach(([text], index) => this.recordClose(text, outcomes[index]))
+  }
+
+  private recordClose(text: string, outcome: GvproxyOutcome | undefined): void {
+    if (outcome && (outcome.succeeded || notOpenPattern.test(outcome.message))) {
       this.openPorts.delete(text)
-      const outcome = outcomes[index]
-      if (outcome?.succeeded) this.options.log(`Closed ${text} to the network`)
-      else this.options.log(`Could not close ${text} to the network: ${outcome?.message ?? ''}`)
-    })
+      this.stuckOpen.delete(text)
+      this.options.log(`Closed ${text} to the network`)
+      return
+    }
+    if (!this.stuckOpen.has(text)) {
+      this.options.log(`Could not close ${text} to the network: ${outcome?.message ?? ''}`)
+    }
+    this.stuckOpen.add(text)
   }
 
   async openWanted(wanted: PortKey[], remoteAddress: string | undefined): Promise<void> {

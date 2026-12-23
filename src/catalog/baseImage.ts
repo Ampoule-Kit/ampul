@@ -1,10 +1,12 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { z } from 'zod'
 
-export const baseImageFileName = 'base-image.json'
+const baseImageFileName = 'base-image.json'
 
 export const aptSnapshotPattern = /^\d{8}T\d{6}Z$/
 
-export const baseImageFileSchema = z.strictObject({
+const baseImageFileSchema = z.strictObject({
   image: z.string().min(1),
   aptSnapshot: z
     .string()
@@ -12,6 +14,12 @@ export const baseImageFileSchema = z.strictObject({
 })
 
 export type BaseImage = z.infer<typeof baseImageFileSchema>
+
+// Throws when the file is missing or not valid.
+export function loadBaseImage(catalogDirectory: string): BaseImage {
+  const file = path.join(catalogDirectory, 'image', baseImageFileName)
+  return baseImageFileSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+}
 
 export function aptSnapshotAt(date: Date): string {
   return date

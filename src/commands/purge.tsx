@@ -49,8 +49,14 @@ async function run(invocation: Invocation): Promise<number> {
           if (engine.managesLanNetwork) await removeLanNetwork(engine)
         },
       },
-      { title: 'Remove every ampul image', run: () => removeEveryAmpulImage(engine) },
-      { title: 'Remove every ampul volume', run: () => removeEveryAmpulVolume(engine) },
+      {
+        title: 'Remove every ampul image',
+        run: (context) => removeEveryAmpulImage(engine, context),
+      },
+      {
+        title: 'Remove every ampul volume',
+        run: (context) => removeEveryAmpulVolume(engine, context),
+      },
       {
         title: 'Remove the project settings',
         run: () => {

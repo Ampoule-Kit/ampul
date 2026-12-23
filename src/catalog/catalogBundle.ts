@@ -1,4 +1,5 @@
 import { createHash, createPublicKey, verify } from 'node:crypto'
+import { errorMessage } from '../problems/errorMessage.ts'
 import { Problem } from '../problems/Problem.ts'
 import { type CatalogBundle, catalogBundleSchema } from './catalogFormat.ts'
 
@@ -39,7 +40,7 @@ export function parseCatalogBundle(content: Buffer): CatalogBundle {
     json = JSON.parse(content.toString('utf8'))
   } catch (error) {
     throw new Problem('The downloaded module catalog is not valid JSON', {
-      explanation: error instanceof Error ? error.message : String(error),
+      explanation: errorMessage(error),
     })
   }
   const parsed = catalogBundleSchema.safeParse(json)

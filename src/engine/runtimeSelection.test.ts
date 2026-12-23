@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { RuntimeName } from './runtimeNames.ts'
-import { runtimeRunsHere } from './runtimeNames.ts'
+import { type RuntimeName, runtimeRunsHere } from './runtimeNames.ts'
 import {
   automaticRuntime,
   automaticRuntimeOrder,

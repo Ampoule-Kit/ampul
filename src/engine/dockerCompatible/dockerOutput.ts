@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { parseJsonList } from '../../system/json.ts'
+import { type NameAndTag, splitTag } from '../imageReference.ts'
 
 // Podman and Docker print the same `inspect` JSON for what ampul reads from it, with small
 // differences: Docker puts a slash before container names and sha256: before IDs, and Podman
@@ -68,31 +70,14 @@ const imageSchema = z.looseObject({
 
 const volumeSchema = z.looseObject({ Name: z.string(), Labels: labelsSchema })
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
-}
-
-function parseList<T>(text: string, schema: z.ZodType<T>): T[] {
-  const parsed = z.array(z.unknown()).safeParse(parseJson(text))
-  if (!parsed.success) return []
-  return parsed.data.flatMap((entry) => {
-    const item = schema.safeParse(entry)
-    return item.success ? [item.data] : []
-  })
-}
-
 const idPrefix = 'sha256:'
 
-export function withoutIdPrefix(id: string): string {
+function withoutIdPrefix(id: string): string {
   return id.startsWith(idPrefix) ? id.slice(idPrefix.length) : id
 }
 
 export function parseDockerContainers(text: string): DockerContainer[] {
-  return parseList(text, containerSchema).map((entry) => ({
+  return parseJsonList(text, containerSchema).map((entry) => ({
     name: entry.Name.replace(/^\//, ''),
     state: entry.State.Status,
     image: entry.ImageName ?? entry.Config.Image ?? entry.Image ?? '',
@@ -105,7 +90,7 @@ export function parseDockerContainers(text: string): DockerContainer[] {
 }
 
 export function parseDockerImages(text: string): DockerImage[] {
-  return parseList(text, imageSchema).map((entry) => ({
+  return parseJsonList(text, imageSchema).map((entry) => ({
     id: withoutIdPrefix(entry.Id),
     tags: entry.RepoTags.filter((tag) => tag !== '<none>:<none>'),
     sizeBytes: entry.Size,
@@ -113,7 +98,10 @@ export function parseDockerImages(text: string): DockerImage[] {
 }
 
 export function parseDockerVolumes(text: string): DockerVolume[] {
-  return parseList(text, volumeSchema).map((entry) => ({ name: entry.Name, labels: entry.Labels }))
+  return parseJsonList(text, volumeSchema).map((entry) => ({
+    name: entry.Name,
+    labels: entry.Labels,
+  }))
 }
 
 function tabSeparated(text: string): string[][] {
@@ -149,11 +137,6 @@ export function shortDockerReference(reference: string): string {
   return prefix ? reference.slice(prefix.length) : reference
 }
 
-export function splitTag(tag: string): { name: string; tag: string } {
-  const short = shortDockerReference(tag)
-  const colon = short.lastIndexOf(':')
-  if (colon > short.lastIndexOf('/')) {
-    return { name: short.slice(0, colon), tag: short.slice(colon + 1) }
-  }
-  return { name: short, tag: 'latest' }
+export function splitDockerTag(tag: string): NameAndTag {
+  return splitTag(shortDockerReference(tag))
 }

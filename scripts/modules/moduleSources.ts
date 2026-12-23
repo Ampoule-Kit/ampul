@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { type BaseImage, baseImageFileSchema } from '../../src/catalog/baseImage.ts'
+import { type BaseImage, loadBaseImage } from '../../src/catalog/baseImage.ts'
 import {
   type ModuleCatalogFile,
   type ModuleFileSource,
@@ -48,7 +48,7 @@ export function moduleIdsInCatalogOrder(): string[] {
 }
 
 export function readBaseImage(): BaseImage {
-  return readJsonFile(baseImageFileSchema, baseImageFile)
+  return loadBaseImage(repositoryRoot)
 }
 
 export function writeBaseImage(baseImage: BaseImage): void {

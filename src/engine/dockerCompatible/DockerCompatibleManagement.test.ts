@@ -7,7 +7,7 @@ import {
   dockerDiskUsageRows,
   dockerImageRows,
   dockerVolumeRows,
-} from './dockerManagement.ts'
+} from './DockerCompatibleManagement.ts'
 import {
   parseDockerContainers,
   parseDockerDiskUsage,

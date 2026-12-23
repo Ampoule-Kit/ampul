@@ -1,5 +1,7 @@
 import net from 'node:net'
+import { errorMessage } from '../problems/errorMessage.ts'
 import { errorCode } from '../system/errorCodes.ts'
+import { SerialQueue } from '../system/SerialQueue.ts'
 import type { TargetAddress } from './listeningSockets.ts'
 import { tunnelHeader } from './tunnel.ts'
 
@@ -39,12 +41,6 @@ function listen(port: number, host: string, onConnection: (socket: net.Socket) =
   })
 }
 
-function close(server: net.Server): Promise<void> {
-  return new Promise((resolve) => {
-    server.close(() => resolve())
-  })
-}
-
 function describeError(error: unknown): string {
   return errorCode(error) ?? String(error)
 }
@@ -58,7 +54,7 @@ export class PortForwarder {
   private readonly unavailable = new Map<number, TargetAddress>()
   private readonly connections = new Set<net.Socket>()
   private wanted = new Map<number, TargetAddress>()
-  private pending: Promise<void> = Promise.resolve()
+  private readonly queue: SerialQueue
   private lastReport = ''
   private readonly options: PortForwarderOptions
   private tunnel: TunnelEndpoint
@@ -66,6 +62,9 @@ export class PortForwarder {
   constructor(options: PortForwarderOptions) {
     this.options = options
     this.tunnel = options.tunnel
+    this.queue = new SerialQueue((error) =>
+      options.log(`Forwarding failed: ${errorMessage(error)}`),
+    )
   }
 
   // New connections go through this tunnel from now on; open ones keep the one they started on.
@@ -75,30 +74,26 @@ export class PortForwarder {
 
   update(wanted: Map<number, TargetAddress>): Promise<void> {
     this.wanted = wanted
-    return this.queue(() => this.apply())
+    return this.queue.add(() => this.apply())
   }
 
   retryUnavailable(): Promise<void> {
-    if (this.unavailable.size === 0) return this.pending
-    return this.queue(() => this.apply())
+    if (this.unavailable.size === 0) return this.queue.idle
+    return this.queue.add(() => this.apply())
   }
 
   close(): Promise<void> {
     this.wanted = new Map()
     for (const socket of this.connections) socket.destroy()
-    return this.queue(() => this.apply())
-  }
-
-  private queue(work: () => Promise<void>): Promise<void> {
-    this.pending = this.pending.then(work, work)
-    return this.pending
+    return this.queue.add(() => this.apply())
   }
 
   private async apply(): Promise<void> {
     for (const [port, forward] of this.forwards) {
       if (this.wanted.has(port)) continue
       this.forwards.delete(port)
-      await Promise.all(forward.servers.map(close))
+      // Stops new connections. Open ones go on until either side ends them.
+      for (const server of forward.servers) server.close()
       this.options.log(`Stopped forwarding ${port}`)
     }
     for (const port of this.unavailable.keys()) {
@@ -142,19 +137,25 @@ export class PortForwarder {
       allowHalfOpen: true,
       noDelay: true,
     })
-    this.connections.add(client)
-    this.connections.add(upstream)
     upstream.write(tunnelHeader(tunnel.token, port, forward.target))
     client.pipe(upstream)
     upstream.pipe(client)
-    const closeBoth = () => {
-      client.destroy()
-      upstream.destroy()
-      this.connections.delete(client)
-      this.connections.delete(upstream)
-    }
-    client.on('error', closeBoth).on('close', closeBoth)
-    upstream.on('error', closeBoth).on('close', closeBoth)
+    this.track(client, upstream)
+    this.track(upstream, client)
+  }
+
+  // A side that ended normally leaves the other to finish sending what it still holds. One that
+  // broke off takes the other with it.
+  private track(socket: net.Socket, otherSide: net.Socket): void {
+    this.connections.add(socket)
+    socket
+      .on('error', () => {
+        otherSide.destroy()
+      })
+      .on('close', () => {
+        this.connections.delete(socket)
+        if (!socket.readableEnded || !socket.writableFinished) otherSide.destroy()
+      })
   }
 
   private report(): void {

@@ -8,22 +8,27 @@ function keyText(listener: GvproxyListener): string {
   return `${listener.local.split(':')[1]}/${listener.protocol}`
 }
 
-function fakeGvproxy(busy: Set<string> = new Set()) {
+function fakeGvproxy(busy: Set<string> = new Set(), stuck: Set<string> = new Set()) {
   const calls: string[] = []
-  const answer = (listeners: GvproxyListener[], refuse: boolean): GvproxyOutcome[] =>
+  const answer = (listeners: GvproxyListener[]): GvproxyOutcome[] =>
     listeners.map((listener) => {
-      const failed = refuse && busy.has(keyText(listener))
+      const failed = busy.has(keyText(listener))
       return { succeeded: !failed, message: failed ? 'address already in use' : '' }
     })
   const client: GvproxyClient = {
     expose: (forwards) => {
       const remoteHosts = new Set(forwards.map((forward) => forward.remote.split(':')[0]))
       calls.push(`expose ${forwards.map(keyText).join(' ')} to ${[...remoteHosts].join(' ')}`)
-      return Promise.resolve(answer(forwards, true))
+      return Promise.resolve(answer(forwards))
     },
     unexpose: (listeners) => {
       calls.push(`unexpose ${listeners.map(keyText).join(' ')}`)
-      return Promise.resolve(answer(listeners, false))
+      return Promise.resolve(
+        listeners.map((listener) => ({
+          succeeded: !stuck.has(keyText(listener)),
+          message: 'gvproxy did not answer',
+        })),
+      )
     },
     forwards: () => Promise.resolve([]),
   }
@@ -54,7 +59,7 @@ describe('LanForwarder', () => {
     const gvproxy = fakeGvproxy(busy)
     const lan = new LanForwarder({ gvproxy: gvproxy.client, log: () => {} })
     await lan.openWanted([tcp9100], '192.168.127.100')
-    assert.equal(lan.hasUnavailable, true)
+    assert.equal(lan.needsRetry, true)
     assert.deepEqual(lan.report(), { open: [], unavailable: ['9100/tcp'] })
 
     busy.clear()
@@ -73,6 +78,21 @@ describe('LanForwarder', () => {
       'unexpose 9100/tcp',
       'expose 9100/tcp to 192.168.127.101',
     ])
+  })
+
+  it('goes on reporting a port it could not close, until it closes', async () => {
+    const stuck = new Set(['9100/tcp'])
+    const gvproxy = fakeGvproxy(new Set(), stuck)
+    const lan = new LanForwarder({ gvproxy: gvproxy.client, log: () => {} })
+    await lan.openWanted([tcp9100], '192.168.127.100')
+    await lan.closeUnwanted([], '192.168.127.100')
+    assert.deepEqual(lan.report(), { open: ['9100/tcp'], unavailable: [] })
+    assert.equal(lan.needsRetry, true)
+
+    stuck.clear()
+    await lan.closeUnwanted([], '192.168.127.100')
+    assert.deepEqual(lan.report(), { open: [], unavailable: [] })
+    assert.equal(lan.needsRetry, false)
   })
 
   it('closes everything at the end', async () => {

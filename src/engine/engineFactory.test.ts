@@ -23,7 +23,6 @@ describe('engineFor', () => {
     const docker = engineFor({ name: 'docker', executable: 'docker', reason: '' })
     assert.deepEqual(podman.imageBuildCommand(buildArguments), {
       arguments: buildArguments,
-      environment: undefined,
     })
     assert.deepEqual(docker.imageBuildCommand(buildArguments), {
       arguments: ['build', '--progress=plain', ...buildArguments.slice(1)],

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { createPrivateKey, sign } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { aptSnapshotAt, baseImageFileSchema } from '../../src/catalog/baseImage.ts'
+import { aptSnapshotAt, loadBaseImage } from '../../src/catalog/baseImage.ts'
 import {
   catalogContentHash,
   isSignedByAny,
@@ -31,8 +31,8 @@ import { catalogSigningKeys } from '../../src/catalog/catalogSigningKeys.ts'
 import { loadModuleCatalog } from '../../src/modules/moduleCatalog.ts'
 import { environmentVariable } from '../../src/system/environment.ts'
 import { repositoryRoot } from '../shared/repository.ts'
+import { filesUnder, readRepositoryFile } from '../shared/repositoryFiles.ts'
 
-const permissionBits = 0o777
 const notFound = 404
 
 function git(...args: string[]): string {
@@ -40,36 +40,20 @@ function git(...args: string[]): string {
 }
 
 function catalogFilePaths(): string[] {
-  const underFolders = catalogFolders.flatMap((folder) =>
-    fs
-      .readdirSync(path.join(repositoryRoot, folder), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => path.relative(repositoryRoot, path.join(entry.parentPath, entry.name))),
-  )
-  return [...underFolders, ...catalogFiles]
-    .map((relativePath) => relativePath.split(path.sep).join('/'))
+  return [...catalogFolders.flatMap(filesUnder), ...catalogFiles]
     .filter((relativePath) => !relativePath.endsWith('/README.md'))
     .toSorted()
 }
 
 function buildBundle(): CatalogBundle {
   loadModuleCatalog(repositoryRoot)
-  baseImageFileSchema.parse(
-    JSON.parse(fs.readFileSync(path.join(repositoryRoot, 'image', 'base-image.json'), 'utf8')),
-  )
+  loadBaseImage(repositoryRoot)
   const committedAt = new Date(Number(git('log', '-1', '--format=%ct')) * 1000)
   return {
     schema: catalogSchemaVersion,
     id: aptSnapshotAt(committedAt),
     commit: git('rev-parse', 'HEAD'),
-    files: catalogFilePaths().map((relativePath) => {
-      const absolutePath = path.join(repositoryRoot, relativePath)
-      return {
-        path: relativePath,
-        mode: fs.statSync(absolutePath).mode & permissionBits,
-        contentBase64: fs.readFileSync(absolutePath).toString('base64'),
-      }
-    }),
+    files: catalogFilePaths().map(readRepositoryFile),
   }
 }
 

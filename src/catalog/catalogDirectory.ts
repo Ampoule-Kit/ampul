@@ -3,6 +3,7 @@ import path from 'node:path'
 import sea from 'node:sea'
 import { z } from 'zod'
 import { Problem } from '../problems/Problem.ts'
+import { sourceCheckout } from '../resources/sourceCheckout.ts'
 import { ampulPaths } from '../system/platform.ts'
 import { catalogIdSchema, catalogSchemaVersion } from './catalogFormat.ts'
 
@@ -41,10 +42,6 @@ export function installedCatalogDirectory(id: string): string {
   return path.join(ampulPaths.catalog, id)
 }
 
-function repositoryRoot(): string {
-  return path.resolve(import.meta.dirname, '..', '..')
-}
-
 function noCatalogProblem(): Problem {
   return new Problem('No module catalog is installed', {
     explanation:
@@ -62,7 +59,7 @@ function otherSchemaProblem(installed: InstalledCatalog): Problem {
 }
 
 function resolveCatalogDirectory(): string {
-  if (isUsingRepositoryCatalog()) return repositoryRoot()
+  if (isUsingRepositoryCatalog()) return sourceCheckout
   const installed = installedCatalog()
   if (!installed) throw noCatalogProblem()
   if (installed.schema !== catalogSchemaVersion) throw otherSchemaProblem(installed)

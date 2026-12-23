@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import { errorMessage } from '../problems/errorMessage.ts'
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import { ampulPaths, displayPath } from '../system/platform.ts'
 import { ampulVersion } from '../version.ts'
@@ -82,7 +83,7 @@ function parseJson(text: string): unknown {
   try {
     return JSON.parse(text)
   } catch (error) {
-    throw notJson(error instanceof Error ? error.message : String(error))
+    throw notJson(errorMessage(error))
   }
 }
 

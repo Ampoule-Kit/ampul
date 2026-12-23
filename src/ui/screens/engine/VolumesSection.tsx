@@ -1,17 +1,13 @@
-import { Box, Text, useInput } from 'ink'
-import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
 import type { EngineManagement } from '../../../engine/management/EngineManagement.ts'
 import {
   formatOptionalBytes,
   unusedVolumes,
   type VolumeRow,
 } from '../../../engine/management/inventory.ts'
-import { Description } from '../../components/Description.tsx'
-import { useListNavigation } from '../../components/useListNavigation.ts'
-import { useLiveData } from '../../components/useLiveData.ts'
 import { colors } from '../../theme.ts'
-import { CommandFooter, type ScreenAction, useScreenActions } from './engineActions.tsx'
-import { Table, type TableRow } from './Table.tsx'
+import { inUseRefusal, type ScreenAction } from './engineActions.tsx'
+import { InventorySection, type SectionProps } from './InventorySection.tsx'
+import type { TableColumn, TableRow } from './Table.tsx'
 
 function tableRow(row: VolumeRow): TableRow {
   const inUse = row.usedBy.length > 0
@@ -34,7 +30,7 @@ function describeVolume(row: VolumeRow): string {
   return `${row.name}${size}${row.isAmpul ? ', kept by ampul across rebuilds' : ''}`
 }
 
-export function volumeActions(
+function volumeActions(
   rows: VolumeRow[],
   focused: VolumeRow | undefined,
   management: EngineManagement,
@@ -48,10 +44,7 @@ export function volumeActions(
       key: 'd',
       label: 'delete',
       commands: [commands.deleteVolume(name)],
-      refusal:
-        focused.usedBy.length > 0
-          ? `${name} is in use by ${focused.usedBy.join(', ')}. Delete ${focused.usedBy.length === 1 ? 'that container' : 'those containers'} first.`
-          : undefined,
+      refusal: inUseRefusal(name, focused.usedBy),
       confirmation: {
         title: `Delete the volume ${name}?`,
         removes: [describeVolume(focused)],
@@ -75,68 +68,28 @@ export function volumeActions(
   return actions
 }
 
-export function VolumesSection({
-  engine,
-  management,
-  onBack,
-}: {
-  engine: ContainerEngine
-  management: EngineManagement
-  onBack: () => void
-}) {
-  const { data: rows, error, refresh } = useLiveData(() => management.loadVolumes())
-  const actions = useScreenActions(engine, management.commandText, refresh)
-  const list = rows ?? []
-  const navigation = useListNavigation(Math.max(list.length, 1))
-  const focusedIndex = Math.min(navigation.focusedIndex, Math.max(list.length - 1, 0))
-  const focused = list[focusedIndex]
-  const available = volumeActions(list, focused, management)
+const columns: TableColumn[] = [
+  { title: 'NAME', width: 36 },
+  { title: 'SIZE', width: 10 },
+  { title: 'USED BY', width: 30 },
+  { title: '', width: 6 },
+]
 
-  useInput(
-    (input, key) => {
-      if (navigation.handleNavigationKey(input, key)) return
-      if (key.escape || input === 'q') {
-        onBack()
-        return
-      }
-      const action = available.find((candidate) => candidate.key === input)
-      if (action) actions.start(action)
-    },
-    { isActive: !actions.busy },
-  )
-
+export function VolumesSection(props: SectionProps) {
+  const { management } = props
+  const explanation = management.sizesEachContainer
+    ? 'Each volume is a disk image that takes only the space written to it, and only one running container can use it at a time.'
+    : 'Volumes keep data across containers. ampul keeps its package caches and the inner container engine’s data in them.'
   return (
-    <Box flexDirection="column">
-      <Text bold>Volumes</Text>
-      <Text color={colors.muted}>
-        {management.sizesEachContainer
-          ? 'Each volume is a disk image that takes only the space written to it, and only one running container can use it at a time.'
-          : 'Volumes keep data across containers. ampul keeps its package caches and the inner container engine’s data in them.'}
-      </Text>
-      {rows === undefined && !error ? (
-        <Text color={colors.muted}>Loading…</Text>
-      ) : (
-        <Table
-          columns={[
-            { title: 'NAME', width: 36 },
-            { title: 'SIZE', width: 10 },
-            { title: 'USED BY', width: 30 },
-            { title: '', width: 6 },
-          ]}
-          rows={list.map(tableRow)}
-          focusedIndex={focusedIndex}
-          empty="There are no volumes."
-        />
-      )}
-      {error && <Description color={colors.danger}>{error}</Description>}
-      {actions.view}
-      {!actions.busy && (
-        <CommandFooter
-          actions={available}
-          extra={[['↑↓', 'move']]}
-          commandText={management.commandText}
-        />
-      )}
-    </Box>
+    <InventorySection
+      {...props}
+      title="Volumes"
+      explanation={() => explanation}
+      columns={columns}
+      empty="There are no volumes."
+      load={() => management.loadVolumes()}
+      tableRow={tableRow}
+      actionsFor={(rows, focused) => volumeActions(rows, focused, management)}
+    />
   )
 }

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
-import path from 'node:path'
 import { runtimeCommands } from '../engine/runtimeNames.ts'
 import { findExecutable } from '../system/executables.ts'
+import { writeFileAtomically } from '../system/files.ts'
 import { ampulPaths, isMacOS } from '../system/platform.ts'
 import { legacyAutomaticRuntime, parseSettingsFile, serializeSettings } from './settingsParsing.ts'
 import { type AmpulSettings, defaultSettings } from './settingsSchema.ts'
@@ -31,7 +31,6 @@ function loadSettings(): AmpulSettings {
 }
 
 export function saveSettings(settings: AmpulSettings): void {
-  fs.mkdirSync(path.dirname(ampulPaths.settings), { recursive: true })
-  fs.writeFileSync(ampulPaths.settings, serializeSettings(settings))
+  writeFileAtomically(ampulPaths.settings, serializeSettings(settings))
   cachedSettings = settings
 }

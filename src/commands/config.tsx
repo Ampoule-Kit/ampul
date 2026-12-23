@@ -13,7 +13,7 @@ import {
   type ProjectFormResult,
   ProjectFormSummary,
 } from '../ui/projectForm/ProjectForm.tsx'
-import { needsRebuild } from '../ui/projectForm/ReviewStep.tsx'
+import { needsRebuild } from '../ui/projectForm/settingsChanges.ts'
 import { printElement, showInteractiveScreen } from '../ui/terminal.tsx'
 import { colors, symbols } from '../ui/theme.ts'
 import { confirmAndRebuild } from './rebuild.tsx'
@@ -35,8 +35,10 @@ async function run(invocation: Invocation): Promise<number> {
     commandName: 'config',
     question: 'Which project do you want to change?',
   })
-  const runtimeDescription = await describeRuntime(engine)
-  const support = await lanSupport(engine)
+  const [runtimeDescription, support] = await Promise.all([
+    describeRuntime(engine),
+    lanSupport(engine),
+  ])
   const host = engine.sizesEachContainer ? hostCapacity() : undefined
 
   const result = await showInteractiveScreen<ProjectFormResult | undefined>(

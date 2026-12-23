@@ -3,22 +3,28 @@ import { useEffect, useState } from 'react'
 import type { TaskRunner, TaskRunSnapshot, TaskState } from '../../tasks/TaskRunner.ts'
 import { formatDuration } from '../formatting.ts'
 import { colorOrTerminalDefault, colors, symbols } from '../theme.ts'
+import { OutputLines } from './OutputLines.tsx'
 import { Spinner } from './Spinner.tsx'
 
 const visibleOutputLines = 5
 const progressBarWidth = 24
 const refreshIntervalMilliseconds = 100
 
+// Follows the runner, redrawing at most ten times a second however fast its tasks print.
 function useThrottledSnapshot(runner: TaskRunner): TaskRunSnapshot {
   const [snapshot, setSnapshot] = useState(() => runner.snapshot())
   useEffect(() => {
-    let latest = runner.snapshot()
-    const unsubscribe = runner.subscribe((next) => {
-      latest = next
-      const isSettled = next.tasks.every((task) => task.status !== 'running')
-      if (isSettled) setSnapshot(next)
+    let hasChanged = true
+    const refresh = () => {
+      if (!hasChanged) return
+      hasChanged = false
+      setSnapshot(runner.snapshot())
+    }
+    const unsubscribe = runner.subscribe(() => {
+      hasChanged = true
+      if (!runner.isTaskRunning) refresh()
     })
-    const timer = setInterval(() => setSnapshot(latest), refreshIntervalMilliseconds)
+    const timer = setInterval(refresh, refreshIntervalMilliseconds)
     return () => {
       unsubscribe()
       clearInterval(timer)
@@ -84,11 +90,7 @@ function TaskRow({ task }: { task: TaskState }) {
       )}
       {isRunning && task.recentOutput.length > 0 && (
         <Box flexDirection="column" marginLeft={2}>
-          {task.recentOutput.slice(-visibleOutputLines).map((line, index) => (
-            <Text key={index} color={colors.muted} wrap="truncate-end">
-              │ {line}
-            </Text>
-          ))}
+          <OutputLines lines={task.recentOutput.slice(-visibleOutputLines)} prefix="│ " muted />
         </Box>
       )}
     </Box>

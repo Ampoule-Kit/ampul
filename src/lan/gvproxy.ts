@@ -47,7 +47,7 @@ export function networkForward(key: PortKey, remoteAddress: string): GvproxyForw
   }
 }
 
-export function parseOutcomes(output: string, count: number): GvproxyOutcome[] {
+function parseOutcomes(output: string, count: number): GvproxyOutcome[] {
   const lines = output.split('\n').filter((line) => line.length > 0)
   return Array.from({ length: count }, (_, index) => {
     const [status = '', ...rest] = (lines[index] ?? '').split('\t')
@@ -59,7 +59,7 @@ export function parseOutcomes(output: string, count: number): GvproxyOutcome[] {
   })
 }
 
-export function parseForwards(output: string): GvproxyForward[] {
+function parseForwards(output: string): GvproxyForward[] {
   try {
     const parsed = forwardListSchema.safeParse(JSON.parse(output))
     return parsed.success ? parsed.data : []

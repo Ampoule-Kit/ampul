@@ -5,7 +5,7 @@ import { aptSnapshotPattern } from './baseImage.ts'
 // gain or change a field: older ampul versions then keep the newest catalog they can read.
 export const catalogSchemaVersion = 1
 
-export const catalogRepository = 'Ampoule-Kit/ampul'
+const catalogRepository = 'Ampoule-Kit/ampul'
 export const catalogIndexTag = 'catalog-index'
 export const catalogIndexFileName = 'catalog-index.json'
 export const catalogBundleFileName = 'catalog.json'
@@ -45,7 +45,7 @@ export const catalogBundleSchema = z.strictObject({
 
 export type CatalogBundle = z.infer<typeof catalogBundleSchema>
 
-export const catalogIndexEntrySchema = z.strictObject({
+const catalogIndexEntrySchema = z.strictObject({
   id: catalogIdSchema,
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   contentHash: z.string().regex(/^[0-9a-f]{64}$/),

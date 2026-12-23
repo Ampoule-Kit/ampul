@@ -1,13 +1,9 @@
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { z } from 'zod'
-import { aptSnapshotAt, aptSnapshotPattern } from '../../src/catalog/baseImage.ts'
-import type { ModuleDownload, ModuleFileSource } from '../../src/modules/moduleSchema.ts'
+import type { ModuleFileSource } from '../../src/modules/moduleSchema.ts'
+import { errorMessage } from '../../src/problems/errorMessage.ts'
 import { fail } from '../shared/terminalOutput.ts'
+import { updateAptSnapshot, updateUbuntu } from './baseImagePinning.ts'
 import { requireRunningEngine } from './containerEngine.ts'
-import { pinDownload } from './downloadPinning.ts'
 import { buildInstallTestBase, runInstallTest } from './installTest.ts'
 import {
   compareVersions,
@@ -22,9 +18,10 @@ import {
   modulesWithRequirements,
   readBaseImage,
   readModuleSource,
-  writeBaseImage,
   writeJsonFile,
 } from './moduleSources.ts'
+import { listPins } from './pinListing.ts'
+import { withPinnedVersion } from './versionPinning.ts'
 
 const usage = `Usage: npm run modules:update-version                                  List the modules and what they pin
        npm run modules:update-version -- --outdated                     Also look up the latest version of each
@@ -53,192 +50,10 @@ module.json: copy the entry of the line next to it, change its id, label and lat
 then pin it with this command.`
 
 const validVersion = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/
-const millisecondsPerDay = 24 * 60 * 60 * 1000
-const ubuntuTagInImage = /^.*:([^@]+)@.*$/
-const dockerHubRegistry = 'https://registry-1.docker.io/v2/library/ubuntu/manifests'
-const dockerHubToken =
-  'https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/ubuntu:pull'
-const manifestListMediaTypes = [
-  'application/vnd.oci.image.index.v1+json',
-  'application/vnd.docker.distribution.manifest.list.v2+json',
-].join(', ')
-const tokenResponseSchema = z.object({ token: z.string() })
-const manifestIndexSchema = z.object({
-  manifests: z.array(z.object({ platform: z.object({ architecture: z.string() }).optional() })),
-})
-
-function describePins(module: ModuleFileSource): string {
-  if (module.versions) {
-    return module.versions.map((version) => version.version ?? version.id).join(', ')
-  }
-  if (module.version) return module.version
-  const namedDownloads = (module.downloads ?? []).filter((download) => download.name)
-  if (namedDownloads.length > 0) {
-    return namedDownloads.map((download) => `${download.name} ${download.version}`).join(', ')
-  }
-  return `Ubuntu packages: ${(module.packages ?? []).join(' ')}`
-}
-
-function ubuntuTag(image: string): string {
-  return image.replace(ubuntuTagInImage, '$1')
-}
-
 function allVersionTargets(): VersionTarget[] {
   return moduleIdsInCatalogOrder().flatMap((moduleId) =>
     versionTargets(moduleId, readModuleSource(moduleId)),
   )
-}
-
-async function latestText(target: VersionTarget): Promise<string> {
-  try {
-    const latest = await latestVersion(target)
-    return compareVersions(latest, target.currentVersion) > 0 ? `${latest} available` : 'up to date'
-  } catch (error) {
-    return `unknown (${error instanceof Error ? error.message : String(error)})`
-  }
-}
-
-async function listPins(withLatest: boolean): Promise<void> {
-  const rows = [
-    ['MODULE', 'VERSION', ...(withLatest ? ['LATEST'] : [])],
-    ['ubuntu', ubuntuTag(readBaseImage().image)],
-    ['apt-snapshot', readBaseImage().aptSnapshot, ...(withLatest ? [aptSnapshotAge()] : [])],
-  ]
-  for (const moduleId of moduleIdsInCatalogOrder()) {
-    const module = readModuleSource(moduleId)
-    const targets = versionTargets(moduleId, module)
-    if (!withLatest || targets.length === 0) {
-      rows.push([moduleId, describePins(module)])
-      continue
-    }
-    for (const target of targets) {
-      rows.push([target.name, target.currentVersion, await latestText(target)])
-    }
-  }
-  const width = Math.max(...rows.map(([name = '']) => name.length)) + 2
-  const versionWidth =
-    Math.max(
-      ...rows.filter((row) => row[2] !== undefined).map(([, version = '']) => version.length),
-    ) + 2
-  for (const [name = '', pins = '', latest] of rows) {
-    console.log(
-      latest === undefined
-        ? `${name.padEnd(width)}${pins}`
-        : `${name.padEnd(width)}${pins.padEnd(versionWidth)}${latest}`,
-    )
-  }
-}
-
-async function resolveUbuntuImage(tag: string): Promise<string> {
-  console.log(`==> Resolving ubuntu:${tag}`)
-  const tokenResponse = await fetch(dockerHubToken)
-  if (!tokenResponse.ok) throw new Error('Could not reach Docker Hub.')
-  const { token } = tokenResponseSchema.parse(await tokenResponse.json())
-  const manifest = await fetch(`${dockerHubRegistry}/${tag}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: manifestListMediaTypes },
-  })
-  if (!manifest.ok) throw new Error(`ubuntu:${tag} does not exist on Docker Hub.`)
-  const digest = manifest.headers.get('docker-content-digest')
-  if (!digest) throw new Error(`Docker Hub returned no digest for ubuntu:${tag}.`)
-  const architectures = new Set(
-    manifestIndexSchema
-      .parse(await manifest.json())
-      .manifests.map((entry) => entry.platform?.architecture),
-  )
-  for (const required of ['arm64', 'amd64']) {
-    if (!architectures.has(required)) throw new Error(`ubuntu:${tag} has no ${required} image.`)
-  }
-  console.log(`    ${digest}, with arm64 and amd64 images`)
-  return `docker.io/library/ubuntu:${tag}@${digest}`
-}
-
-function aptSnapshotAge(): string {
-  const id = readBaseImage().aptSnapshot
-  const taken = Date.parse(
-    `${id.slice(0, 4)}-${id.slice(4, 6)}-${id.slice(6, 8)}T${id.slice(9, 11)}:${id.slice(11, 13)}:${id.slice(13, 15)}Z`,
-  )
-  const days = Math.floor((Date.now() - taken) / millisecondsPerDay)
-  return days === 0 ? 'taken today' : `${days} days old`
-}
-
-async function updateAptSnapshot(snapshot: string | undefined, skipInstallTest: boolean) {
-  const aptSnapshot = snapshot ?? aptSnapshotAt(new Date())
-  if (!aptSnapshotPattern.test(aptSnapshot)) {
-    throw new Error(`${aptSnapshot} is not an Ubuntu snapshot id, such as 20261216T000000Z.`)
-  }
-  const baseImage = { ...readBaseImage(), aptSnapshot }
-  if (!skipInstallTest) {
-    await buildInstallTestBase(await requireRunningEngine(), baseImage)
-    console.log('    passed')
-  }
-  writeBaseImage(baseImage)
-  console.log(`Pinned apt to Ubuntu snapshot ${aptSnapshot}.`)
-}
-
-async function updateUbuntu(tag: string, skipInstallTest: boolean): Promise<void> {
-  const currentTag = ubuntuTag(readBaseImage().image)
-  const image = await resolveUbuntuImage(tag)
-  if (tag.split('.')[0] !== currentTag.split('.')[0]) {
-    console.log(
-      `Note: this moves from Ubuntu ${currentTag} to ${tag}. Ubuntu package names in the modules' packages may differ; build a project with them to check.`,
-    )
-  }
-  const baseImage = { image, aptSnapshot: aptSnapshotAt(new Date()) }
-  if (!skipInstallTest) {
-    await buildInstallTestBase(await requireRunningEngine(), baseImage)
-    console.log('    passed')
-  }
-  writeBaseImage(baseImage)
-  console.log(`Pinned ubuntu to ${tag}, and apt to Ubuntu snapshot ${baseImage.aptSnapshot}.`)
-}
-
-interface PinScope {
-  version?: string | undefined
-  downloads?: ModuleDownload[] | undefined
-}
-
-function withVersion<Scope extends PinScope>(
-  scope: Scope,
-  downloadName: string | undefined,
-  version: string,
-): { updated: Scope; downloadsToPin: number[] } {
-  const downloads = scope.downloads ?? []
-  if (downloadName !== undefined) {
-    const index = downloads.findIndex((download) => download.name === downloadName)
-    if (index < 0) throw new Error(`This module has no download named '${downloadName}'.`)
-    const updatedDownloads = downloads.map((download, downloadIndex) =>
-      downloadIndex === index ? { ...download, version } : download,
-    )
-    return { updated: { ...scope, downloads: updatedDownloads }, downloadsToPin: [index] }
-  }
-  if (scope.version === undefined) {
-    const example = downloads.find((download) => download.name)?.name ?? 'name'
-    throw new Error(
-      `This module pins each download on its own. Pin one with <module>:<download>, such as <module>:${example}.`,
-    )
-  }
-  const downloadsToPin = downloads.flatMap((download, index) =>
-    download.version === undefined ? [index] : [],
-  )
-  return { updated: { ...scope, version }, downloadsToPin }
-}
-
-async function pinDownloads<Scope extends PinScope>(
-  scope: Scope,
-  downloadIndexes: number[],
-): Promise<Scope> {
-  const downloadDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'ampul-pin-'))
-  try {
-    const downloads: ModuleDownload[] = [...(scope.downloads ?? [])]
-    for (const index of downloadIndexes) {
-      const download = downloads[index]
-      if (!download) continue
-      downloads[index] = (await pinDownload(scope, download, downloadDirectory)).pinned
-    }
-    return { ...scope, downloads }
-  } finally {
-    fs.rmSync(downloadDirectory, { recursive: true, force: true })
-  }
 }
 
 let installTestBaseIsBuilt = false
@@ -267,26 +82,6 @@ function versionsToTest(module: ModuleFileSource, versionId: string | undefined)
   return module.versions?.map((version) => version.id) ?? [undefined]
 }
 
-function pinScope(module: ModuleFileSource, versionId: string | undefined): PinScope {
-  if (versionId === undefined) return module
-  const version = module.versions?.find((candidate) => candidate.id === versionId)
-  if (!version) throw new Error(`This module has no version '${versionId}'.`)
-  return version
-}
-
-function withPinnedScope(
-  module: ModuleFileSource,
-  versionId: string | undefined,
-  pinned: PinScope,
-): ModuleFileSource {
-  if (versionId === undefined) return { ...module, ...pinned }
-  const versions = module.versions ?? []
-  const index = versions.findIndex((version) => version.id === versionId)
-  const current = versions[index]
-  if (!current) throw new Error(`This module has no version '${versionId}'.`)
-  return { ...module, versions: versions.with(index, { ...current, ...pinned }) }
-}
-
 function findTarget(target: string): VersionTarget {
   const [moduleId = ''] = target.split(/[:@]/)
   if (!moduleExists(moduleId)) {
@@ -310,11 +105,12 @@ async function updateModule(
   requestedVersion: string | undefined,
   skipInstallTest: boolean,
 ): Promise<void> {
-  const { moduleId, versionId, downloadName, currentVersion } = findTarget(target)
+  const versionTarget = findTarget(target)
+  const { moduleId, versionId, downloadName, currentVersion } = versionTarget
   let version = requestedVersion
   if (version === undefined) {
     console.log(`==> Looking up the latest version of ${target}`)
-    version = await latestVersion(findTarget(target))
+    version = await latestVersion(versionTarget)
     console.log(`    ${version}`)
     if (compareVersions(version, currentVersion) <= 0) {
       console.log(`${target} is already at ${currentVersion}, the latest version.`)
@@ -323,13 +119,8 @@ async function updateModule(
   }
   if (!validVersion.test(version)) throw new Error(`'${version}' is not a valid version.`)
   const module = readModuleSource(moduleId)
-  const { updated, downloadsToPin } = withVersion(
-    pinScope(module, versionId),
-    downloadName,
-    version,
-  )
   console.log(`==> Downloading ${target} ${version} for arm64 and amd64`)
-  const pinned = withPinnedScope(module, versionId, await pinDownloads(updated, downloadsToPin))
+  const pinned = await withPinnedVersion(module, { versionId, downloadName }, version)
   if (!skipInstallTest) await testInstall(moduleId, versionsToTest(pinned, versionId), pinned)
   writeJsonFile(moduleFilePath(moduleId), pinned)
   console.log(
@@ -347,7 +138,7 @@ async function updateEveryOutdatedModule(skipInstallTest: boolean): Promise<void
       }
       await updateModule(target.name, undefined, skipInstallTest)
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = errorMessage(error)
       console.log(`  ${target.name} was not changed: ${message}`)
       failures.push(target.name)
     }
@@ -395,5 +186,5 @@ async function main(): Promise<void> {
 try {
   await main()
 } catch (error) {
-  fail(error instanceof Error ? error.message : String(error), 'Nothing was changed.')
+  fail(errorMessage(error), 'Nothing was changed.')
 }

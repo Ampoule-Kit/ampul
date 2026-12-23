@@ -58,8 +58,10 @@ async function run(invocation: Invocation): Promise<number> {
   if (givenName) validateGivenName(givenName)
 
   const engine = await connectToEngine(true)
-  const runtimeDescription = await describeRuntime(engine)
-  const support = await lanSupport(engine)
+  const [runtimeDescription, support] = await Promise.all([
+    describeRuntime(engine),
+    lanSupport(engine),
+  ])
   const askForName = !givenName
   const host = engine.sizesEachContainer ? hostCapacity() : undefined
 

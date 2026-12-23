@@ -1,6 +1,5 @@
 import path from 'node:path'
 import { Box, Text } from 'ink'
-import { useState } from 'react'
 import { folderSharingWarning } from '../../containers/folderSharing.ts'
 import type { RuntimeName } from '../../engine/runtimeNames.ts'
 import {
@@ -17,6 +16,7 @@ import type { StepControls } from '../components/Wizard.tsx'
 import { colors, symbols } from '../theme.ts'
 import { evaluateFolderEntry } from './folderEntry.ts'
 import type { ProjectDraft } from './ProjectDraft.ts'
+import { useListEntry } from './useListEntry.ts'
 
 const shownMatches = 6
 
@@ -60,30 +60,13 @@ export function FoldersStep({
   back,
   runtime,
 }: StepControls<ProjectDraft> & { runtime: RuntimeName }) {
-  const [folders, setFolders] = useState(draft.folders)
-  const [enteredPath, setEnteredPath] = useState(
-    draft.folders.length === 0 ? displayPath(process.cwd()) : '',
-  )
-  const [problem, setProblem] = useState<string>()
-
-  const add = (submittedPath: string) => {
-    const outcome = evaluateFolderEntry(submittedPath, folders)
-    switch (outcome.kind) {
-      case 'finish':
-        submit({ folders })
-        break
-      case 'problem':
-        setProblem(outcome.message)
-        break
-      case 'nothing':
-        break
-      case 'add':
-        setFolders([...folders, ...outcome.items])
-        setEnteredPath('')
-        setProblem(undefined)
-        break
-    }
-  }
+  const entry = useListEntry({
+    initialItems: draft.folders,
+    initialText: draft.folders.length === 0 ? displayPath(process.cwd()) : '',
+    evaluate: evaluateFolderEntry,
+    onFinish: (folders) => submit({ folders }),
+  })
+  const { items: folders, text: enteredPath, problem } = entry
 
   return (
     <Question
@@ -97,14 +80,11 @@ export function FoldersStep({
         <Text color={colors.accent}>{symbols.prompt} </Text>
         <TextField
           value={enteredPath}
-          onChange={(value) => {
-            setEnteredPath(value)
-            setProblem(undefined)
-          }}
-          onSubmit={add}
+          onChange={entry.change}
+          onSubmit={entry.submit}
           onCancel={back}
           onTab={completeFolderPath}
-          onBackspaceWhenEmpty={() => setFolders(folders.slice(0, -1))}
+          onBackspaceWhenEmpty={entry.removeLast}
           placeholder={folders.length === 0 ? '~/code/api' : 'another folder, or enter to continue'}
         />
       </Box>

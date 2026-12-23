@@ -1,17 +1,13 @@
-import { Box, Text, useInput } from 'ink'
-import { useEffect, useState } from 'react'
-import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
+import { useState } from 'react'
 import type { EngineManagement } from '../../../engine/management/EngineManagement.ts'
-import { logLineCount } from '../../../engine/management/EngineManagement.ts'
 import { type ContainerRow, formatOptionalBytes } from '../../../engine/management/inventory.ts'
-import { Description } from '../../components/Description.tsx'
-import { hintWhen, KeyHints } from '../../components/KeyHints.tsx'
-import { useListHeight } from '../../components/useListHeight.ts'
-import { useListNavigation } from '../../components/useListNavigation.ts'
-import { useLiveData } from '../../components/useLiveData.ts'
 import { colors, symbols } from '../../theme.ts'
-import { CommandFooter, type ScreenAction, useScreenActions } from './engineActions.tsx'
-import { Table, type TableColumn, type TableRow } from './Table.tsx'
+import { ContainerLogs } from './ContainerLogs.tsx'
+import type { ScreenAction } from './engineActions.tsx'
+import { InventorySection, type SectionProps } from './InventorySection.tsx'
+import type { TableColumn, TableRow } from './Table.tsx'
+
+const logsKey = 'l'
 
 function kindText(row: ContainerRow): string {
   if (row.isBuilder) return 'image builder'
@@ -69,7 +65,7 @@ function tableRow(row: ContainerRow, sizesEachContainer: boolean): TableRow {
   }
 }
 
-export function containerActions(row: ContainerRow, management: EngineManagement): ScreenAction[] {
+function containerActions(row: ContainerRow, management: EngineManagement): ScreenAction[] {
   const { id, isRunning, projectName: project } = row
   const { commands } = management
   const actions: ScreenAction[] = [
@@ -106,7 +102,7 @@ export function containerActions(row: ContainerRow, management: EngineManagement
       },
       done: `Deleted ${id}.`,
     },
-    { key: 'l', label: 'logs', commands: [commands.containerLogs(id, false)], done: '' },
+    { key: logsKey, label: 'logs', commands: [commands.containerLogs(id, false)], done: '' },
   ]
   if (isRunning && commands.reclaimDisk) {
     actions.splice(1, 0, {
@@ -119,123 +115,31 @@ export function containerActions(row: ContainerRow, management: EngineManagement
   return actions
 }
 
-function LogsView({
-  management,
-  id,
-  onBack,
-}: {
-  management: EngineManagement
-  id: string
-  onBack: () => void
-}) {
-  const [boot, setBoot] = useState(false)
-  const { data: lines, refresh } = useLiveData(() => management.readLogs(id, boot))
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads when boot changes
-  useEffect(refresh, [boot, refresh])
-  const height = useListHeight(12, logLineCount)
-  useInput((input, key) => {
-    if (key.escape || input === 'q') onBack()
-    else if (input === 'b' && management.hasBootLog) setBoot((current) => !current)
-  })
-  const shown = (lines ?? []).slice(-height)
-  return (
-    <Box flexDirection="column">
-      <Text bold>
-        {boot ? 'Boot log' : 'Output'} of {id}
-      </Text>
-      {lines === undefined ? (
-        <Text color={colors.muted}>Loading…</Text>
-      ) : shown.length === 0 ? (
-        <Text color={colors.muted}>
-          Nothing yet. ampul’s containers write little here; their logs are in /tmp/ampul inside.
-        </Text>
-      ) : (
-        shown.map((line, index) => (
-          <Text key={`${index}-${line}`} wrap="truncate-end">
-            {line}
-          </Text>
-        ))
-      )}
-      <Text color={colors.muted}>
-        Runs:{' '}
-        <Text color={colors.accent}>
-          {management.commandText(management.commands.containerLogs(id, boot))}
-        </Text>
-      </Text>
-      <KeyHints
-        hints={[
-          ...hintWhen(management.hasBootLog, ['b', boot ? 'show the output' : 'show the boot log']),
-          ['esc', 'back'],
-        ]}
-      />
-    </Box>
-  )
-}
-
-export function ContainersSection({
-  engine,
-  management,
-  onBack,
-}: {
-  engine: ContainerEngine
-  management: EngineManagement
-  onBack: () => void
-}) {
-  const { data: rows, error, refresh } = useLiveData(() => management.loadContainers())
+export function ContainersSection(props: SectionProps) {
+  const { management } = props
+  const { place, sizesEachContainer } = management
   const [logsOf, setLogsOf] = useState<string>()
-  const actions = useScreenActions(engine, management.commandText, refresh)
-  const list = rows ?? []
-  const navigation = useListNavigation(Math.max(list.length, 1))
-  const focusedIndex = Math.min(navigation.focusedIndex, Math.max(list.length - 1, 0))
-  const focused = list[focusedIndex]
-  const focusedActions = focused ? containerActions(focused, management) : []
-
-  useInput(
-    (input, key) => {
-      if (navigation.handleNavigationKey(input, key)) return
-      if (key.escape || input === 'q') {
-        onBack()
-        return
-      }
-      const action = focusedActions.find((candidate) => candidate.key === input)
-      if (!action || !focused) return
-      if (action.key === 'l') setLogsOf(focused.id)
-      else actions.start(action)
-    },
-    { isActive: !actions.busy && logsOf === undefined },
-  )
-
   if (logsOf) {
-    return <LogsView management={management} id={logsOf} onBack={() => setLogsOf(undefined)} />
+    return <ContainerLogs management={management} id={logsOf} onBack={() => setLogsOf(undefined)} />
   }
-  const { sizesEachContainer } = management
+  const explanation = sizesEachContainer
+    ? `Every container on ${place}, each in its own virtual machine. Memory is the most it may use; usage is what it uses now.`
+    : `Every container on ${place}, ampul’s and others. Usage is the memory and CPU it uses now.`
   return (
-    <Box flexDirection="column">
-      <Text bold>Containers</Text>
-      <Text color={colors.muted}>
-        {sizesEachContainer
-          ? `Every container on ${management.place}, each in its own virtual machine. Memory is the most it may use; usage is what it uses now.`
-          : `Every container on ${management.place}, ampul’s and others. Usage is the memory and CPU it uses now.`}
-      </Text>
-      {rows === undefined && !error ? (
-        <Text color={colors.muted}>Loading…</Text>
-      ) : (
-        <Table
-          columns={sizesEachContainer ? sizedColumns : sharedColumns}
-          rows={list.map((row) => tableRow(row, sizesEachContainer))}
-          focusedIndex={focusedIndex}
-          empty="There are no containers."
-        />
-      )}
-      {error && <Description color={colors.danger}>{error}</Description>}
-      {actions.view}
-      {!actions.busy && (
-        <CommandFooter
-          actions={focusedActions}
-          extra={[['↑↓', 'move']]}
-          commandText={management.commandText}
-        />
-      )}
-    </Box>
+    <InventorySection
+      {...props}
+      title="Containers"
+      explanation={() => explanation}
+      columns={sizesEachContainer ? sizedColumns : sharedColumns}
+      empty="There are no containers."
+      load={() => management.loadContainers()}
+      tableRow={(row) => tableRow(row, sizesEachContainer)}
+      actionsFor={(_rows, focused) => (focused ? containerActions(focused, management) : [])}
+      interceptAction={(action, focused) => {
+        if (action.key !== logsKey || !focused) return false
+        setLogsOf(focused.id)
+        return true
+      }}
+    />
   )
 }

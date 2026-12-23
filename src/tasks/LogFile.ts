@@ -6,6 +6,8 @@ const logsKeptPerProject = 10
 
 export class LogFile {
   readonly path: string
+  // Stays open for as long as ampul runs, as a build writes to it thousands of times.
+  private readonly descriptor: number
 
   constructor(scope: string, purpose: string) {
     const directory = path.join(ampulPaths.logs, scope)
@@ -17,11 +19,11 @@ export class LogFile {
       .replace('T', '_')
       .slice(0, 19)
     this.path = path.join(directory, `${timestamp}-${purpose}.log`)
-    fs.writeFileSync(this.path, '')
+    this.descriptor = fs.openSync(this.path, 'a')
   }
 
   write(text: string): void {
-    fs.appendFileSync(this.path, text)
+    fs.writeSync(this.descriptor, text)
   }
 
   heading(title: string): void {

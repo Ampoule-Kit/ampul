@@ -1,24 +1,26 @@
 import { Box, Text } from 'ink'
 import { useState } from 'react'
-import { imageName } from '../../containers/naming.ts'
-import { changesNeedRebuild, type LanSupport, sharedNetworkConflict } from '../../lan/lanSupport.ts'
+import { type LanSupport, sharedNetworkConflict } from '../../lan/lanSupport.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
-import { installationOrder, privilegedModuleLabels } from '../../modules/moduleSelection.ts'
-import { describeCodeSource } from '../../projects/codeSources.ts'
-import type { CodeSource, ProjectSettings } from '../../projects/ProjectSettings.ts'
-import {
-  describeResources,
-  type HostCapacity,
-  projectResources,
-} from '../../projects/projectResources.ts'
+import { privilegedModuleLabels } from '../../modules/moduleSelection.ts'
+import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
+import type { HostCapacity } from '../../projects/projectResources.ts'
 import { describeTools, describeVersions } from '../../projects/projectSummary.ts'
-import { sshHostName } from '../../ssh/hostSshConfig.ts'
-import { joinInProse, pluralize } from '../../text/prose.ts'
+import { joinInProse } from '../../text/prose.ts'
 import { Question } from '../components/Question.tsx'
 import { SelectList, type SelectOption } from '../components/SelectList.tsx'
 import type { StepControls } from '../components/Wizard.tsx'
 import { colorOrTerminalDefault, colors, symbols } from '../theme.ts'
 import { type ProjectDraft, settingsFromDraft } from './ProjectDraft.ts'
+import { plannedSteps } from './plannedSteps.ts'
+import {
+  codeSourceText,
+  hasChanged,
+  needsRebuild,
+  networkText,
+  resourcesText,
+  sshText,
+} from './settingsChanges.ts'
 
 export type ProjectFormAction = 'create' | 'save' | 'save-and-rebuild'
 
@@ -54,42 +56,6 @@ function SummaryRow({
       </Text>
     </Box>
   )
-}
-
-function setupStepDescription(project: ProjectSettings): string {
-  const toolsWithSetup = installationOrder(project, moduleCatalog())
-    .filter((module) => module.hasSetup)
-    .map((module) => module.label)
-  const toolSetup = toolsWithSetup.length > 0 ? `, then set up ${joinInProse(toolsWithSetup)}` : ''
-  const sshHost = project.ssh
-    ? ` Add the host ${sshHostName(project.name)} to your SSH config on this machine.`
-    : ''
-  return `Link your dotfiles, and your git and SSH config${toolSetup}.${sshHost}`
-}
-
-function codeStepDescription(source: CodeSource): string {
-  if (source.kind === 'repositories') {
-    return `Clone ${pluralize(source.repositories.length, 'repository', 'repositories')} into ~/work.`
-  }
-  if (source.kind === 'folders') {
-    return `Mount ${pluralize(source.folders.length, 'folder')} from this machine into ~/work.`
-  }
-  return 'Mount your home folder from this machine at ~/work.'
-}
-
-function containerStepDescription(project: ProjectSettings): string {
-  return project.lan.enabled
-    ? 'Create the container. Every port an app listens on in it is forwarded to localhost on this machine, and opened to your network when the app listens on all addresses.'
-    : 'Create the container. Every port an app listens on in it is forwarded to localhost on this machine.'
-}
-
-function plannedSteps(project: ProjectSettings): string[] {
-  return [
-    `Build the image ${imageName(project.name)}. The first build downloads every tool and takes a few minutes; later builds reuse the cache.`,
-    containerStepDescription(project),
-    setupStepDescription(project),
-    codeStepDescription(project.codeSource),
-  ]
 }
 
 function reviewChoices(
@@ -132,50 +98,20 @@ function reviewChoices(
   ]
 }
 
-function hasChanged(
-  original: ProjectSettings | undefined,
-  describe: (project: ProjectSettings) => string,
-  current: ProjectSettings,
-) {
-  return original !== undefined && describe(original) !== describe(current)
+interface SummaryLine {
+  label: string
+  describe: (project: ProjectSettings) => string
 }
 
-function codeSourceText(settings: ProjectSettings): string {
-  return describeCodeSource(settings.codeSource)
-}
-
-function networkText(settings: ProjectSettings): string {
-  return settings.lan.enabled ? 'This machine and devices on your network' : 'Only this machine'
-}
-
-function sshText(settings: ProjectSettings): string {
-  return settings.ssh ? `Yes, as ssh ${sshHostName(settings.name)}` : 'No'
-}
-
-function resourcesText(host: HostCapacity): (settings: ProjectSettings) => string {
-  return (settings) =>
-    describeResources(
-      projectResources(settings, installationOrder(settings, moduleCatalog()), host),
-    )
-}
-
-const textsThatNeedRebuild = [codeSourceText, describeTools, describeVersions, sshText]
-
-export function needsRebuild(
-  original: ProjectSettings | undefined,
-  current: ProjectSettings,
-  lanSupport: LanSupport,
-  host?: HostCapacity,
-) {
-  const changesThatNeedRebuild = [
-    ...textsThatNeedRebuild,
-    ...(changesNeedRebuild(lanSupport) ? [networkText] : []),
-    ...(host ? [resourcesText(host)] : []),
+function summaryLines(project: ProjectSettings, host: HostCapacity | undefined): SummaryLine[] {
+  return [
+    { label: 'Code', describe: codeSourceText },
+    { label: 'Tools', describe: describeTools },
+    ...(describeVersions(project) ? [{ label: 'Versions', describe: describeVersions }] : []),
+    ...(host ? [{ label: 'Resources', describe: resourcesText(host) }] : []),
+    { label: 'Network', describe: networkText },
+    { label: 'SSH', describe: sshText },
   ]
-  return (
-    original === undefined ||
-    changesThatNeedRebuild.some((describe) => hasChanged(original, describe, current))
-  )
 }
 
 export function ReviewStep({
@@ -213,40 +149,14 @@ export function ReviewStep({
       }
     >
       <Box flexDirection="column">
-        <SummaryRow
-          label="Code"
-          value={codeSourceText(project)}
-          changed={hasChanged(original, codeSourceText, project)}
-        />
-        <SummaryRow
-          label="Tools"
-          value={describeTools(project)}
-          changed={hasChanged(original, describeTools, project)}
-        />
-        {describeVersions(project) && (
+        {summaryLines(project, context.host).map(({ label, describe }) => (
           <SummaryRow
-            label="Versions"
-            value={describeVersions(project)}
-            changed={hasChanged(original, describeVersions, project)}
+            key={label}
+            label={label}
+            value={describe(project)}
+            changed={hasChanged(original, describe, project)}
           />
-        )}
-        {context.host && (
-          <SummaryRow
-            label="Resources"
-            value={resourcesText(context.host)(project)}
-            changed={hasChanged(original, resourcesText(context.host), project)}
-          />
-        )}
-        <SummaryRow
-          label="Network"
-          value={networkText(project)}
-          changed={hasChanged(original, networkText, project)}
-        />
-        <SummaryRow
-          label="SSH"
-          value={sshText(project)}
-          changed={hasChanged(original, sshText, project)}
-        />
+        ))}
         <SummaryRow label="Runtime" value={context.runtimeDescription} />
       </Box>
       {context.mode === 'new' && (

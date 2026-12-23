@@ -4,16 +4,18 @@ import { projectNameFromContainerName } from '../../containers/naming.ts'
 import type { ContainerEngine } from '../../engine/ContainerEngine.ts'
 import {
   type RuntimeControl,
+  type RuntimePower,
   type RuntimeStep,
   stepExecutable,
-} from '../../engine/runtimeControl.ts'
+} from '../../engine/RuntimeControl.ts'
 import { stopPortForwarding } from '../../forwarding/portForwarding.ts'
 import { Problem } from '../../problems/Problem.ts'
 import { runAttachedToTerminal, streamCommand } from '../../system/processes.ts'
 import { LogFile } from '../../tasks/LogFile.ts'
 import type { Task, TaskContext } from '../../tasks/TaskRunner.ts'
+import { outputLines } from '../../text/lines.ts'
+import { pluralize } from '../../text/prose.ts'
 import { runTasks } from '../../ui/runTasks.tsx'
-import type { RuntimePower } from '../../ui/screens/engine/RuntimeSection.tsx'
 import { printElement } from '../../ui/terminal.tsx'
 import { colors, symbols } from '../../ui/theme.ts'
 
@@ -34,7 +36,7 @@ function stepFailed(title: string, step: RuntimeStep): Problem {
   })
 }
 
-function stepTask(engine: ContainerEngine, title: string, step: RuntimeStep): Task {
+export function stepTask(engine: ContainerEngine, title: string, step: RuntimeStep): Task {
   return {
     title,
     run: async (context: TaskContext) => {
@@ -94,10 +96,6 @@ async function runStages(
   await runBatch()
 }
 
-function containerCount(count: number): string {
-  return count === 1 ? '1 container' : `${count} containers`
-}
-
 async function waitUntilReady(engine: ContainerEngine): Promise<void> {
   const deadline = Date.now() + readyTimeoutMilliseconds
   let errorOutput = ''
@@ -108,7 +106,7 @@ async function waitUntilReady(engine: ContainerEngine): Promise<void> {
     await wait(readyPollMilliseconds)
   }
   throw new Problem(`${engine.displayName} did not answer after starting`, {
-    outputTail: errorOutput.split('\n'),
+    outputTail: outputLines(errorOutput),
     fixes: [{ description: 'Check it with ampul doctor', command: 'ampul doctor' }],
   })
 }
@@ -130,7 +128,7 @@ function stopStages(
       task: { title: 'Stopping port forwarding', run: stopForwarding },
     },
     ...(running.length > 0
-      ? runtimeStages(engine, `Stopping ${containerCount(running.length)}`, [
+      ? runtimeStages(engine, `Stopping ${pluralize(running.length, 'container')}`, [
           { command: [engine.commandName, ...stopContainers], needsTerminal: false },
         ])
       : []),
@@ -161,10 +159,10 @@ async function stopEverything(engine: ContainerEngine, control: RuntimeControl):
   return running
 }
 
-export async function stopRuntime(engine: ContainerEngine, control: RuntimeControl) {
+async function stopRuntime(engine: ContainerEngine, control: RuntimeControl) {
   const running = await stopEverything(engine, control)
   const stopped = [
-    ...(running.length > 0 ? [containerCount(running.length)] : []),
+    ...(running.length > 0 ? [pluralize(running.length, 'container')] : []),
     ...(control.stopsRuntime ? [control.name] : []),
   ]
   printElement(

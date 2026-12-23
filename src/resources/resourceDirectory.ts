@@ -3,6 +3,7 @@ import path from 'node:path'
 import sea from 'node:sea'
 import { ampulPaths } from '../system/platform.ts'
 import { embeddedResourcesAssetName, embeddedResourcesSchema } from './embeddedResources.ts'
+import { sourceCheckout } from './sourceCheckout.ts'
 
 const completionMarker = '.complete'
 const partialExtractionMarker = '.partial-'
@@ -10,16 +11,12 @@ const partialExtractionMarker = '.partial-'
 let cachedResourceDirectory: string | undefined
 
 export function resourceDirectory(): string {
-  cachedResourceDirectory ??= sea.isSea() ? extractEmbeddedResources() : repositoryRoot()
+  cachedResourceDirectory ??= sea.isSea() ? extractEmbeddedResources() : sourceCheckout
   return cachedResourceDirectory
 }
 
 export function resourcePath(...segments: string[]): string {
   return path.join(resourceDirectory(), ...segments)
-}
-
-function repositoryRoot(): string {
-  return path.resolve(import.meta.dirname, '..', '..')
 }
 
 function extractEmbeddedResources(): string {

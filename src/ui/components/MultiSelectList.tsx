@@ -1,9 +1,10 @@
 import { Box, Text, useInput } from 'ink'
 import { Fragment, type ReactNode, useState } from 'react'
-import { colorOrTerminalDefault, colors, symbols } from '../theme.ts'
+import { colors, symbols } from '../theme.ts'
 import { Description } from './Description.tsx'
 import { hintWhen, type KeyHint, KeyHints } from './KeyHints.tsx'
 import { toggleSelection } from './multiSelection.ts'
+import { SectionHeading, SelectionRow } from './SelectionRow.tsx'
 import { labelColumnWidth, useListHeight } from './useListHeight.ts'
 import { useListNavigation } from './useListNavigation.ts'
 import { visibleWindow } from './visibleWindow.ts'
@@ -28,69 +29,9 @@ interface MultiSelectListProps<Value> {
   maxVisible?: number
 }
 
-interface MultiSelectRowProps {
-  label: string
-  labelWidth: number
-  hint: string | undefined
-  requiredReason: string | undefined
-  isFocused: boolean
-  isSelected: boolean
-  isExclusive: boolean
-}
-
 // The question, the answers above it, the description and the key hints around the list.
 const reservedListRows = 22
 const mostListRows = 24
-
-function selectionMark(isSelected: boolean, isExclusive: boolean): string {
-  if (isExclusive) return isSelected ? symbols.radioSelected : symbols.radioUnselected
-  return isSelected ? symbols.selected : symbols.unselected
-}
-
-function MultiSelectRow({
-  label,
-  labelWidth,
-  hint,
-  requiredReason,
-  isFocused,
-  isSelected,
-  isExclusive,
-}: MultiSelectRowProps) {
-  return (
-    <Text>
-      <Text color={colors.accent}>{isFocused ? symbols.pointer : ' '}</Text>{' '}
-      <Text color={isSelected ? colors.success : colors.muted}>
-        {selectionMark(isSelected, isExclusive)}
-      </Text>{' '}
-      <Text {...colorOrTerminalDefault(isFocused ? colors.accent : undefined)} bold={isFocused}>
-        {hint || requiredReason ? label.padEnd(labelWidth) : label}
-      </Text>
-      {hint && <Text color={colors.muted}>{hint}</Text>}
-      {requiredReason && (
-        <Text color={colors.muted} dimColor>
-          {hint ? '  ' : ''}
-          {symbols.arrow} {requiredReason}
-        </Text>
-      )}
-    </Text>
-  )
-}
-
-export function SectionHeading({
-  title,
-  isFirstVisible,
-}: {
-  title: string
-  isFirstVisible: boolean
-}) {
-  return (
-    <Box marginTop={isFirstVisible ? 0 : 1}>
-      <Text color={colors.accent} bold>
-        {title}
-      </Text>
-    </Box>
-  )
-}
 
 export function MultiSelectList<Value>({
   options,
@@ -156,11 +97,11 @@ export function MultiSelectList<Value>({
                 isFirstVisible={index === visible.start}
               />
             )}
-            <MultiSelectRow
+            <SelectionRow
               label={option.label}
               labelWidth={labelWidth}
               hint={option.hint}
-              requiredReason={requiredReasons.get(option.value)}
+              reason={requiredReasons.get(option.value)}
               isFocused={index === navigation.focusedIndex}
               isSelected={effectiveSelection.includes(option.value)}
               isExclusive={(option.exclusiveWith ?? []).length > 0}

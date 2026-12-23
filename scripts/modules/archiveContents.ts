@@ -6,23 +6,41 @@ interface ArchiveEntry {
 }
 
 const zipArchive = /\.zip$/
-const executablePermissions = /^-..x/
+const executablePermissions = /^[-h]..x/
 const leadingDotSlash = /^\.\//
 const trailingSlash = /\/$/
+// A listing of a large archive, such as an SDK, is several megabytes.
+const largestListingBytes = 256 * 1024 * 1024
+// Permissions, then everything up to the time, then the path, which may hold spaces. A link also
+// names its target, after an arrow: "link -> file" for a symbolic one, "link to file" for a hard one.
+const tarLine = /^([-dlh]\S+)\s.*?\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})? (.*)$/
+const zipLine = /^([-dl]\S+)\s.*? \d{2}-[A-Za-z]{3}-\d{2} \d{2}:\d{2} (.*)$/
+const linkTargets: Record<string, RegExp> = { l: / -> .*$/, h: / link to .*$/ }
 
-function listedEntries(archive: string): ArchiveEntry[] {
-  const listing = zipArchive.test(archive)
-    ? execFileSync('unzip', ['-Z', archive], { encoding: 'utf8' })
-    : execFileSync('tar', ['-tvf', archive], { encoding: 'utf8' })
+function entryPath(permissions: string, listedPath: string): string {
+  const linkTarget = linkTargets[permissions.charAt(0)]
+  const withoutTarget = linkTarget ? listedPath.replace(linkTarget, '') : listedPath
+  return withoutTarget.replace(leadingDotSlash, '').replace(trailingSlash, '')
+}
+
+export function parseListing(listing: string, format: 'tar' | 'zip'): ArchiveEntry[] {
+  const pattern = format === 'zip' ? zipLine : tarLine
   return listing
     .split('\n')
-    .map((line) => line.trim().split(/\s+/))
-    .filter((columns) => /^[-dl]/.test(columns[0] ?? ''))
-    .map((columns) => ({
-      permissions: columns[0] ?? '',
-      path: (columns.at(-1) ?? '').replace(leadingDotSlash, '').replace(trailingSlash, ''),
-    }))
+    .flatMap((line) => {
+      const [, permissions, listedPath] = pattern.exec(line) ?? []
+      return permissions && listedPath
+        ? [{ permissions, path: entryPath(permissions, listedPath) }]
+        : []
+    })
     .filter((entry) => entry.path !== '' && entry.path !== '.')
+}
+
+function listedEntries(archive: string): ArchiveEntry[] {
+  const options = { encoding: 'utf8', maxBuffer: largestListingBytes } as const
+  return zipArchive.test(archive)
+    ? parseListing(execFileSync('unzip', ['-Z', archive], options), 'zip')
+    : parseListing(execFileSync('tar', ['-tvf', archive], options), 'tar')
 }
 
 function withoutSingleTopLevelFolder(entries: ArchiveEntry[]): ArchiveEntry[] {

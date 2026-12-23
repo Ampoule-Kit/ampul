@@ -2,13 +2,8 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { embeddedResourcesAssetName } from '../../src/resources/embeddedResources.ts'
-import {
-  binaryFileName,
-  builtBinaryPath,
-  isMacOS,
-  isWindows,
-  repositoryRoot,
-} from '../shared/repository.ts'
+import { isMacOS, isWindows } from '../../src/system/platform.ts'
+import { binaryFileName, builtBinaryPath, repositoryRoot } from '../shared/repository.ts'
 import { bundleApplication } from './bundleApplication.ts'
 import { embedResources } from './embedResources.ts'
 

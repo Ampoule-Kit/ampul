@@ -1,8 +1,8 @@
 import { isUsingRepositoryCatalog } from '../catalog/catalogDirectory.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ModuleDefinition } from './ModuleDefinition.ts'
-import { areMutuallyExclusive } from './moduleSelection.ts'
 import { parseRequirement } from './moduleVersions.ts'
+import { areMutuallyExclusive } from './mutualExclusion.ts'
 
 export const modulesFolder = 'modules'
 export const catalogFileName = 'catalog.json'

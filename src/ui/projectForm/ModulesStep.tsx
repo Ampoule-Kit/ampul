@@ -1,14 +1,12 @@
 import type { ModuleCatalog } from '../../modules/ModuleDefinition.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
+import { requiringModuleLabels, selectionOf } from '../../modules/moduleSelection.ts'
 import {
   describeConflict,
-  describeModuleSelection,
-  moduleVersionText,
   mutuallyExclusiveIds,
-  requiringModuleLabels,
   selectionConflicts,
-  selectionOf,
-} from '../../modules/moduleSelection.ts'
+} from '../../modules/mutualExclusion.ts'
+import { describeModuleSelection, moduleVersionText } from '../../modules/selectionDescriptions.ts'
 import { joinInProse } from '../../text/prose.ts'
 import { MultiSelectList, type MultiSelectOption } from '../components/MultiSelectList.tsx'
 import { Question } from '../components/Question.tsx'

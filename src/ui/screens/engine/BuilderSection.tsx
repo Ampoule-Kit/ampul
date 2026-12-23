@@ -36,7 +36,7 @@ function sizeText(size: BuilderResources): string {
   return `${size.cpus} CPUs, ${size.memoryGigabytes} GB memory`
 }
 
-export function builderSizeChoices(): { size: BuilderResources; recommended: boolean }[] {
+function builderSizeChoices(): { size: BuilderResources; recommended: boolean }[] {
   const host = hostCapacity()
   const recommended = recommendedBuilderResources(host)
   const fitting = builderSizes.filter(
@@ -59,7 +59,7 @@ function startAction(size: BuilderResources): ScreenAction {
   }
 }
 
-export function builderActions(info: BuilderInfo): ScreenAction[] {
+function builderActions(info: BuilderInfo): ScreenAction[] {
   const { builder } = info
   const running = builder?.state === 'running'
   const actions: ScreenAction[] = [startAction(recommendedBuilderResources(hostCapacity()))]
@@ -88,6 +88,29 @@ export function builderActions(info: BuilderInfo): ScreenAction[] {
     })
   }
   return actions
+}
+
+function BuilderStatus({ builder }: { builder: BuilderInfo['builder'] }) {
+  if (!builder) {
+    return <Text color={colors.muted}>There is no builder yet. The first build creates it.</Text>
+  }
+  const running = builder.state === 'running'
+  return (
+    <>
+      <Text>
+        <Text color={running ? colors.success : colors.muted}>
+          {running ? symbols.running : symbols.stopped} {builder.state}
+        </Text>
+        {running && builder.address ? (
+          <Text color={colors.muted}> at {builder.address}</Text>
+        ) : null}
+      </Text>
+      <Text color={colors.muted}>
+        {running ? 'Runs with' : 'Last ran with'} {builder.cpus} CPUs and{' '}
+        {formatBytes(builder.memoryBytes)} memory.
+      </Text>
+    </>
+  )
 }
 
 export function BuilderSection({
@@ -145,7 +168,6 @@ export function BuilderSection({
     )
   }
 
-  const running = builder?.state === 'running'
   return (
     <Box flexDirection="column">
       <Text bold>Builder</Text>
@@ -157,23 +179,8 @@ export function BuilderSection({
       <Box flexDirection="column" marginTop={1}>
         {info === undefined && !error ? (
           <Text color={colors.muted}>Loading…</Text>
-        ) : builder ? (
-          <>
-            <Text>
-              <Text color={running ? colors.success : colors.muted}>
-                {running ? symbols.running : symbols.stopped} {builder.state}
-              </Text>
-              {running && builder.address ? (
-                <Text color={colors.muted}> at {builder.address}</Text>
-              ) : null}
-            </Text>
-            <Text color={colors.muted}>
-              {running ? 'Runs with' : 'Last ran with'} {builder.cpus} CPUs and{' '}
-              {formatBytes(builder.memoryBytes)} memory.
-            </Text>
-          </>
         ) : (
-          <Text color={colors.muted}>There is no builder yet. The first build creates it.</Text>
+          <BuilderStatus builder={builder} />
         )}
       </Box>
       {error && <Text color={colors.danger}>{error}</Text>}

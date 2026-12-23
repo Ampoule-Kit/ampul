@@ -15,7 +15,7 @@ export interface StoredModuleSelection {
 export function withoutLegacyModules<Selection extends StoredModuleSelection>(
   selection: Selection,
 ): Selection {
-  if (!selection.modules.some((id) => id in legacyModuleVersions)) return selection
+  if (!selection.modules.some((id) => Object.hasOwn(legacyModuleVersions, id))) return selection
   const modules: string[] = []
   const moduleVersions = { ...selection.moduleVersions }
   for (const id of selection.modules) {

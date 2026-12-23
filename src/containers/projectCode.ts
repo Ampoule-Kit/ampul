@@ -6,6 +6,7 @@ import { repositoryFolderName } from '../projects/codeSources.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { homeDirectory } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
+import { listedValues } from '../text/lines.ts'
 import type { HostMount } from './hostConfigMounts.ts'
 import { containerCodeDirectory, containerName, containerUser } from './naming.ts'
 
@@ -36,6 +37,7 @@ export function cloneCommand(
     'git',
     'clone',
     ...(interactive ? [] : ['--progress']),
+    '--',
     repository,
     repositoryFolderName(repository),
   ]
@@ -97,7 +99,7 @@ export async function foldersMountedEmpty(
     'check',
     ...mountsToCheck.map((mount) => mount.containerPath),
   ])
-  const emptyContainerPaths = new Set(stdout.split('\n').filter(Boolean))
+  const emptyContainerPaths = new Set(listedValues(stdout))
   return mountsToCheck
     .filter((mount) => emptyContainerPaths.has(mount.containerPath))
     .map((mount) => mount.hostPath)

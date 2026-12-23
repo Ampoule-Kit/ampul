@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { catalogDirectory } from '../catalog/catalogDirectory.ts'
+import { errorMessage } from '../problems/errorMessage.ts'
 import type { ModuleCatalog, ModuleDefinition } from './ModuleDefinition.ts'
 import {
   brokenCatalog,
@@ -36,10 +37,7 @@ function readValidatedJson<Schema extends z.ZodType>(
   try {
     content = JSON.parse(fs.readFileSync(absolutePath, 'utf8'))
   } catch (error) {
-    throw brokenCatalog(
-      `${relativePath} is not valid JSON`,
-      error instanceof Error ? error.message : String(error),
-    )
+    throw brokenCatalog(`${relativePath} is not valid JSON`, errorMessage(error))
   }
   const parsed = schema.safeParse(content)
   if (!parsed.success) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { errorMessage } from '../../problems/errorMessage.ts'
 
-export const refreshMilliseconds = 2000
+const refreshMilliseconds = 2000
 
 // Loads data now and again every two seconds. The last data stays on screen while the next
 // load runs, so lists never blank out between refreshes. A load still running when the next is
@@ -41,7 +42,7 @@ export function useLiveData<Data>(load: () => Promise<Data>): {
             return undefined
           },
           (failure: unknown) => {
-            if (active) setError(failure instanceof Error ? failure.message : String(failure))
+            if (active) setError(errorMessage(failure))
           },
         )
         .finally(() => {

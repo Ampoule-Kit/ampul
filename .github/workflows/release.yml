@@ -50,21 +50,8 @@ jobs:
           echo "binary=$binary" >> "$GITHUB_OUTPUT"
 
   validate:
-    name: Validate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
+    name: Checks
+    uses: ./.github/workflows/checks.yml
 
   catalog:
     name: Publish the module catalog
@@ -183,6 +170,7 @@ jobs:
   publish:
     name: Publish release
     needs: [version, validate, build]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,5 +1,6 @@
 import type { HostMount } from '../containers/hostConfigMounts.ts'
 import type { ModuleDefinition } from '../modules/ModuleDefinition.ts'
+import { Problem } from '../problems/Problem.ts'
 import type { ProjectResources, ProjectSettings } from '../projects/ProjectSettings.ts'
 import {
   type CapturedOutput,
@@ -10,6 +11,11 @@ import {
   streamCommand,
 } from '../system/processes.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
+import { outputLines } from '../text/lines.ts'
+import type { EngineFault, HealthCheck } from './engineDiagnosis.ts'
+import type { EngineManagement } from './management/EngineManagement.ts'
+import type { RuntimeControl } from './RuntimeControl.ts'
+import { removalFailures } from './removalOutput.ts'
 import { type RuntimeName, runtimeCommands, runtimeDisplayNames } from './runtimeNames.ts'
 import type { RuntimeSelection } from './runtimeSelection.ts'
 
@@ -42,13 +48,22 @@ export interface TunnelAddress {
   port: number
 }
 
+export interface Reachability {
+  reachable: boolean
+  errorOutput: string
+}
+
 export interface ImageBuildCommand {
   arguments: string[]
   environment?: Record<string, string> | undefined
 }
 
+// How long an engine that is stuck may take to say whether it runs.
+export const reachabilityTimeoutMilliseconds = 20_000
+const versionPattern = /version ([\w.+-]+)/i
+
 // One container engine, and how ampul does each thing it needs with it. Podman and Docker share
-// their commands (DockerCompatibleEngine); Apple's container has its own (AppleContainerEngine).
+// most commands (DockerCompatibleEngine); Apple's container has its own (AppleContainerEngine).
 // Code outside src/engine asks the engine instead of building engine commands itself.
 export abstract class ContainerEngine {
   readonly selection: RuntimeSelection
@@ -88,9 +103,24 @@ export abstract class ContainerEngine {
     return runAttachedToTerminal(this.selection.executable, args)
   }
 
-  abstract clientVersion(): Promise<string>
+  async clientVersion(): Promise<string> {
+    const { stdout } = await this.capture(['--version'])
+    return versionPattern.exec(stdout)?.[1] ?? 'unknown version'
+  }
 
-  abstract reachability(): Promise<{ reachable: boolean; errorOutput: string }>
+  abstract reachability(): Promise<Reachability>
+
+  // Why the engine cannot be used right now, or undefined when it can.
+  abstract diagnose(): Promise<EngineFault | undefined>
+
+  // What ampul doctor checks besides whether the engine answers.
+  abstract healthChecks(): Promise<HealthCheck[]>
+
+  // How the runtime behind the engine stops and starts.
+  abstract runtimeControl(): Promise<RuntimeControl>
+
+  // What the container runtime screen shows and does.
+  abstract management(): EngineManagement
 
   isRootlessPodman(): Promise<boolean> {
     return Promise.resolve(false)
@@ -134,17 +164,30 @@ export abstract class ContainerEngine {
 
   async ensureVolume(volume: VolumeSpecification): Promise<void> {
     const { exitCode } = await this.capture(['volume', 'inspect', volume.name])
-    if (exitCode !== 0)
-      await this.capture(['volume', 'create', '--label', volume.label, volume.name])
+    if (exitCode === 0) return
+    const created = await this.capture(['volume', 'create', '--label', volume.label, volume.name])
+    if (created.exitCode !== 0) {
+      throw new Problem(`The volume ${volume.name} could not be created`, {
+        outputTail: outputLines(created.stderr),
+      })
+    }
   }
 
   abstract identifiersWithLabel(kind: ResourceKind, label: string): Promise<string[]>
 
-  async removeContainers(identifiers: string[]): Promise<void> {
-    if (identifiers.length > 0) await this.capture(['rm', '--force', ...identifiers])
+  // Each of these removes what it is given, and returns what the engine said about anything it
+  // could not remove. Something that was gone already counts as removed.
+  removeContainers(identifiers: string[]): Promise<string[]> {
+    return this.remove(['rm', '--force'], identifiers)
   }
 
-  abstract removeImages(identifiers: string[]): Promise<void>
+  abstract removeImages(identifiers: string[]): Promise<string[]>
 
-  abstract removeVolumes(names: string[]): Promise<void>
+  abstract removeVolumes(names: string[]): Promise<string[]>
+
+  protected async remove(command: string[], identifiers: string[]): Promise<string[]> {
+    if (identifiers.length === 0) return []
+    const { exitCode, stdout, stderr } = await this.capture([...command, ...identifiers])
+    return exitCode === 0 ? [] : removalFailures(stderr || stdout)
+  }
 }

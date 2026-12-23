@@ -1,4 +1,5 @@
 import type { HostCapacity } from '../../projects/projectResources.ts'
+import { bytesPerGigabyte } from '../../text/sizes.ts'
 import type { ContainerEngine } from '../ContainerEngine.ts'
 import { type AppleContainer, parseContainers } from './appleOutput.ts'
 
@@ -12,7 +13,6 @@ export interface BuilderResources {
   memoryGigabytes: number
 }
 
-const bytesPerGigabyte = 1024 ** 3
 const fewestBuilderCpus = 2
 const mostBuilderCpus = 8
 const cpusKeptForHost = 2

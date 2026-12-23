@@ -16,12 +16,8 @@ import { describeRepositories, RepositoriesStep } from './RepositoriesStep.tsx'
 import { describeResourcesAnswer, ResourcesStep } from './ResourcesStep.tsx'
 import { type ProjectFormAction, type ReviewContext, ReviewStep } from './ReviewStep.tsx'
 import { describeSsh, SshStep } from './SshStep.tsx'
-import {
-  describeVersionsAnswer,
-  hasVersionsToChoose,
-  VersionsStep,
-  versionsAreChosen,
-} from './VersionsStep.tsx'
+import { describeVersionsAnswer, VersionsStep } from './VersionsStep.tsx'
+import { hasVersionsToChoose, versionsAreChosen } from './versionRows.ts'
 
 export interface ProjectFormResult {
   action: ProjectFormAction

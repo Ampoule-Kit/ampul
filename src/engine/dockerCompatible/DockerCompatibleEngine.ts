@@ -2,19 +2,18 @@ import { containerRunArguments } from '../../containers/containerRunArguments.ts
 import { cacheLabel, sharedCacheVolume } from '../../containers/naming.ts'
 import { parsePublishedPort, tunnelContainerPort } from '../../forwarding/tunnel.ts'
 import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
+import { listedValues } from '../../text/lines.ts'
 import {
   ContainerEngine,
   type ContainerRunContext,
-  type ImageBuildCommand,
   type LabelledContainer,
+  type Reachability,
   type ResourceKind,
+  reachabilityTimeoutMilliseconds,
   type TunnelAddress,
   type VolumeSpecification,
 } from '../ContainerEngine.ts'
-
-const reachabilityTimeoutMilliseconds = 20_000
-
-const versionPattern = /version ([\w.+-]+)/i
+import type { EngineFault } from '../engineDiagnosis.ts'
 
 const listCommands: Record<ResourceKind, string[]> = {
   containers: ['ps', '--all'],
@@ -22,34 +21,27 @@ const listCommands: Record<ResourceKind, string[]> = {
   volumes: ['volume', 'ls'],
 }
 
-// Podman and Docker, which take the same commands for everything ampul does.
-export class DockerCompatibleEngine extends ContainerEngine {
+// What Podman and Docker have in common: they take the same commands for nearly everything.
+export abstract class DockerCompatibleEngine extends ContainerEngine {
   readonly managesLanNetwork = true
   readonly sizesEachContainer = false
-  private rootlessPodman: boolean | undefined
 
-  async clientVersion(): Promise<string> {
-    const { stdout } = await this.capture(['--version'])
-    return versionPattern.exec(stdout)?.[1] ?? 'unknown version'
-  }
+  // A field of `info` that only prints when the engine answers.
+  protected abstract readonly reachabilityField: string
 
-  async reachability(): Promise<{ reachable: boolean; errorOutput: string }> {
-    const fieldThatNeedsTheEngine =
-      this.runtime === 'podman' ? '{{.Host.Arch}}' : '{{.ServerVersion}}'
-    const { exitCode, stderr } = await this.capture(['info', '--format', fieldThatNeedsTheEngine], {
+  async reachability(): Promise<Reachability> {
+    const { exitCode, stderr } = await this.capture(['info', '--format', this.reachabilityField], {
       timeoutMilliseconds: reachabilityTimeoutMilliseconds,
     })
     return { reachable: exitCode === 0, errorOutput: stderr.trim() }
   }
 
-  override async isRootlessPodman(): Promise<boolean> {
-    if (this.runtime !== 'podman') return false
-    if (this.rootlessPodman === undefined) {
-      const { stdout } = await this.capture(['info', '--format', '{{.Host.Security.Rootless}}'])
-      this.rootlessPodman = stdout.trim() === 'true'
-    }
-    return this.rootlessPodman
+  async diagnose(): Promise<EngineFault | undefined> {
+    const { reachable, errorOutput } = await this.reachability()
+    return reachable ? undefined : this.diagnoseUnreachable(errorOutput)
   }
+
+  protected abstract diagnoseUnreachable(errorOutput: string): Promise<EngineFault> | EngineFault
 
   async containerStatus(container: string): Promise<string | undefined> {
     const { exitCode, stdout } = await this.capture([
@@ -82,16 +74,7 @@ export class DockerCompatibleEngine extends ContainerEngine {
 
   async runningContainers(): Promise<string[]> {
     const { exitCode, stdout } = await this.capture(['ps', '--format', '{{.Names}}'])
-    if (exitCode !== 0) return []
-    return stdout
-      .split('\n')
-      .map((name) => name.trim())
-      .filter(Boolean)
-  }
-
-  // Docker has no stop --all.
-  stopContainersArguments(names: string[]): string[] {
-    return this.runtime === 'podman' ? ['stop', '--all'] : ['stop', ...names]
+    return exitCode === 0 ? listedValues(stdout) : []
   }
 
   async containerId(container: string): Promise<string | undefined> {
@@ -145,15 +128,6 @@ export class DockerCompatibleEngine extends ContainerEngine {
     return { name: sharedCacheVolume, label: `${cacheLabel}=true` }
   }
 
-  imageBuildCommand(buildArguments: string[]): ImageBuildCommand {
-    const [command = 'build', ...rest] = buildArguments
-    const isDocker = this.runtime === 'docker'
-    return {
-      arguments: [command, ...(isDocker ? ['--progress=plain'] : []), ...rest],
-      environment: isDocker ? { DOCKER_BUILDKIT: '1' } : undefined,
-    }
-  }
-
   async identifiersWithLabel(kind: ResourceKind, label: string): Promise<string[]> {
     const { stdout } = await this.capture([
       ...listCommands[kind],
@@ -161,18 +135,14 @@ export class DockerCompatibleEngine extends ContainerEngine {
       '--filter',
       `label=${label}`,
     ])
-    const identifiers = stdout
-      .split('\n')
-      .map((identifier) => identifier.trim())
-      .filter(Boolean)
-    return [...new Set(identifiers)]
+    return [...new Set(listedValues(stdout))]
   }
 
-  async removeImages(identifiers: string[]): Promise<void> {
-    if (identifiers.length > 0) await this.capture(['rmi', '--force', ...identifiers])
+  removeImages(identifiers: string[]): Promise<string[]> {
+    return this.remove(['rmi', '--force'], identifiers)
   }
 
-  async removeVolumes(names: string[]): Promise<void> {
-    if (names.length > 0) await this.capture(['volume', 'rm', '--force', ...names])
+  removeVolumes(names: string[]): Promise<string[]> {
+    return this.remove(['volume', 'rm', '--force'], names)
   }
 }

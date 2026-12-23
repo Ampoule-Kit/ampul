@@ -48,10 +48,10 @@ async function run(invocation: Invocation): Promise<number> {
   const result = await runTasks(
     [
       { title: 'Remove the container', run: () => removeContainer(engine, project.name) },
-      { title: 'Remove the image', run: () => removeImage(engine, project.name) },
+      { title: 'Remove the image', run: (context) => removeImage(engine, project.name, context) },
       {
         title: 'Remove the data the tools kept',
-        run: () => removeProjectVolumes(engine, project.name),
+        run: (context) => removeProjectVolumes(engine, project.name, context),
       },
       {
         title: 'Remove the settings',

@@ -114,7 +114,7 @@ export function overviewManualPage(commands: CommandDefinition[]): string {
       body: definitionList([
         [
           displayPath(ampulPaths.settings),
-          'Your settings: runtime (auto, apple on macOS, podman or docker) and containerUser. ampul creates it the first time it runs.',
+          'Your settings: runtime (auto, apple on macOS, podman or docker), containerUser, and ignoredPorts, the ports never forwarded. ampul creates it the first time it runs.',
         ],
         [
           displayPath(ampulPaths.dotfiles),

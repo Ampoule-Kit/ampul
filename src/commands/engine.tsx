@@ -1,8 +1,7 @@
 import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { createEngine } from '../engine/engineReadiness.ts'
-import { managementFor } from '../engine/management/managementFor.ts'
-import { type RuntimeControl, runtimeControlFor } from '../engine/runtimeControl.ts'
+import type { RuntimeControl } from '../engine/RuntimeControl.ts'
 import { Problem } from '../problems/Problem.ts'
 import {
   EngineScreen,
@@ -21,7 +20,7 @@ export function showEngineScreen(
   control: RuntimeControl,
   initialSection?: EngineSection,
 ): Promise<EngineScreenResult> {
-  const management = managementFor(engine)
+  const management = engine.management()
   return showInteractiveScreen<EngineScreenResult>(
     (finish) => (
       <EngineScreen
@@ -64,7 +63,7 @@ async function run(invocation: Invocation): Promise<number> {
       explanation: `Pick one of ${names.join(', ')}, or leave it out to choose from a list.`,
     })
   }
-  const control = await runtimeControlFor(engine)
+  const control = await engine.runtimeControl()
   const { power } = await showEngineScreen(engine, control, section)
   if (power) await applyRuntimePower(engine, control, power)
   return 0

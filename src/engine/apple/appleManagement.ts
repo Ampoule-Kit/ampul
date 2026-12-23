@@ -1,8 +1,12 @@
 import fs from 'node:fs'
 import { cacheLabel, projectLabel } from '../../containers/naming.ts'
 import { displayPath } from '../../system/platform.ts'
-import type { EngineManagement, ManagementCommands } from '../management/EngineManagement.ts'
-import { logLineCount, outputLines } from '../management/EngineManagement.ts'
+import {
+  type EngineManagement,
+  logLineCount,
+  logLines,
+  type ManagementCommands,
+} from '../management/EngineManagement.ts'
 import {
   type ContainerRow,
   type DetailLine,
@@ -39,7 +43,18 @@ export interface BuilderInfo {
   builder: AppleContainer | undefined
 }
 
-export const engineCommands = {
+type CommandArguments = (id: string) => string[]
+
+interface AppleCommands extends Omit<ManagementCommands, 'reclaimDisk'> {
+  cleanContainer: CommandArguments
+  startBuilder: (resources: BuilderResources) => string[]
+  stopBuilder: () => string[]
+  deleteBuilder: () => string[]
+  startService: () => string[]
+  stopService: () => string[]
+}
+
+export const engineCommands: AppleCommands = {
   startContainer: (id: string) => ['start', id],
   stopContainer: (id: string) => ['stop', id],
   deleteContainer: (id: string) => ['delete', '--force', id],
@@ -80,6 +95,7 @@ export function containerRows(
   containers: AppleContainer[],
   stats: AppleContainerStats[],
 ): ContainerRow[] {
+  const statsById = new Map(stats.map((entry) => [entry.id, entry]))
   return sortContainerRows(
     containers.map((container) => ({
       id: container.id,
@@ -89,7 +105,7 @@ export function containerRows(
       address: container.address,
       cpus: container.cpus,
       memoryLimitBytes: container.memoryBytes,
-      usage: usageText(stats.find((entry) => entry.id === container.id)),
+      usage: usageText(statsById.get(container.id)),
       projectName: container.labels[projectLabel],
       isBuilder: container.isBuilder,
     })),
@@ -216,6 +232,6 @@ export class AppleManagement implements EngineManagement {
 
   async readLogs(id: string, boot: boolean): Promise<string[]> {
     const { stdout, stderr } = await this.engine.capture(engineCommands.containerLogs(id, boot))
-    return outputLines(stdout, stderr)
+    return logLines(stdout, stderr)
   }
 }

@@ -1,13 +1,16 @@
+import { loadBaseImage } from '../catalog/baseImage.ts'
+import { catalogDirectory } from '../catalog/catalogDirectory.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import type { ModuleInstall } from '../modules/ModuleDefinition.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
-import { describeConflict, moduleInstalls, selectionConflicts } from '../modules/moduleSelection.ts'
+import { moduleInstalls } from '../modules/moduleSelection.ts'
+import { describeConflict, selectionConflicts } from '../modules/mutualExclusion.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { hostGroupId, hostUserId } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
 import { buildContextDirectory } from './buildContext.ts'
-import { baseImage, writeContainerfile } from './containerfile.ts'
+import { writeContainerfile } from './containerfile.ts'
 import {
   buildWarning,
   describeBuildInstruction,
@@ -17,7 +20,7 @@ import {
 import { containerUser, imageName, projectLabel } from './naming.ts'
 
 function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[]): string[] {
-  const { image, aptSnapshot } = baseImage()
+  const { image, aptSnapshot } = loadBaseImage(catalogDirectory())
   return [
     'build',
     '--file',

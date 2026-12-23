@@ -16,10 +16,7 @@ import { SelectList, type SelectOption } from '../components/SelectList.tsx'
 import type { StepControls } from '../components/Wizard.tsx'
 import type { ProjectDraft } from './ProjectDraft.ts'
 
-export function draftRecommendedResources(
-  draft: ProjectDraft,
-  host: HostCapacity,
-): ProjectResources {
+function draftRecommendedResources(draft: ProjectDraft, host: HostCapacity): ProjectResources {
   return recommendedResources(installationOrder(draft, moduleCatalog()), host)
 }
 
@@ -36,19 +33,17 @@ function choiceOptions(
 ): SelectOption<number>[] {
   return resourceChoices.map((amount) => {
     const amountFit = fit(amount)
-    const isRecommended = amount === recommended
+    const isTooLarge = amountFit === 'tooLarge'
+    const isTight = amountFit === 'tight'
+    const descriptions = { tooLarge: texts.tooLarge, tight: texts.tight(amount), fits: undefined }
+    const unavailableHint = isTooLarge ? 'too large' : undefined
     return {
       value: amount,
       label: texts.label(amount),
-      hint: isRecommended ? 'recommended' : amountFit === 'tooLarge' ? 'too large' : undefined,
-      disabled: amountFit === 'tooLarge',
-      tone: amountFit === 'tight' ? 'warning' : undefined,
-      description:
-        amountFit === 'tooLarge'
-          ? texts.tooLarge
-          : amountFit === 'tight'
-            ? texts.tight(amount)
-            : undefined,
+      hint: amount === recommended ? 'recommended' : unavailableHint,
+      disabled: isTooLarge,
+      tone: isTight ? 'warning' : undefined,
+      description: descriptions[amountFit],
     }
   })
 }

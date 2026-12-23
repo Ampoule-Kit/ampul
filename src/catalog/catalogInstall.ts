@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadModuleCatalog } from '../modules/moduleCatalog.ts'
+import { writeFileAtomically } from '../system/files.ts'
 import { ampulPaths } from '../system/platform.ts'
-import { baseImageFileName, baseImageFileSchema } from './baseImage.ts'
+import { loadBaseImage } from './baseImage.ts'
 import {
   forgetCatalogDirectory,
   installedCatalogDirectory,
@@ -23,8 +24,7 @@ function writeBundleFiles(bundle: CatalogBundle, directory: string): void {
 // Throws the catalog's problem when it is broken, as ampul would when loading it.
 function checkCatalog(directory: string): void {
   loadModuleCatalog(directory)
-  const baseImage = fs.readFileSync(path.join(directory, 'image', baseImageFileName), 'utf8')
-  baseImageFileSchema.parse(JSON.parse(baseImage))
+  loadBaseImage(directory)
 }
 
 function removeOtherCatalogs(keptId: string): void {
@@ -49,9 +49,7 @@ export function installCatalog(bundle: CatalogBundle): void {
     fs.rmSync(staging, { recursive: true, force: true })
   }
   const record = `${JSON.stringify({ id: bundle.id, schema: bundle.schema, commit: bundle.commit }, null, 2)}\n`
-  const recordStaging = `${installedCatalogFile}${partialMarker}${process.pid}`
-  fs.writeFileSync(recordStaging, record)
-  fs.renameSync(recordStaging, installedCatalogFile)
+  writeFileAtomically(installedCatalogFile, record)
   forgetCatalogDirectory()
   removeOtherCatalogs(bundle.id)
 }

@@ -27,16 +27,22 @@ function splitForCompletion(enteredPath: string): { parent: string; partialName:
   }
 }
 
+function isFolder(parent: string, entry: fs.Dirent): boolean {
+  if (!entry.isSymbolicLink()) return entry.isDirectory()
+  const target = fs.statSync(path.join(parent, entry.name), { throwIfNoEntry: false })
+  return target?.isDirectory() ?? false
+}
+
 export function matchingSubfolders(enteredPath: string): string[] {
   const { parent, partialName } = splitForCompletion(enteredPath)
   const parentFolder = path.resolve(expandHomeDirectory(parent || '.'))
   try {
     return fs
       .readdirSync(parentFolder, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .filter(({ name }) => name.startsWith(partialName))
+      .filter(({ name }) => partialName.startsWith('.') || !name.startsWith('.'))
+      .filter((entry) => isFolder(parentFolder, entry))
       .map((entry) => entry.name)
-      .filter((name) => name.startsWith(partialName))
-      .filter((name) => partialName.startsWith('.') || !name.startsWith('.'))
       .toSorted()
   } catch {
     return []

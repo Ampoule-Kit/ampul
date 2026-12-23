@@ -14,9 +14,9 @@ export interface Task {
   run: (context: TaskContext) => Promise<void> | void
 }
 
-export type TaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+type TaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
-export interface TaskProgress {
+interface TaskProgress {
   completed: number
   total: number
 }
@@ -39,8 +39,6 @@ export interface TaskRunSnapshot {
   tasks: TaskState[]
   warnings: string[]
 }
-
-type SnapshotListener = (snapshot: TaskRunSnapshot) => void
 
 export interface TaskObserver {
   taskStarted?: (title: string) => void
@@ -69,7 +67,7 @@ export class TaskRunner {
   private readonly observer: TaskObserver
   private readonly states: TaskState[]
   private readonly warnings: string[] = []
-  private readonly listeners = new Set<SnapshotListener>()
+  private readonly listeners = new Set<() => void>()
 
   constructor(tasks: Task[], logFile: LogFile, observer: TaskObserver = {}) {
     this.tasks = tasks
@@ -78,9 +76,14 @@ export class TaskRunner {
     this.states = tasks.map(pendingState)
   }
 
-  subscribe(listener: SnapshotListener): () => void {
+  get isTaskRunning(): boolean {
+    return this.states.some((state) => state.status === 'running')
+  }
+
+  // Calls the listener on every change, which can be for every line a task prints. It asks for a
+  // snapshot when it wants one.
+  subscribe(listener: () => void): () => void {
     this.listeners.add(listener)
-    listener(this.snapshot())
     return () => {
       this.listeners.delete(listener)
     }
@@ -158,7 +161,6 @@ export class TaskRunner {
   }
 
   private publish(): void {
-    const snapshot = this.snapshot()
-    for (const listener of this.listeners) listener(snapshot)
+    for (const listener of this.listeners) listener()
   }
 }

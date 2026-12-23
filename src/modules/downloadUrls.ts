@@ -19,7 +19,7 @@ function versionForms(version: string): Record<string, string> {
   }
 }
 
-export function downloadVersion(module: VersionedModule, download: ModuleDownload): string {
+function downloadVersion(module: VersionedModule, download: ModuleDownload): string {
   const version = download.version ?? module.version
   if (version === undefined) {
     throw new Error(`The download ${download.url} has no version, and neither does its module`)

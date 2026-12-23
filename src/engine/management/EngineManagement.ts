@@ -36,7 +36,7 @@ export interface EngineManagement {
 
 export const logLineCount = 200
 
-export function outputLines(stdout: string, stderr: string): string[] {
+export function logLines(stdout: string, stderr: string): string[] {
   return `${stdout}${stderr}`.split('\n').filter((line, index, lines) => {
     return line !== '' || index < lines.length - 1
   })

@@ -1,5 +1,8 @@
 import { type ChildProcess, spawn } from 'node:child_process'
+import os from 'node:os'
 import type { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { environmentWith } from './environment.ts'
 import { LineSplitter } from './LineSplitter.ts'
 
 export interface CapturedOutput {
@@ -14,7 +17,7 @@ export interface ProcessOptions {
   workingDirectory?: string | undefined
   timeoutMilliseconds?: number | undefined
   // Runs it in a session of its own, so what it leaves running, such as the virtual machine of
-  // \`podman machine start\`, is not ended with this terminal or ampul's process group.
+  // `podman machine start`, is not ended with this terminal or ampul's process group.
   detached?: boolean | undefined
 }
 
@@ -24,7 +27,8 @@ export interface StreamingOptions extends ProcessOptions {
 }
 
 const commandNotFoundExitCode = 127
-const killedBySignalExitCode = 128
+// A shell reports a program that a signal ended as this plus the number of the signal.
+const signalExitCodeBase = 128
 const genericFailureExitCode = 1
 const runningChildren = new Set<ChildProcess>()
 
@@ -36,7 +40,7 @@ function startProcess(
 ): ChildProcess {
   const child = spawn(executable, args, {
     cwd: options.workingDirectory,
-    env: { ...process.env, ...options.environment },
+    env: environmentWith(options.environment),
     stdio: stdio === 'inherit' ? 'inherit' : ['pipe', 'pipe', 'pipe'],
     timeout: options.timeoutMilliseconds,
     detached: options.detached === true,
@@ -61,8 +65,14 @@ function feedInput(child: ChildProcess, input: ProcessOptions['input']): void {
   } else if (typeof input === 'string' || Buffer.isBuffer(input)) {
     child.stdin.end(input)
   } else {
-    input.pipe(child.stdin)
+    // An input that cannot be read ends the program too, instead of leaving it waiting for more.
+    pipeline(input, child.stdin).catch(() => child.kill('SIGTERM'))
   }
+}
+
+function exitCodeOf(exitCode: number | null, signal: NodeJS.Signals | null): number {
+  if (exitCode !== null) return exitCode
+  return signal ? signalExitCodeBase + os.constants.signals[signal] : genericFailureExitCode
 }
 
 function waitForExit(
@@ -76,9 +86,7 @@ function waitForExit(
       )
       resolve(commandNotFoundExitCode)
     })
-    child.on('close', (exitCode, signal) =>
-      resolve(exitCode ?? (signal ? killedBySignalExitCode : genericFailureExitCode)),
-    )
+    child.on('close', (exitCode, signal) => resolve(exitCodeOf(exitCode, signal)))
   })
 }
 

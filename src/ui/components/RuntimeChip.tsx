@@ -1,12 +1,7 @@
 import { Text } from 'ink'
-import type { RuntimeStatus } from '../../engine/runtimeControl.ts'
+import type { RuntimeStatus } from '../../engine/RuntimeControl.ts'
+import { runtimeStatusColors, runtimeStatusSymbol } from '../runtimeStatusDisplay.ts'
 import { colors, symbols } from '../theme.ts'
-
-const statusColors = {
-  running: colors.success,
-  starting: colors.warning,
-  stopped: colors.danger,
-} as const
 
 // The container runtime ampul uses, and whether it runs, as a coloured label.
 export function RuntimeChip({
@@ -30,8 +25,8 @@ export function RuntimeChip({
     return <Text color={colors.muted}>{` ${symbols.pending} ${engineName} `}</Text>
   }
   return (
-    <Text backgroundColor={statusColors[status]} color="black" bold>
-      {` ${status === 'running' ? symbols.running : symbols.stopped} ${engineName} · ${status} `}
+    <Text backgroundColor={runtimeStatusColors[status]} color="black" bold>
+      {` ${runtimeStatusSymbol(status)} ${engineName} · ${status} `}
     </Text>
   )
 }

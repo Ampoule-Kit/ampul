@@ -2,19 +2,17 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { catalogForTests, moduleForTests, versionForTests } from './moduleForTests.ts'
 import {
-  describeModuleSelection,
-  describeVersionChoices,
   installationOrder,
   moduleInstalls,
   moduleVolumes,
-  mutuallyExclusiveIds,
   privilegedModuleLabels,
   requiringModuleLabels,
-  requiringVersionLabels,
-  selectionConflicts,
   selectionOf,
+  versionRequirements,
   withRequiredModules,
 } from './moduleSelection.ts'
+import { mutuallyExclusiveIds, selectionConflicts } from './mutualExclusion.ts'
+import { describeModuleSelection, describeVersionChoices } from './selectionDescriptions.ts'
 
 const volume = { name: 'data', path: '/data', contents: 'The data' }
 const catalog = catalogForTests([
@@ -162,7 +160,7 @@ describe('module versions', () => {
       modules: ['sdk', 'engine'],
       moduleVersions: { sdk: ['8'], engine: ['4-sdk'] },
     })
-    assert.deepEqual(requiringVersionLabels(selection, versioned, 'sdk', '8'), ['Engine'])
+    assert.deepEqual(versionRequirements(selection, versioned)('sdk', '8'), ['Engine'])
     assert.equal(describeVersionChoices(selection, versioned), 'SDK 8, Engine 4 SDK')
   })
 })

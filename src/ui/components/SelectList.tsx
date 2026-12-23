@@ -43,10 +43,7 @@ export function SelectList<Value>({
   extraHints = noExtraHints,
   maxVisible = 10,
 }: SelectListProps<Value>) {
-  const initialIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === initialValue),
-  )
+  const initialIndex = options.findIndex((option) => option.value === initialValue)
   const navigation = useListNavigation(options.length, initialIndex)
   const visible = visibleWindow(options.length, navigation.focusedIndex, maxVisible)
   const focusedOption = options[navigation.focusedIndex]

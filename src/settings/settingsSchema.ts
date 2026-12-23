@@ -5,7 +5,7 @@ const longestLinuxUserName = 32
 const highestPort = 65_535
 const linuxUserNamePattern = /^[a-z_][a-z0-9_-]*$/
 
-export const runtimeChoices = ['auto', ...runtimeNames] as const
+const runtimeChoices = ['auto', ...runtimeNames] as const
 
 const containerUserSchema = z
   .string()
@@ -16,7 +16,7 @@ const containerUserSchema = z
   )
   .refine((name) => name !== 'root', 'root already exists in every container')
 
-export const ampulSettingsSchema = z.strictObject({
+const ampulSettingsSchema = z.strictObject({
   runtime: z.enum(runtimeChoices).default('auto'),
   containerUser: containerUserSchema.default('dev'),
   ignoredPorts: z.array(z.int().min(1).max(highestPort)).default([]),

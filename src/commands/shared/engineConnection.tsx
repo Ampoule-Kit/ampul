@@ -1,12 +1,7 @@
 import type { ContainerEngine } from '../../engine/ContainerEngine.ts'
-import {
-  createEngine,
-  diagnoseEngine,
-  type EngineDiagnosis,
-  type EngineRepair,
-} from '../../engine/engineReadiness.ts'
-import { runtimeControlFor } from '../../engine/runtimeControl.ts'
-import { Problem } from '../../problems/Problem.ts'
+import type { EngineRepair } from '../../engine/engineDiagnosis.ts'
+import { createEngine, diagnoseEngine, type EngineDiagnosis } from '../../engine/engineReadiness.ts'
+import type { Problem } from '../../problems/Problem.ts'
 import { UserCancelled } from '../../problems/UserCancelled.ts'
 import { LogFile } from '../../tasks/LogFile.ts'
 import { ProblemView } from '../../ui/components/ProblemView.tsx'
@@ -15,7 +10,7 @@ import { SelectList } from '../../ui/components/SelectList.tsx'
 import { runTasks } from '../../ui/runTasks.tsx'
 import { showInteractiveScreen } from '../../ui/terminal.tsx'
 import { withSpinner } from '../../ui/withSpinner.tsx'
-import { startRuntime } from './runtimePower.tsx'
+import { startRuntime, stepTask } from './runtimePower.tsx'
 
 const repairAttempts = 2
 
@@ -45,32 +40,11 @@ async function offerRepair(problem: Problem, repair: EngineRepair): Promise<bool
 }
 
 async function runRepair(engine: ContainerEngine, repair: EngineRepair): Promise<void> {
-  const [, ...args] = repair.command
-  const result = await runTasks(
-    [
-      {
-        title: repair.progressTitle,
-        run: async (context) => {
-          const exitCode = await engine.stream(args, {
-            onOutput: context.output,
-            onLine: context.outputLine,
-            detached: true,
-          })
-          if (exitCode !== 0) {
-            throw new Problem(`${repair.progressTitle} failed`, {
-              fixes: [
-                {
-                  description: 'Run it yourself to see what is wrong',
-                  command: repair.command.join(' '),
-                },
-              ],
-            })
-          }
-        },
-      },
-    ],
-    new LogFile('engine', 'repair'),
-  )
+  const task = stepTask(engine, repair.progressTitle, {
+    command: repair.command,
+    needsTerminal: false,
+  })
+  const result = await runTasks([task], new LogFile('engine', 'repair'))
   if (!result.succeeded) throw result.problem
 }
 
@@ -88,7 +62,7 @@ async function offerFor(
   const { repair } = diagnosis
   if (repair) return { repair, run: () => runRepair(engine, repair) }
   if (!diagnosis.runtimeStopped) return undefined
-  const control = await runtimeControlFor(engine)
+  const control = await engine.runtimeControl()
   const [firstStep] = control.startSteps ?? []
   if (!firstStep || firstStep.needsTerminal) return undefined
   return {

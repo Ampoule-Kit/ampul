@@ -2,6 +2,7 @@ import { Box, Text } from 'ink'
 import type { Problem } from '../../problems/Problem.ts'
 import { displayPath } from '../../system/platform.ts'
 import { colors, symbols } from '../theme.ts'
+import { OutputLines } from './OutputLines.tsx'
 
 const outputLinesShown = 15
 
@@ -29,11 +30,7 @@ export function ProblemView({ problem }: { problem: Problem }) {
           borderBottom={false}
           paddingLeft={1}
         >
-          {outputTail.map((line, index) => (
-            <Text key={index} color={colors.muted} wrap="truncate-end">
-              {line}
-            </Text>
-          ))}
+          <OutputLines lines={outputTail} muted />
         </Box>
       )}
       {problem.logFile && (

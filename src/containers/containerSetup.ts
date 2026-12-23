@@ -9,6 +9,7 @@ import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulPaths, homeDirectory } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
+import { outputLines } from '../text/lines.ts'
 import { archiveOf, replaceContainerFolder } from './archives.ts'
 import { containerHome, containerName, containerUser } from './naming.ts'
 
@@ -46,7 +47,7 @@ async function copyFolderIntoContainer(
   context.output(errorOutput)
   if (exitCode !== 0) {
     throw new Problem('Your dotfiles and the tools’ setup could not be copied into the container', {
-      outputTail: errorOutput.trim().split('\n'),
+      outputTail: outputLines(errorOutput),
       fixes: [{ description: 'Try the setup again', command: `ampul setup ${project.name}` }],
     })
   }

@@ -1,10 +1,11 @@
 import { Box, Text } from 'ink'
 import type { CommandDefinition } from '../../cli/CommandDefinition.ts'
+import type { HealthCheck, HealthStatus } from '../../engine/engineDiagnosis.ts'
 import { Header } from '../../ui/components/Header.tsx'
 import { printElement } from '../../ui/terminal.tsx'
 import { colorOrTerminalDefault, colors, symbols } from '../../ui/theme.ts'
 import { withSpinner } from '../../ui/withSpinner.tsx'
-import { type HealthCheck, type HealthStatus, runHealthChecks } from './healthChecks.ts'
+import { runHealthChecks } from './healthChecks.ts'
 
 const statusStyles: Record<HealthStatus, { symbol: string; color: string }> = {
   pass: { symbol: symbols.success, color: colors.success },

@@ -4,13 +4,13 @@ export interface FlagDefinition {
   description: string
 }
 
-export interface ArgumentDefinition {
+interface ArgumentDefinition {
   name: string
   required: boolean
   description: string
 }
 
-export interface Example {
+interface Example {
   command: string
   explanation: string
 }

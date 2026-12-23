@@ -5,7 +5,7 @@ import { type RuntimeName, runtimeDisplayNames } from '../engine/runtimeNames.ts
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
 import { displayPath, homeDirectory, isMacOS, isWindows } from '../system/platform.ts'
-import { outputLines } from './containerErrors.ts'
+import { outputLines } from '../text/lines.ts'
 
 const unsharedFolderPattern =
   /statfs|mounts denied|not shared from the host|not known to docker|mount source path|bind source path/i
@@ -115,7 +115,7 @@ export function unsharedFoldersProblem(
   const shownFolders = folders.map(displayPath).join(', ')
   return new Problem(`The container cannot see ${shownFolders}`, {
     explanation: sharingExplanation(engine, folders),
-    outputTail: errorOutput ? outputLines(errorOutput) : [],
+    outputTail: outputLines(errorOutput),
     fixes: [
       ...sharingFixes(engine, folders),
       { description: 'Or mount a different folder', command: `ampul config ${project.name}` },

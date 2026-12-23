@@ -14,7 +14,7 @@ const passThroughSourceSchema = z.object({
   kind: z.literal('pass-through'),
 })
 
-export const codeSourceSchema = z.union([
+const codeSourceSchema = z.union([
   repositoriesSourceSchema,
   mountedFoldersSourceSchema,
   passThroughSourceSchema,
@@ -48,8 +48,6 @@ export const projectSettingsSchema = z.object({
   resources: resourcesSchema.optional(),
 })
 
-export type RepositoriesSource = z.infer<typeof repositoriesSourceSchema>
-export type MountedFoldersSource = z.infer<typeof mountedFoldersSourceSchema>
 export type CodeSource = z.infer<typeof codeSourceSchema>
 export type ProjectResources = z.infer<typeof resourcesSchema>
 export type LanSettings = z.infer<typeof lanSettingsSchema>

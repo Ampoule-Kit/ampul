@@ -1,0 +1,33 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run validate
+      - run: npm run build
+
+      - name: Check the binary runs and reports the right version
+        run: |
+          expected="ampul $(node -p "require('./package.json').version")"
+          reported=$(dist/ampul --version)
+          echo "$reported"
+          [ "$reported" = "$expected" ] || { echo "::error::Expected '$expected', got '$reported'"; exit 1; }

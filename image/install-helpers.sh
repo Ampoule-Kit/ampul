@@ -2,6 +2,7 @@ set -euo pipefail
 
 . /opt/ampul/module-downloads.sh
 
+# shellcheck disable=SC2034 # used by the install.sh of modules
 ARCH=$(dpkg --print-architecture)
 DOWNLOAD_CACHE=/var/cache/ampul
 

@@ -1,7 +1,10 @@
 import { Text } from 'ink'
 import { containerState } from '../../containers/containerState.ts'
-import { containerName } from '../../containers/naming.ts'
-import { shellCommand, startContainer } from '../../containers/projectLifecycle.ts'
+import {
+  shellCommand,
+  startContainer,
+  unpauseContainer,
+} from '../../containers/projectLifecycle.ts'
 import type { ContainerEngine } from '../../engine/ContainerEngine.ts'
 import { ensurePortForwarding } from '../../forwarding/portForwarding.ts'
 import { Problem } from '../../problems/Problem.ts'
@@ -39,11 +42,8 @@ export async function ensureContainerRunning(
       {
         title: `Starting ${project.name}`,
         run: async () => {
-          if (state === 'paused') {
-            await engine.capture(['unpause', containerName(project.name)])
-          } else {
-            await startContainer(engine, project.name)
-          }
+          if (state === 'paused') await unpauseContainer(engine, project.name)
+          else await startContainer(engine, project.name)
         },
       },
     ],

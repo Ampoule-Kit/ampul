@@ -10,7 +10,7 @@ import { hostCapacity, projectResources } from '../projects/projectResources.ts'
 import { environmentVariable } from '../system/environment.ts'
 import { hostTimeZone } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
-import { outputLines } from './containerErrors.ts'
+import { outputLines } from '../text/lines.ts'
 import { unsharedFoldersIn, unsharedFoldersProblem } from './folderSharing.ts'
 import { type HostMount, hostConfigMounts } from './hostConfigMounts.ts'
 import { containerName, moduleVolumeName, projectLabel } from './naming.ts'
@@ -18,7 +18,12 @@ import { codeMounts, foldersMountedEmpty } from './projectCode.ts'
 
 export async function removeContainer(engine: ContainerEngine, projectName: string): Promise<void> {
   await stopPortForwarding(projectName)
-  await engine.removeContainers([containerName(projectName)])
+  requireContainersRemoved(await engine.removeContainers([containerName(projectName)]))
+}
+
+export function requireContainersRemoved(failures: string[]): void {
+  if (failures.length === 0) return
+  throw new Problem('A container could not be removed', { outputTail: failures })
 }
 
 export async function createContainer(
@@ -29,20 +34,25 @@ export async function createContainer(
   const folderMounts = codeMounts(project)
   const modules = installationOrder(project, moduleCatalog())
   const cacheVolume = engine.cacheVolume(project.name)
-  await engine.ensureVolume(cacheVolume)
-  for (const volume of modules.flatMap((module) => module.container.volumes)) {
-    await engine.ensureVolume({
+  const moduleVolumes = modules.flatMap((module) =>
+    module.container.volumes.map((volume) => ({
       name: moduleVolumeName(project.name, volume.name),
       label: `${projectLabel}=${project.name}`,
-    })
-  }
+    })),
+  )
+  const [isRootlessPodman, configMounts, support] = await Promise.all([
+    engine.isRootlessPodman(),
+    hostConfigMounts(),
+    lanSupport(engine),
+    ...[cacheVolume, ...moduleVolumes].map((volume) => engine.ensureVolume(volume)),
+  ])
   const runArguments = engine.runArguments(project, {
-    isRootlessPodman: await engine.isRootlessPodman(),
-    hostMounts: [...(await hostConfigMounts()), ...folderMounts],
+    isRootlessPodman,
+    hostMounts: [...configMounts, ...folderMounts],
     modules,
     tunnelToken: newTunnelToken(),
     timeZone: hostTimeZone(),
-    sharesHostNetwork: sharesHostNetwork(await lanSupport(engine), project),
+    sharesHostNetwork: sharesHostNetwork(support, project),
     resources: projectResources(project, modules, hostCapacity()),
     cacheVolume: cacheVolume.name,
     hostSshAgent: environmentVariable('SSH_AUTH_SOCK') !== undefined,

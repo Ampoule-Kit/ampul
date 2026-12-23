@@ -1,9 +1,10 @@
 import type { CommandDefinition, Invocation } from '../cli/CommandDefinition.ts'
 import { allContainerStates } from '../containers/containerState.ts'
-import { runtimeControlFor } from '../engine/runtimeControl.ts'
-import { listProjects } from '../projects/projectStore.ts'
-import { type HomeAction, type HomeChoice, HomeScreen } from '../ui/screens/HomeScreen.tsx'
-import { showInteractiveScreen } from '../ui/terminal.tsx'
+import { readProjects } from '../projects/projectStore.ts'
+import { ProblemView } from '../ui/components/ProblemView.tsx'
+import { HomeScreen } from '../ui/screens/HomeScreen.tsx'
+import type { HomeAction, HomeChoice } from '../ui/screens/homeChoice.ts'
+import { printElement, showInteractiveScreen } from '../ui/terminal.tsx'
 import { configCommand } from './config.tsx'
 import { showEngineScreen } from './engine.tsx'
 import { newProjectCommand } from './newProject.tsx'
@@ -36,12 +37,13 @@ export async function runHome(): Promise<number> {
   const engine = await connectToEngine(true)
   const [runtimeDescription, control] = await Promise.all([
     describeRuntime(engine),
-    runtimeControlFor(engine),
+    engine.runtimeControl(),
   ])
 
   let focusedProjectName: string | undefined
   while (true) {
-    const projects = listProjects()
+    const { projects, problems } = readProjects()
+    for (const problem of problems) printElement(<ProblemView problem={problem} />)
     const states = await allContainerStates(engine)
     const projectToFocus = focusedProjectName
     const choice = await showInteractiveScreen<HomeChoice>(

@@ -1,5 +1,6 @@
 import os from 'node:os'
 import type { ModuleDefinition } from '../modules/ModuleDefinition.ts'
+import { bytesPerGigabyte } from '../text/sizes.ts'
 import type { ProjectResources, ProjectSettings } from './ProjectSettings.ts'
 
 export interface HostCapacity {
@@ -18,7 +19,6 @@ export const resourceChoices = [2, 4, 6, 8, 10, 12, 14, 16] as const
 
 // How a choice fits this Mac: it fits, it leaves macOS too little, or the Mac doesn't have it.
 export type ResourceFit = 'fits' | 'tight' | 'tooLarge'
-const bytesPerGigabyte = 1024 ** 3
 
 export function hostCapacity(): HostCapacity {
   return {

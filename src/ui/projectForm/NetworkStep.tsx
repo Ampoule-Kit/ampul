@@ -5,10 +5,8 @@ import { Question } from '../components/Question.tsx'
 import { SelectList, type SelectOption } from '../components/SelectList.tsx'
 import type { StepControls } from '../components/Wizard.tsx'
 import { colors, symbols } from '../theme.ts'
+import { networkAccessLabel } from './networkAccessLabel.ts'
 import type { ProjectDraft } from './ProjectDraft.ts'
-
-const machineOnlyLabel = 'Only this machine'
-const withNetworkLabel = 'This machine and devices on your network'
 
 function lanOptionDescription(lanSupport: LanSupport): string {
   if (!lanSupport.available) return lanSupport.reason
@@ -23,13 +21,13 @@ function networkOptions(lanSupport: LanSupport): SelectOption<boolean>[] {
   return [
     {
       value: false,
-      label: machineOnlyLabel,
+      label: networkAccessLabel(false),
       description:
         'Every port an app listens on in the container is forwarded to localhost on this machine, as soon as the app listens.',
     },
     {
       value: true,
-      label: withNetworkLabel,
+      label: networkAccessLabel(true),
       hint: lanSupport.available ? undefined : '(not available here)',
       description: lanOptionDescription(lanSupport),
     },
@@ -91,5 +89,5 @@ export function NetworkStep({
 }
 
 export function describeNetwork(draft: ProjectDraft): string {
-  return draft.lanAccess ? withNetworkLabel : machineOnlyLabel
+  return networkAccessLabel(draft.lanAccess)
 }

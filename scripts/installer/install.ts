@@ -2,11 +2,10 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { environmentVariable } from '../../src/system/environment.ts'
-import { displayPath } from '../../src/system/platform.ts'
+import { displayPath, isWindows } from '../../src/system/platform.ts'
 import {
   builtBinaryPath,
   compareVersions,
-  isWindows,
   type MinimumVersions,
   minimumVersions,
   repositoryRoot,
@@ -94,7 +93,6 @@ function placeBinary(target: string): void {
   const stagedCopy = `${target}.installing`
   fs.copyFileSync(builtBinaryPath, stagedCopy)
   fs.chmodSync(stagedCopy, executablePermissions)
-  fs.rmSync(target, { force: true })
   fs.renameSync(stagedCopy, target)
   success(`Installed ${displayPath(target)}`)
 }

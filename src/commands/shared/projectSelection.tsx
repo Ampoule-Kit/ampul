@@ -4,7 +4,7 @@ import type { ContainerEngine } from '../../engine/ContainerEngine.ts'
 import { Problem } from '../../problems/Problem.ts'
 import { UserCancelled } from '../../problems/UserCancelled.ts'
 import type { ProjectSettings } from '../../projects/ProjectSettings.ts'
-import { listProjects, loadProject } from '../../projects/projectStore.ts'
+import { loadProject, readProjects } from '../../projects/projectStore.ts'
 import { AnsweredQuestion } from '../../ui/components/Question.tsx'
 import { ProjectPicker } from '../../ui/screens/ProjectPicker.tsx'
 import { showInteractiveScreen } from '../../ui/terminal.tsx'
@@ -31,9 +31,9 @@ export async function selectProject({
   const [name] = invocation.positionals
   if (name) return loadProject(name)
 
-  const projects = listProjects()
+  const { projects, problems } = readProjects()
   const [firstProject] = projects
-  if (!firstProject) throw noProjectsYet()
+  if (!firstProject) throw problems[0] ?? noProjectsYet()
   if (!invocation.interactive) {
     throw new Problem(`ampul ${commandName} needs a project name`, {
       explanation: `The projects are: ${projects.map((project) => project.name).join(', ')}.`,

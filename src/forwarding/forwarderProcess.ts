@@ -4,6 +4,7 @@ import { containerName } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { engineFor } from '../engine/engineFactory.ts'
 import { runtimeNames } from '../engine/runtimeNames.ts'
+import { errorMessage } from '../problems/errorMessage.ts'
 import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulSettings } from '../settings/settingsStore.ts'
 import { stopRunningProcesses } from '../system/processes.ts'
@@ -130,10 +131,14 @@ async function forward(
   await session.start()
   const retry = setInterval(() => void session.retryUnavailable(), retryIntervalMilliseconds)
   const settingsCheck = setInterval(() => void session.refreshSettings(), settingsCheckMilliseconds)
-  await watchSockets(engine, container, [], (sockets) => void session.socketsChanged(sockets), log)
-  clearInterval(retry)
-  clearInterval(settingsCheck)
-  await session.close()
+  const onSockets = (sockets: ListeningSocket[]) => void session.socketsChanged(sockets)
+  try {
+    await watchSockets(engine, container, [], onSockets, log)
+  } finally {
+    clearInterval(retry)
+    clearInterval(settingsCheck)
+    await session.close()
+  }
 }
 
 export async function runPortForwarder(args: string[]): Promise<number> {
@@ -151,7 +156,7 @@ export async function runPortForwarder(args: string[]): Promise<number> {
     await forward(engine, projectName, log)
     return 0
   } catch (error) {
-    log(error instanceof Error ? error.message : String(error))
+    log(errorMessage(error))
     return failureExitCode
   } finally {
     releaseLock(projectName)

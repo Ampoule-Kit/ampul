@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { environmentVariable } from '../../src/system/environment.ts'
-import { ampulPaths, homeDirectory } from '../../src/system/platform.ts'
-import { binaryFileName, isWindows } from '../shared/repository.ts'
+import { ampulPaths, homeDirectory, isWindows } from '../../src/system/platform.ts'
+import { binaryFileName } from '../shared/repository.ts'
 
 const versionCheckTimeoutMilliseconds = 10_000
 const ampulVersionOutput = /^ampul \d/
@@ -30,8 +30,10 @@ export function installedVersion(candidate: string): string | undefined {
     encoding: 'utf8',
     timeout: versionCheckTimeoutMilliseconds,
   })
+  // Also when it could not be started at all, and there is no output.
+  if (result.status !== 0) return undefined
   const output = result.stdout.trim()
-  return result.status === 0 && ampulVersionOutput.test(output) ? output : undefined
+  return ampulVersionOutput.test(output) ? output : undefined
 }
 
 export function isAmpulBinary(candidate: string): boolean {

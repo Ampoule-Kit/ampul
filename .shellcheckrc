@@ -1,0 +1,6 @@
+# Scripts without a first line naming their shell are sourced by a bash script.
+shell=bash
+# Files sourced from inside a container are not there when the scripts are checked.
+disable=SC1090,SC1091
+# `sudo command >>log` writes the log as the user on purpose.
+disable=SC2024

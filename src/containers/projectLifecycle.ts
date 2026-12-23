@@ -2,12 +2,24 @@ import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { stopPortForwarding } from '../forwarding/portForwarding.ts'
 import { Problem } from '../problems/Problem.ts'
 import { hostTimeZone } from '../system/platform.ts'
-import { outputLines } from './containerErrors.ts'
+import { outputLines } from '../text/lines.ts'
 import { timeZoneArguments } from './containerRunArguments.ts'
 import { containerCodeDirectory, containerName, containerUser } from './naming.ts'
 
-export async function startContainer(engine: ContainerEngine, projectName: string): Promise<void> {
-  const { exitCode, stderr } = await engine.capture(['start', containerName(projectName)])
+export function startContainer(engine: ContainerEngine, projectName: string): Promise<void> {
+  return bringBack(engine, projectName, 'start')
+}
+
+export function unpauseContainer(engine: ContainerEngine, projectName: string): Promise<void> {
+  return bringBack(engine, projectName, 'unpause')
+}
+
+async function bringBack(
+  engine: ContainerEngine,
+  projectName: string,
+  command: 'start' | 'unpause',
+): Promise<void> {
+  const { exitCode, stderr } = await engine.capture([command, containerName(projectName)])
   if (exitCode === 0) return
   throw new Problem(`The container for '${projectName}' did not start`, {
     outputTail: outputLines(stderr),

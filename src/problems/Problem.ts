@@ -1,3 +1,4 @@
+import { errorMessage } from './errorMessage.ts'
 export interface ProblemFix {
   description: string
   command?: string
@@ -30,7 +31,7 @@ export class Problem extends Error {
 
 export function asProblem(error: unknown): Problem {
   if (error instanceof Problem) return error
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   return new Problem('Something went wrong', {
     explanation: message,
     fixes: [

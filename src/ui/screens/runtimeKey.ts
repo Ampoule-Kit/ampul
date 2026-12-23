@@ -1,4 +1,4 @@
-import type { RuntimeStatus } from '../../engine/runtimeControl.ts'
+import type { RuntimeStatus } from '../../engine/RuntimeControl.ts'
 
 // The key on ampul's home screen that stops and starts the container runtime.
 export const runtimeKey = 'S'

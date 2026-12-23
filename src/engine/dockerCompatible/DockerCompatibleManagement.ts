@@ -1,6 +1,11 @@
 import { cacheLabel, projectLabel } from '../../containers/naming.ts'
-import type { EngineManagement, ManagementCommands } from '../management/EngineManagement.ts'
-import { logLineCount, outputLines } from '../management/EngineManagement.ts'
+import { listedValues } from '../../text/lines.ts'
+import {
+  type EngineManagement,
+  logLineCount,
+  logLines,
+  type ManagementCommands,
+} from '../management/EngineManagement.ts'
 import {
   type ContainerRow,
   type DetailLine,
@@ -23,10 +28,9 @@ import {
   parseDockerStats,
   parseDockerVolumes,
   shortDockerReference,
-  splitTag,
+  splitDockerTag,
   statsFormat,
 } from './dockerOutput.ts'
-import { listPodmanMachines, mebibytesAsGigabytes, usesPodmanMachine } from './podmanMachine.ts'
 
 const shortIdLength = 12
 
@@ -58,6 +62,7 @@ export function dockerContainerRows(
   containers: DockerContainer[],
   stats: DockerStats[],
 ): ContainerRow[] {
+  const statsByName = new Map(stats.map((entry) => [entry.name, entry]))
   return sortContainerRows(
     containers.map((container) => ({
       id: container.name,
@@ -67,7 +72,7 @@ export function dockerContainerRows(
       address: undefined,
       cpus: undefined,
       memoryLimitBytes: undefined,
-      usage: usageText(stats.find((entry) => entry.name === container.name)),
+      usage: usageText(statsByName.get(container.name)),
       projectName: container.labels[projectLabel],
       isBuilder: false,
     })),
@@ -89,7 +94,7 @@ export function dockerImageRows(images: DockerImage[], containers: DockerContain
       }
       return image.tags.map((tag) => ({
         reference: shortDockerReference(tag),
-        ...splitTag(tag),
+        ...splitDockerTag(tag),
         sizeBytes: image.sizeBytes,
         usedBy,
       }))
@@ -122,31 +127,23 @@ export function dockerDiskUsageRows(usage: DockerDiskUsage[]): DiskUsageRow[] {
   }))
 }
 
-function lines(text: string): string[] {
-  return [
-    ...new Set(
-      text
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean),
-    ),
-  ]
-}
-
 // Podman and Docker, which list everything with the same commands.
-export class DockerCompatibleManagement implements EngineManagement {
+export abstract class DockerCompatibleManagement implements EngineManagement {
   readonly sizesEachContainer = false
   readonly hasBootLog = false
   readonly commands: ManagementCommands
-  private readonly engine: DockerCompatibleEngine
+  protected readonly engine: DockerCompatibleEngine
 
-  constructor(engine: DockerCompatibleEngine) {
+  constructor(engine: DockerCompatibleEngine, runtime: 'podman' | 'docker') {
     this.engine = engine
-    this.commands = dockerCommands(engine.runtime === 'docker' ? 'docker' : 'podman')
+    this.commands = dockerCommands(runtime)
   }
 
-  get place(): string {
-    return usesPodmanMachine(this.engine) ? 'the Podman machine' : 'this machine'
+  abstract readonly place: string
+
+  // Details besides the versions, such as the virtual machine the engine runs in.
+  protected extraDetails(): Promise<DetailLine[]> {
+    return Promise.resolve([])
   }
 
   // Passed around on its own, so it keeps its engine.
@@ -157,7 +154,7 @@ export class DockerCompatibleManagement implements EngineManagement {
   private async inspectAll(list: string[], inspect: string[]): Promise<string | undefined> {
     const listed = await this.engine.capture(list)
     if (listed.exitCode !== 0) throw new Error(listed.stderr.trim() || 'The runtime did not answer')
-    const identifiers = lines(listed.stdout)
+    const identifiers = [...new Set(listedValues(listed.stdout))]
     if (identifiers.length === 0) return undefined
     // One may be gone between the two commands; the others are still printed.
     return (await this.engine.capture([...inspect, ...identifiers])).stdout
@@ -217,30 +214,18 @@ export class DockerCompatibleManagement implements EngineManagement {
   }
 
   async loadDetails(): Promise<DetailLine[]> {
-    const [client, server] = await Promise.all([
+    const [client, server, extraDetails] = await Promise.all([
       this.engine.clientVersion(),
       this.engine.capture(['version', '--format', '{{.Server.Version}}']),
+      this.extraDetails(),
     ])
     const serverVersion = server.exitCode === 0 ? server.stdout.trim() : ''
-    const details: DetailLine[] = [
-      {
-        text: `Client ${client}${serverVersion ? ` · engine ${serverVersion}` : ''}`,
-        isProblem: false,
-      },
-    ]
-    if (usesPodmanMachine(this.engine)) {
-      for (const machine of await listPodmanMachines(this.engine)) {
-        details.push({
-          text: `Machine ${machine.name}${machine.isDefault ? ' (default)' : ''}: ${machine.cpus} CPUs, ${mebibytesAsGigabytes(machine.memoryMebibytes)} memory, ${machine.isRunning ? 'running' : machine.isStarting ? 'starting' : 'stopped'}`,
-          isProblem: false,
-        })
-      }
-    }
-    return details
+    const versions = `Client ${client}${serverVersion ? ` · engine ${serverVersion}` : ''}`
+    return [{ text: versions, isProblem: false }, ...extraDetails]
   }
 
   async readLogs(id: string): Promise<string[]> {
     const { stdout, stderr } = await this.engine.capture(this.commands.containerLogs(id, false))
-    return outputLines(stdout, stderr)
+    return logLines(stdout, stderr)
   }
 }

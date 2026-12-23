@@ -1,7 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { type BaseImage, baseImageFileName, baseImageFileSchema } from '../catalog/baseImage.ts'
-import { catalogPath } from '../catalog/catalogDirectory.ts'
 import type { ModuleInstall } from '../modules/ModuleDefinition.ts'
 import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulPaths } from '../system/platform.ts'
@@ -11,16 +9,11 @@ const downloadCacheMount = '--mount=type=cache,target=/var/cache/ampul'
 const homePlaceholder = '{home}'
 const installedModulesFile = '/opt/ampul/installed-modules'
 
-export function baseImage(): BaseImage {
-  const file = fs.readFileSync(catalogPath('image', baseImageFileName), 'utf8')
-  return baseImageFileSchema.parse(JSON.parse(file))
-}
-
 function readImageFile(name: string): string {
   return fs.readFileSync(resourcePath('image', name), 'utf8').trim()
 }
 
-export function installCommand(install: ModuleInstall): string {
+function installCommand(install: ModuleInstall): string {
   const versionArgument = install.hasVersionChoice ? ` ${install.versionId}` : ''
   return `/opt/ampul/install-module.sh ${install.id}${versionArgument}`
 }

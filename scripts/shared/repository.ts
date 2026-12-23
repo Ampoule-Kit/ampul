@@ -1,9 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { isWindows } from '../../src/system/platform.ts'
 
 export const repositoryRoot = path.resolve(import.meta.dirname, '..', '..')
-export const isWindows = process.platform === 'win32'
-export const isMacOS = process.platform === 'darwin'
 export const binaryFileName = isWindows ? 'ampul.exe' : 'ampul'
 export const builtBinaryPath = path.join(repositoryRoot, 'dist', binaryFileName)
 

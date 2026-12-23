@@ -1,4 +1,6 @@
+import { errorMessage } from '../problems/errorMessage.ts'
 import { Problem } from '../problems/Problem.ts'
+import { parseJson } from '../system/json.ts'
 import { isSignedByAny, parseCatalogBundle, sha256 } from './catalogBundle.ts'
 import { installedCatalog } from './catalogDirectory.ts'
 import {
@@ -43,7 +45,7 @@ async function fetchOrFail(what: string, url: string): Promise<Response> {
   try {
     return await fetch(url, { signal: AbortSignal.timeout(downloadTimeoutMilliseconds) })
   } catch (error) {
-    throw downloadFailed(what, url, error instanceof Error ? error.message : String(error))
+    throw downloadFailed(what, url, errorMessage(error))
   }
 }
 
@@ -66,12 +68,7 @@ async function fetchCatalogIndex(): Promise<CatalogIndex> {
     throw downloadFailed('the list of module catalogs', url, `${response.status}`)
   }
   const content = Buffer.from(await response.arrayBuffer())
-  let json: unknown
-  try {
-    json = JSON.parse(content.toString('utf8'))
-  } catch {
-    json = undefined
-  }
+  const json = parseJson(content.toString('utf8'))
   const parsed = catalogIndexSchema.safeParse(json)
   if (!parsed.success) throw downloadFailed('the list of module catalogs', url, 'it is not valid')
   return parsed.data
@@ -86,14 +83,13 @@ function untrustedCatalog(id: string, reason: string): Problem {
 
 async function downloadCatalog(entry: CatalogIndexEntry) {
   const tag = catalogTag(entry.id)
-  const content = await download(
-    `module catalog ${entry.id}`,
-    releaseAssetUrl(tag, catalogBundleFileName),
-  )
-  const signature = await download(
-    `the signature of catalog ${entry.id}`,
-    releaseAssetUrl(tag, catalogSignatureFileName),
-  )
+  const [content, signature] = await Promise.all([
+    download(`module catalog ${entry.id}`, releaseAssetUrl(tag, catalogBundleFileName)),
+    download(
+      `the signature of catalog ${entry.id}`,
+      releaseAssetUrl(tag, catalogSignatureFileName),
+    ),
+  ])
   if (sha256(content) !== entry.sha256) {
     throw untrustedCatalog(entry.id, 'Its checksum does not match the list of catalogs.')
   }

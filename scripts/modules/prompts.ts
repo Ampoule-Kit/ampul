@@ -8,7 +8,7 @@ export function closePrompts(): void {
   process.stdin.destroy()
 }
 
-export async function ask(question: string, defaultAnswer = ''): Promise<string> {
+async function ask(question: string, defaultAnswer = ''): Promise<string> {
   const suffix = defaultAnswer ? ` [${defaultAnswer}]` : ''
   process.stdout.write(`${question}${suffix}: `)
   const nextLine = await answeredLines.next()

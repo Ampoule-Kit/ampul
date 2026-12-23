@@ -4,16 +4,16 @@ import type { EngineManagement } from '../../../engine/management/EngineManageme
 import type { DetailLine, DiskUsageRow } from '../../../engine/management/inventory.ts'
 import {
   type RuntimeControl,
+  type RuntimePower,
   type RuntimeStatus,
   stepText,
   stopCommandText,
-} from '../../../engine/runtimeControl.ts'
+} from '../../../engine/RuntimeControl.ts'
 import { Description } from '../../components/Description.tsx'
 import { useLiveData } from '../../components/useLiveData.ts'
-import { colors, symbols } from '../../theme.ts'
+import { runtimeStatusColors, runtimeStatusSymbol } from '../../runtimeStatusDisplay.ts'
+import { colors } from '../../theme.ts'
 import { CommandFooter, type ScreenAction, useScreenActions } from './engineActions.tsx'
-
-export type RuntimePower = 'stop' | 'start' | 'restart'
 
 interface RuntimeState {
   status: RuntimeStatus
@@ -43,7 +43,7 @@ function runningList(running: string[]): string[] {
     : ['No container is running now']
 }
 
-export function runtimeActions(
+function runtimeActions(
   state: RuntimeState,
   engine: ContainerEngine,
   control: RuntimeControl,
@@ -122,19 +122,13 @@ function UsageLine({ label, total, size, reclaimable }: Record<string, string>) 
   )
 }
 
-const statusColors = {
-  running: colors.success,
-  starting: colors.warning,
-  stopped: colors.danger,
-} as const
-
 function RuntimeDetails({ state, control }: { state: RuntimeState; control: RuntimeControl }) {
   const { status, details, diskUsage } = state
   return (
     <Box flexDirection="column" marginTop={1}>
       <Text>
-        <Text color={statusColors[status]}>
-          {status === 'running' ? symbols.running : symbols.stopped} {status}
+        <Text color={runtimeStatusColors[status]}>
+          {runtimeStatusSymbol(status)} {status}
         </Text>
         <Text color={colors.muted}>
           {'  '}

@@ -1,6 +1,6 @@
 const validProjectName = /^[a-z0-9][a-z0-9-]*$/
 
-function isValidProjectName(name: string): boolean {
+export function isValidProjectName(name: string): boolean {
   return validProjectName.test(name)
 }
 

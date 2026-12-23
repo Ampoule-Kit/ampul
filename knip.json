@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "src/**/*.test.ts",
+    "scripts/*/{buildBinary,catalogRelease,install,uninstall,addModule,updateVersion}.ts",
+    ".claude/skills/**/*.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "scripts/**/*.{ts,mjs}"
+  ],
+  "ignoreBinaries": [
+    "strip",
+    "jq",
+    "shellcheck"
+  ]
+}

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { AppleContainerEngine } from '../../../engine/apple/AppleContainerEngine.ts'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
 import type { EngineManagement } from '../../../engine/management/EngineManagement.ts'
-import type { RuntimeControl } from '../../../engine/runtimeControl.ts'
+import type { RuntimeControl, RuntimePower } from '../../../engine/RuntimeControl.ts'
 import { Header } from '../../components/Header.tsx'
 import { Question } from '../../components/Question.tsx'
 import { RuntimeChip } from '../../components/RuntimeChip.tsx'
@@ -13,7 +13,7 @@ import type { Finish } from '../../terminal.tsx'
 import { BuilderSection } from './BuilderSection.tsx'
 import { ContainersSection } from './ContainersSection.tsx'
 import { ImagesSection } from './ImagesSection.tsx'
-import { type RuntimePower, RuntimeSection } from './RuntimeSection.tsx'
+import { RuntimeSection } from './RuntimeSection.tsx'
 import { VolumesSection } from './VolumesSection.tsx'
 
 export type EngineSection = 'containers' | 'images' | 'volumes' | 'builder' | 'runtime'
@@ -38,7 +38,7 @@ interface SectionOption {
   description: string
 }
 
-export function engineSections(engine: ContainerEngine, place: string): SectionOption[] {
+function engineSections(engine: ContainerEngine, place: string): SectionOption[] {
   const sections: SectionOption[] = [
     {
       value: 'containers',

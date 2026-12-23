@@ -10,11 +10,19 @@ import {
   type ContainerRunContext,
   type ImageBuildCommand,
   type LabelledContainer,
+  type Reachability,
   type ResourceKind,
+  reachabilityTimeoutMilliseconds,
   type TunnelAddress,
   type VolumeSpecification,
 } from '../ContainerEngine.ts'
+import type { EngineFault, HealthCheck } from '../engineDiagnosis.ts'
+import type { EngineManagement } from '../management/EngineManagement.ts'
+import type { RuntimeControl } from '../RuntimeControl.ts'
 import { builderState, recommendedBuilderResources, stopBuilder } from './appleBuilder.ts'
+import { appleControl } from './appleControl.ts'
+import { appleHealthChecks } from './appleHealth.ts'
+import { AppleManagement } from './appleManagement.ts'
 import {
   type AppleContainer,
   type AppleSystemStatus,
@@ -25,9 +33,7 @@ import {
   parseVolumes,
   shortImageReference,
 } from './appleOutput.ts'
-
-const reachabilityTimeoutMilliseconds = 20_000
-const versionPattern = /version ([\w.+-]+)/i
+import { diagnoseAppleEngine } from './appleReadiness.ts'
 
 // Apple's container, which runs each container in its own small virtual machine on macOS.
 export class AppleContainerEngine extends ContainerEngine {
@@ -48,11 +54,6 @@ export class AppleContainerEngine extends ContainerEngine {
     return attached
   }
 
-  async clientVersion(): Promise<string> {
-    const { stdout } = await this.capture(['--version'])
-    return versionPattern.exec(stdout)?.[1] ?? 'unknown version'
-  }
-
   async systemStatus(): Promise<{ status: AppleSystemStatus; errorOutput: string }> {
     const { stdout, stderr } = await this.capture(['system', 'status', '--format', 'json'], {
       timeoutMilliseconds: reachabilityTimeoutMilliseconds,
@@ -60,9 +61,25 @@ export class AppleContainerEngine extends ContainerEngine {
     return { status: parseSystemStatus(stdout), errorOutput: stderr.trim() }
   }
 
-  async reachability(): Promise<{ reachable: boolean; errorOutput: string }> {
+  async reachability(): Promise<Reachability> {
     const { status, errorOutput } = await this.systemStatus()
     return { reachable: status.running, errorOutput: errorOutput || `status: ${status.status}` }
+  }
+
+  diagnose(): Promise<EngineFault | undefined> {
+    return diagnoseAppleEngine(this)
+  }
+
+  healthChecks(): Promise<HealthCheck[]> {
+    return appleHealthChecks(this)
+  }
+
+  runtimeControl(): Promise<RuntimeControl> {
+    return Promise.resolve(appleControl(this))
+  }
+
+  management(): EngineManagement {
+    return new AppleManagement(this)
   }
 
   async inspect(container: string): Promise<AppleContainer | undefined> {
@@ -176,12 +193,14 @@ export class AppleContainerEngine extends ContainerEngine {
       .map((volume) => volume.name)
   }
 
-  async removeImages(identifiers: string[]): Promise<void> {
-    if (identifiers.length > 0) await this.capture(['image', 'rm', '--force', ...identifiers])
+  removeImages(identifiers: string[]): Promise<string[]> {
+    return this.remove(['image', 'rm', '--force'], identifiers)
   }
 
   // One at a time, so a volume that is missing or in use does not keep the others.
-  async removeVolumes(names: string[]): Promise<void> {
-    for (const name of names) await this.capture(['volume', 'rm', name])
+  async removeVolumes(names: string[]): Promise<string[]> {
+    const failures: string[] = []
+    for (const name of names) failures.push(...(await this.remove(['volume', 'rm'], [name])))
+    return failures
   }
 }

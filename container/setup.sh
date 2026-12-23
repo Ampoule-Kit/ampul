@@ -145,7 +145,7 @@ link_host_git_config() {
 }
 
 link_host_ssh() {
-  local host_ssh=$HOST_DIR/ssh entry name
+  local host_ssh=$HOST_DIR/ssh entry name host_config
   [ -d "$host_ssh" ] || return 0
   step "Using the host's SSH keys and config"
   mkdir -p "$HOME/.ssh"
@@ -169,7 +169,8 @@ link_host_ssh() {
   if [ -f "$host_ssh/config" ]; then
     {
       echo "IgnoreUnknown UseKeychain"
-      sed "s#$HOST_HOME/#$HOME/#g" "$host_ssh/config"
+      host_config=$(<"$host_ssh/config")
+      printf '%s\n' "${host_config//"$HOST_HOME/"/"$HOME/"}"
     } >"$HOME/.ssh/config"
     chmod 600 "$HOME/.ssh/config"
   fi

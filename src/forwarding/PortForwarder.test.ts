@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import net from 'node:net'
 import { afterEach, describe, it } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
 import { type ForwardingReport, PortForwarder } from './PortForwarder.ts'
 
 const token = 'secret'
@@ -132,5 +134,49 @@ describe('PortForwarder', () => {
     await closeServer(taken)
     await forwarder.retryUnavailable()
     assert.deepEqual(reports.at(-1), { forwarded: [port], unavailable: [] })
+  })
+  it('stops forwarding a port without waiting for its open connections', async () => {
+    const reports: ForwardingReport[] = []
+    const forwarder = await startForwarder([], reports)
+    const port = await freePort()
+    await forwarder.update(new Map([[port, '127.0.0.1']]))
+
+    const socket = net.connect({ port, host: '127.0.0.1' })
+    cleanups.push(() => Promise.resolve(socket.destroy()))
+    socket.write('hello')
+    await once(socket, 'data')
+
+    await forwarder.update(new Map())
+    assert.deepEqual(reports.at(-1), { forwarded: [], unavailable: [] })
+    socket.write('again')
+    await once(socket, 'data')
+  })
+
+  it('delivers everything to a slow client after the container side has closed', async () => {
+    const size = 8 * 1024 * 1024
+    const tunnel = await listenOnFreePort((socket) => {
+      socket.resume()
+      socket.end(Buffer.alloc(size, 'x'))
+    })
+    cleanups.push(() => closeServer(tunnel))
+    const forwarder = new PortForwarder({
+      tunnel: { host: '127.0.0.1', port: portOf(tunnel), token },
+      onChange: () => {},
+      log: () => {},
+    })
+    cleanups.push(() => forwarder.close())
+    const port = await freePort()
+    await forwarder.update(new Map([[port, '127.0.0.1']]))
+
+    const socket = net.connect({ port, host: '127.0.0.1' })
+    await once(socket, 'connect')
+    socket.end()
+    await setTimeout(100)
+    let received = 0
+    socket.on('data', (data) => {
+      received += data.length
+    })
+    await once(socket, 'close')
+    assert.equal(received, size)
   })
 })

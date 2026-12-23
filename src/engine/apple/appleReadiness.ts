@@ -2,13 +2,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { Problem } from '../../problems/Problem.ts'
 import { displayPath, homeDirectory } from '../../system/platform.ts'
+import { outputLines } from '../../text/lines.ts'
+import type { EngineFault } from '../engineDiagnosis.ts'
 import type { AppleContainerEngine } from './AppleContainerEngine.ts'
 import type { AppleSystemStatus } from './appleOutput.ts'
 
 export const startServiceCommand = ['container', 'system', 'start', '--enable-kernel-install']
 export const installKernelCommand = ['container', 'system', 'kernel', 'set', '--recommended']
 
-const serviceExplanation =
+export const serviceExplanation =
   'Apple’s container runs each container in its own small virtual machine, managed by a service that runs in the background on your Mac.'
 
 const defaultAppRoot = path.join(
@@ -35,19 +37,11 @@ export function hasDefaultKernel(status: AppleSystemStatus): boolean {
   return fs.existsSync(defaultKernelPath(status))
 }
 
-export interface AppleDiagnosis {
-  problem: Problem
-  repair: { offer: string; progressTitle: string; command: string[] }
-}
-
-export function stoppedServiceDiagnosis(
-  status: AppleSystemStatus,
-  errorOutput: string,
-): AppleDiagnosis {
+function stoppedServiceDiagnosis(status: AppleSystemStatus, errorOutput: string): EngineFault {
   return {
     problem: new Problem('Apple’s container service is not running', {
       explanation: `${serviceExplanation} It is ${status.status === 'unknown' ? 'not answering' : `not running (container system status says ${status.status})`}.`,
-      outputTail: errorOutput ? errorOutput.split('\n') : [],
+      outputTail: outputLines(errorOutput),
       fixes: [
         {
           description: 'Start it, installing the Linux kernel it needs if it is missing',
@@ -63,7 +57,7 @@ export function stoppedServiceDiagnosis(
   }
 }
 
-export function missingKernelDiagnosis(status: AppleSystemStatus): AppleDiagnosis {
+function missingKernelDiagnosis(status: AppleSystemStatus): EngineFault {
   return {
     problem: new Problem('Apple’s container has no Linux kernel', {
       explanation: `Each container boots a Linux kernel in its virtual machine, and there is none at ${displayPath(defaultKernelPath(status))}.`,
@@ -84,7 +78,7 @@ export function missingKernelDiagnosis(status: AppleSystemStatus): AppleDiagnosi
 
 export async function diagnoseAppleEngine(
   engine: AppleContainerEngine,
-): Promise<AppleDiagnosis | undefined> {
+): Promise<EngineFault | undefined> {
   const { status, errorOutput } = await engine.systemStatus()
   if (!status.running) return stoppedServiceDiagnosis(status, errorOutput)
   if (!hasDefaultKernel(status)) return missingKernelDiagnosis(status)

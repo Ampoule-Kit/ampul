@@ -1,5 +1,3 @@
-import { Box, Text, useInput } from 'ink'
-import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
 import type { EngineManagement } from '../../../engine/management/EngineManagement.ts'
 import {
   describeImage,
@@ -8,12 +6,11 @@ import {
   type ImageRow,
   unusedImages,
 } from '../../../engine/management/inventory.ts'
-import { Description } from '../../components/Description.tsx'
-import { useListNavigation } from '../../components/useListNavigation.ts'
-import { useLiveData } from '../../components/useLiveData.ts'
+import { pluralize } from '../../../text/prose.ts'
 import { colors } from '../../theme.ts'
-import { CommandFooter, type ScreenAction, useScreenActions } from './engineActions.tsx'
-import { Table, type TableRow } from './Table.tsx'
+import { inUseRefusal, type ScreenAction } from './engineActions.tsx'
+import { InventorySection, type SectionProps } from './InventorySection.tsx'
+import type { TableColumn, TableRow } from './Table.tsx'
 
 function tableRow(row: ImageRow): TableRow {
   const inUse = row.usedBy.length > 0
@@ -31,7 +28,7 @@ function tableRow(row: ImageRow): TableRow {
   }
 }
 
-export function imageActions(
+function imageActions(
   rows: ImageRow[],
   focused: ImageRow | undefined,
   management: EngineManagement,
@@ -45,10 +42,7 @@ export function imageActions(
       key: 'd',
       label: 'delete',
       commands: [commands.deleteImage(name)],
-      refusal:
-        focused.usedBy.length > 0
-          ? `${name} is in use by ${focused.usedBy.join(', ')}. Delete ${focused.usedBy.length === 1 ? 'that container' : 'those containers'} first.`
-          : undefined,
+      refusal: inUseRefusal(name, focused.usedBy),
       confirmation: {
         title: `Delete the image ${name}?`,
         removes: [describeImage(focused)],
@@ -85,68 +79,30 @@ export function imageActions(
   return actions
 }
 
-export function ImagesSection({
-  engine,
-  management,
-  onBack,
-}: {
-  engine: ContainerEngine
-  management: EngineManagement
-  onBack: () => void
-}) {
-  const { data: rows, error, refresh } = useLiveData(() => management.loadImages())
-  const actions = useScreenActions(engine, management.commandText, refresh)
-  const list = rows ?? []
-  const navigation = useListNavigation(Math.max(list.length, 1))
-  const focusedIndex = Math.min(navigation.focusedIndex, Math.max(list.length - 1, 0))
-  const focused = list[focusedIndex]
-  const available = imageActions(list, focused, management)
+const columns: TableColumn[] = [
+  { title: 'NAME', width: 44 },
+  { title: 'TAG', width: 14 },
+  { title: 'SIZE', width: 10 },
+  { title: 'IN USE', width: 34 },
+]
 
-  useInput(
-    (input, key) => {
-      if (navigation.handleNavigationKey(input, key)) return
-      if (key.escape || input === 'q') {
-        onBack()
-        return
-      }
-      const action = available.find((candidate) => candidate.key === input)
-      if (action) actions.start(action)
-    },
-    { isActive: !actions.busy },
-  )
+function explanation(rows: ImageRow[]): string {
+  const totalBytes = rows.reduce((total, row) => total + (row.sizeBytes ?? 0), 0)
+  return `${pluralize(rows.length, 'image')}, ${formatBytes(totalBytes)}. ampul names each project’s image ampul-<project>.`
+}
 
-  const totalBytes = list.reduce((total, row) => total + (row.sizeBytes ?? 0), 0)
+export function ImagesSection(props: SectionProps) {
+  const { management } = props
   return (
-    <Box flexDirection="column">
-      <Text bold>Images</Text>
-      <Text color={colors.muted}>
-        {list.length} images, {formatBytes(totalBytes)}. ampul names each project’s image
-        ampul-&lt;project&gt;.
-      </Text>
-      {rows === undefined && !error ? (
-        <Text color={colors.muted}>Loading…</Text>
-      ) : (
-        <Table
-          columns={[
-            { title: 'NAME', width: 44 },
-            { title: 'TAG', width: 14 },
-            { title: 'SIZE', width: 10 },
-            { title: 'IN USE', width: 34 },
-          ]}
-          rows={list.map(tableRow)}
-          focusedIndex={focusedIndex}
-          empty="There are no images."
-        />
-      )}
-      {error && <Description color={colors.danger}>{error}</Description>}
-      {actions.view}
-      {!actions.busy && (
-        <CommandFooter
-          actions={available}
-          extra={[['↑↓', 'move']]}
-          commandText={management.commandText}
-        />
-      )}
-    </Box>
+    <InventorySection
+      {...props}
+      title="Images"
+      explanation={explanation}
+      columns={columns}
+      empty="There are no images."
+      load={() => management.loadImages()}
+      tableRow={tableRow}
+      actionsFor={(rows, focused) => imageActions(rows, focused, management)}
+    />
   )
 }

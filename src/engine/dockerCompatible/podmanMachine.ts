@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { parseJsonList } from '../../system/json.ts'
 import { isLinux } from '../../system/platform.ts'
 import type { ContainerEngine } from '../ContainerEngine.ts'
 
@@ -11,18 +12,24 @@ export interface PodmanMachine {
   cpus: number
 }
 
-const podmanMachineListSchema = z.array(
-  z.object({
-    Name: z.string(),
-    Default: z.boolean(),
-    Running: z.boolean(),
-    Starting: z.boolean(),
-    Memory: z.coerce.number(),
-    CPUs: z.number(),
-  }),
-)
+const podmanMachineSchema = z.object({
+  Name: z.string(),
+  Default: z.boolean(),
+  Running: z.boolean(),
+  Starting: z.boolean(),
+  Memory: z.coerce.number(),
+  CPUs: z.number(),
+})
 
 export const recommendedMachineMemoryMebibytes = 4096
+export const createMachineCommand = [
+  'podman',
+  'machine',
+  'init',
+  '--memory',
+  String(recommendedMachineMemoryMebibytes),
+  '--now',
+]
 const bytesPerMebibyte = 1024 * 1024
 const mebibytesPerGibibyte = 1024
 const defaultMachineMarker = /\*$/
@@ -31,16 +38,13 @@ export function mebibytesAsGigabytes(mebibytes: number): string {
   return `${Math.round((mebibytes / mebibytesPerGibibyte) * 10) / 10} GB`
 }
 
-export function usesPodmanMachine(engine: ContainerEngine): boolean {
-  return engine.runtime === 'podman' && !isLinux
-}
+// Podman runs containers itself on Linux, and in a virtual machine everywhere else.
+export const usesPodmanMachine = !isLinux
 
 export async function listPodmanMachines(engine: ContainerEngine): Promise<PodmanMachine[]> {
   const { exitCode, stdout } = await engine.capture(['machine', 'list', '--format', 'json'])
-  if (exitCode !== 0 || !stdout.trim()) return []
-  const parsed = podmanMachineListSchema.safeParse(JSON.parse(stdout))
-  if (!parsed.success) return []
-  return parsed.data.map((entry) => ({
+  if (exitCode !== 0) return []
+  return parseJsonList(stdout, podmanMachineSchema).map((entry) => ({
     name: entry.Name.replace(defaultMachineMarker, ''),
     isDefault: entry.Default,
     isRunning: entry.Running,

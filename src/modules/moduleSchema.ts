@@ -20,7 +20,7 @@ const requirement = z
     'name a module by its id, or one of its versions as <module>@<version>',
   )
 
-export const latestVersionSchema = z.strictObject({
+const latestVersionSchema = z.strictObject({
   url: z.url({ protocol: /^https$/ }),
   match: z.string().min(1),
 })
@@ -30,7 +30,7 @@ const commandLinkSchema = z.union([
   z.strictObject({ path: z.string().min(1), as: z.string().min(1) }),
 ])
 
-export const moduleDownloadSchema = z
+const moduleDownloadSchema = z
   .strictObject({
     name: z.string().min(1).optional(),
     version: z.string().min(1).optional(),
@@ -48,19 +48,19 @@ export const moduleDownloadSchema = z
     message: 'every download needs a sha256 or sha512 checksum for both architectures',
   })
 
-export const moduleVolumeSchema = z.strictObject({
+const moduleVolumeSchema = z.strictObject({
   name: simpleName,
   path: z.string().startsWith('/'),
   contents: z.string().min(1),
 })
 
-export const moduleContainerSchema = z.strictObject({
+const moduleContainerSchema = z.strictObject({
   privileged: z.boolean().optional(),
   volumes: z.array(moduleVolumeSchema).optional(),
   memoryGigabytes: z.int().min(1).optional(),
 })
 
-export const moduleVersionSchema = z.strictObject({
+const moduleVersionSchema = z.strictObject({
   id: versionId,
   label: z.string().min(1).optional(),
   version: z.string().min(1).optional(),
@@ -160,7 +160,6 @@ export type LatestVersionSource = z.infer<typeof latestVersionSchema>
 export type ModuleVolume = z.infer<typeof moduleVolumeSchema>
 export type ModuleDownload = z.infer<typeof moduleDownloadSchema>
 export type ModuleFileSource = z.infer<typeof moduleFileSourceSchema>
-export type ModuleVersionSource = z.infer<typeof moduleVersionSchema>
 export type ModuleFile = z.infer<typeof moduleFileSchema>
 export type ModuleCatalogFile = z.infer<typeof moduleCatalogFileSchema>
 

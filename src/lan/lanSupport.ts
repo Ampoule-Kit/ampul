@@ -1,6 +1,7 @@
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
-import { type ModuleSelection, privilegedModuleLabels } from '../modules/moduleSelection.ts'
+import { privilegedModuleLabels } from '../modules/moduleSelection.ts'
+import type { ModuleSelection } from '../modules/resolveSelection.ts'
 import type { ProblemFix } from '../problems/Problem.ts'
 import { isLinux, isMacOS } from '../system/platform.ts'
 import { joinInProse } from '../text/prose.ts'
@@ -9,7 +10,7 @@ import { joinInProse } from '../text/prose.ts'
 // machine, opens single ports on this machine and leads them to the container, so ports open
 // and close while the container runs. On Linux, the container shares this machine's network,
 // so every port an app listens on at all addresses belongs to this machine itself.
-export type LanMode = 'gvproxy' | 'shared-network'
+type LanMode = 'gvproxy' | 'shared-network'
 
 export type LanSupport =
   | { available: true; mode: LanMode }
@@ -24,7 +25,7 @@ function unavailable(reason: string, fixes: ProblemFix[] = []): LanSupport {
 
 // Apple's container puts each container on a private network of this Mac, and forwards no port
 // in a way that keeps the address of the device that connects.
-export const appleContainerSupport: LanSupport = unavailable(
+const appleContainerSupport: LanSupport = unavailable(
   'LAN access is not available with Apple container. It gives each container an address only this Mac can reach, and has no way to share a port with your network that keeps the address of the device that connects.',
   [
     {

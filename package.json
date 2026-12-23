@@ -19,10 +19,12 @@
     "modules:add": "node scripts/modules/addModule.ts",
     "typecheck": "tsc",
     "lint": "oxlint --type-aware --deny-warnings",
+    "lint:shell": "node scripts/checks/lintShell.ts",
+    "lint:unused": "knip",
     "format": "biome check --write",
     "format:check": "biome check",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
-    "validate": "npm run typecheck && npm run lint && npm run format:check && npm run test"
+    "validate": "npm run typecheck && npm run lint && npm run lint:unused && npm run lint:shell && npm run format:check && npm run test"
   },
   "dependencies": {
     "chalk": "^6.0.1",
@@ -36,6 +38,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "esbuild": "^0.28.2",
+    "knip": "^6.57.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
     "tsx": "^4.23.15",

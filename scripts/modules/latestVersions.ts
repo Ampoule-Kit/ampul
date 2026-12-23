@@ -5,6 +5,8 @@ import type {
   ModuleDownload,
   ModuleFileSource,
 } from '../../src/modules/moduleSchema.ts'
+import { errorMessage } from '../../src/problems/errorMessage.ts'
+import { githubHeaders } from '../shared/github.ts'
 
 export interface VersionTarget {
   name: string
@@ -46,7 +48,7 @@ function lookupFor(
   return download ? githubLookup(module, download) : undefined
 }
 
-interface PinScope {
+export interface PinScope {
   version?: string | undefined
   latestVersion?: LatestVersionSource | undefined
   downloads?: ModuleDownload[] | undefined
@@ -159,22 +161,22 @@ export function versionFromTag(tag: string, tagTemplate: string): string | undef
   return new RegExp(`^${pattern}$`).exec(tag)?.[1]
 }
 
-async function fetchText(url: string, headers: Record<string, string> = {}): Promise<string> {
+const pages = new Map<string, Promise<string>>()
+
+// Several versions of a module can look at one page, which is then read once.
+function fetchText(url: string): Promise<string> {
+  const page = pages.get(url) ?? fetchPage(url)
+  pages.set(url, page)
+  return page
+}
+
+async function fetchPage(url: string): Promise<string> {
+  const headers = url.startsWith('https://api.github.com/') ? githubHeaders() : {}
   const response = await fetch(url, { headers, redirect: 'follow' }).catch((error: unknown) => {
-    throw new Error(
-      `Could not reach ${url}: ${error instanceof Error ? error.message : String(error)}`,
-    )
+    throw new Error(`Could not reach ${url}: ${errorMessage(error)}`)
   })
   if (!response.ok) throw new Error(`Could not read ${url}: HTTP ${response.status}`)
   return response.text()
-}
-
-function githubHeaders(): Record<string, string> {
-  const token = process.env['GITHUB_TOKEN']
-  return {
-    Accept: 'application/vnd.github+json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
 }
 
 export async function latestVersion(target: VersionTarget): Promise<string> {
@@ -191,7 +193,7 @@ export async function latestVersion(target: VersionTarget): Promise<string> {
     return version
   }
   const url = `https://api.github.com/repos/${lookup.repository}/releases/latest`
-  const release = releaseSchema.parse(JSON.parse(await fetchText(url, githubHeaders())))
+  const release = releaseSchema.parse(JSON.parse(await fetchText(url)))
   const version = versionFromTag(release.tag_name, lookup.tagTemplate)
   if (!version) {
     throw new Error(

@@ -1,6 +1,8 @@
 import { Box, Text } from 'ink'
 import { useState } from 'react'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
+import { errorMessage } from '../../../problems/errorMessage.ts'
+import { outputLines } from '../../../text/lines.ts'
 import { ConfirmPrompt } from '../../components/ConfirmPrompt.tsx'
 import { Description } from '../../components/Description.tsx'
 import { type KeyHint, KeyHints } from '../../components/KeyHints.tsx'
@@ -34,14 +36,40 @@ export interface ActionState {
   view: React.ReactNode
 }
 
+const shownFailureLines = 4
+
 export type CommandText = (args: readonly string[]) => string
 
-export function actionHints(actions: ScreenAction[]): KeyHint[] {
+function actionHints(actions: ScreenAction[]): KeyHint[] {
   return actions.map((action) => [action.key, action.label])
 }
 
-export function shownCommands(action: ScreenAction, commandText: CommandText): string {
+function shownCommands(action: ScreenAction, commandText: CommandText): string {
   return action.shown ?? action.commands.map((command) => commandText(command)).join(' && ')
+}
+
+export function inUseRefusal(name: string, usedBy: string[]): string | undefined {
+  if (usedBy.length === 0) return undefined
+  const containers = usedBy.length === 1 ? 'that container' : 'those containers'
+  return `${name} is in use by ${usedBy.join(', ')}. Delete ${containers} first.`
+}
+
+// Runs the commands of an action until one fails. Returns what to tell the person.
+async function runCommands(
+  engine: ContainerEngine,
+  action: ScreenAction,
+  commandText: CommandText,
+): Promise<Notice> {
+  for (const command of action.commands) {
+    const { exitCode, stdout, stderr } = await engine.capture(command)
+    if (exitCode === 0) continue
+    const output = outputLines(stderr || stdout).slice(-shownFailureLines)
+    return {
+      text: [`${commandText(command)} failed:`, ...output].join('\n'),
+      color: colors.danger,
+    }
+  }
+  return { text: action.done, color: colors.success }
 }
 
 export function useScreenActions(
@@ -61,24 +89,14 @@ export function useScreenActions(
     }
     setRunning(action)
     setNotice(undefined)
-    void (async () => {
-      for (const command of action.commands) {
-        const { exitCode, stdout, stderr } = await engine.capture(command)
-        if (exitCode !== 0) {
-          const output = (stderr || stdout).trim().split('\n').slice(-4).join('\n')
-          setNotice({
-            text: `${commandText(command)} failed:\n${output}`,
-            color: colors.danger,
-          })
-          setRunning(undefined)
-          onDone()
-          return
-        }
-      }
-      setNotice({ text: action.done, color: colors.success })
+    const finish = (outcome: Notice) => {
+      setNotice(outcome)
       setRunning(undefined)
       onDone()
-    })()
+    }
+    runCommands(engine, action, commandText).then(finish, (error: unknown) =>
+      finish({ text: errorMessage(error), color: colors.danger }),
+    )
   }
 
   const start = (action: ScreenAction) => {

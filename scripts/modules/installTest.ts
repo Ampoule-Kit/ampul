@@ -5,10 +5,11 @@ import type { BaseImage } from '../../src/catalog/baseImage.ts'
 import type { ContainerEngine } from '../../src/engine/ContainerEngine.ts'
 import type { ModuleFileSource } from '../../src/modules/moduleSchema.ts'
 import { moduleVersion } from '../../src/modules/moduleVersions.ts'
+import { outputLines } from '../../src/text/lines.ts'
 import { repositoryRoot } from '../shared/repository.ts'
 import { type InstallStep, modulesDirectory, writeJsonFile } from './moduleSources.ts'
 
-const installTestImage = 'ampul-install-test-base'
+export const installTestBaseImage = 'ampul-install-test-base'
 const installTestCacheVolume = 'ampul-install-test-cache'
 const cacheLabel = 'ampul.cache=true'
 const installHelpers = [
@@ -19,6 +20,10 @@ const installHelpers = [
 ]
 const testHome = '/root'
 const failureOutputLines = 25
+
+function lastLines(output: string): string {
+  return outputLines(output).slice(-failureOutputLines).join('\n')
+}
 
 export async function buildInstallTestBase(
   engine: ContainerEngine,
@@ -33,7 +38,7 @@ export async function buildInstallTestBase(
     '--target',
     'base',
     '--tag',
-    installTestImage,
+    installTestBaseImage,
     '--label',
     cacheLabel,
     '--build-arg',
@@ -43,7 +48,7 @@ export async function buildInstallTestBase(
     repositoryRoot,
   ])
   if (exitCode !== 0) {
-    const output = `${stdout}${stderr}`.trim().split('\n').slice(-failureOutputLines).join('\n')
+    const output = lastLines(`${stdout}${stderr}`)
     throw new Error(`The base image did not build:\n${output}`)
   }
 }
@@ -85,13 +90,6 @@ function environmentExports(module: ModuleFileSource, versionId: string | undefi
     : variables
 }
 
-async function ensureCacheVolume(engine: ContainerEngine): Promise<void> {
-  const { exitCode } = await engine.capture(['volume', 'inspect', installTestCacheVolume])
-  if (exitCode !== 0) {
-    await engine.capture(['volume', 'create', '--label', cacheLabel, installTestCacheVolume])
-  }
-}
-
 function describeStep(step: InstallStep): string {
   return step.versionId === undefined ? step.moduleId : `${step.moduleId}@${step.versionId}`
 }
@@ -116,7 +114,7 @@ export async function runInstallTest(
   ].join(' && ')
   const moduleIds = [...new Set(steps.map((step) => step.moduleId))]
   console.log(`==> Testing: installing ${steps.map(describeStep).join(', ')}, then ${checkCommand}`)
-  await ensureCacheVolume(engine)
+  await engine.ensureVolume({ name: installTestCacheVolume, label: cacheLabel })
   const stagingDirectory = stageModules(moduleIds, overrides)
   try {
     const { exitCode, stdout, stderr } = await engine.capture([
@@ -128,13 +126,13 @@ export async function runInstallTest(
       `${stagingDirectory}:/opt/ampul:ro`,
       '--volume',
       `${installTestCacheVolume}:/var/cache/ampul`,
-      installTestImage,
+      installTestBaseImage,
       'bash',
       '-c',
       testScript,
     ])
     if (exitCode !== 0) {
-      const output = `${stdout}${stderr}`.trim().split('\n').slice(-failureOutputLines).join('\n')
+      const output = lastLines(`${stdout}${stderr}`)
       throw new Error(`The install test failed. Its output:\n${output}`)
     }
     console.log('    passed')
