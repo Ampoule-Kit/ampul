@@ -144,6 +144,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **Neovim**          |   ✅    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
 | **tree-sitter CLI** |   ✅    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
 | **Helix**           |   ➖    | 25.07.1                                                     | Modal editor, `hx`, with language server support built in.                                                           |
+| **Nelix**           |   ➖    | 27.01                                                       | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
 
 #### Terminal tools
 
