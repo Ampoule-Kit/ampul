@@ -152,7 +152,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | ----------- | :-----: | -------------- | ------------------------------------------------- |
 | **lazygit** |   ✅    | 0.68.0         | Terminal UI for git.                              |
 | **Yazi**    |   ✅    | 26.9.1         | Terminal file manager.                            |
-| **Zellij**  |   ✅    | 0.46.2         | Terminal multiplexer.                             |
+| **Zellij**  |   ➖    | 0.46.2         | Terminal multiplexer.                             |
 | **tmux**    |   ➖    | Ubuntu package | Terminal multiplexer, if you prefer it to Zellij. |
 | **lsd**     |   ✅    | 1.2.0          | `ls` with colours and icons.                      |
 | **ripgrep** |   ➖    | Ubuntu package | Fast recursive search, `rg`.                      |
