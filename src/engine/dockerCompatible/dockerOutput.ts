@@ -72,7 +72,7 @@ const volumeSchema = z.looseObject({ Name: z.string(), Labels: labelsSchema })
 
 const idPrefix = 'sha256:'
 
-function withoutIdPrefix(id: string): string {
+export function withoutIdPrefix(id: string): string {
   return id.startsWith(idPrefix) ? id.slice(idPrefix.length) : id
 }
 

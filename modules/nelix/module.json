@@ -2,7 +2,7 @@
   "label": "Nelix",
   "description": "The Nelix modal editor, the nlx command, based on Helix, with a settings menu, a file tree and git review built in.",
   "version": "27.01",
-  "selectedByDefault": false,
+  "selectedByDefault": true,
   "downloads": [
     {
       "url": "https://github.com/MorneVenter/nelix/releases/download/{version}/nelix-{version}-{arch}-linux.tar.xz",

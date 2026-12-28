@@ -12,6 +12,7 @@ import {
   parseSystemStatus,
   parseVolumes,
   shortImageReference,
+  unusedImageReferences,
 } from './appleOutput.ts'
 
 // Real output of container 1.7.1, with home folders and secrets replaced.
@@ -107,6 +108,16 @@ describe('Apple container output', () => {
     assert.equal(stopped.running, false)
     assert.equal(stopped.status, 'unregistered')
     assert.equal(parseSystemStatus('not json').running, false)
+  })
+
+  it('finds the labelled images no container uses, besides the ones to keep', () => {
+    const images = parseImages(fixture('image-list.json'))
+    const containers = parseContainers(fixture('container-list-stopped.json'))
+    const probe = 'ampul-probe:latest'
+    assert.deepEqual(unusedImageReferences(images, [], ['a'], []), [probe])
+    assert.deepEqual(unusedImageReferences(images, containers, ['a'], []), [])
+    assert.deepEqual(unusedImageReferences(images, [], ['a'], [probe]), [])
+    assert.deepEqual(unusedImageReferences(images, [], ['ampul.image'], []), [])
   })
 
   it('reads disk usage', () => {

@@ -1,7 +1,7 @@
 {
   "label": "Neovim",
   "description": "The Neovim editor. When your dotfiles have a Neovim config, setup installs the plugins pinned in its lazy-lock.json.",
-  "selectedByDefault": true,
+  "selectedByDefault": false,
   "requires": [
     "node",
     "tree-sitter",

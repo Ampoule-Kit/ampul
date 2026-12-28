@@ -1,6 +1,6 @@
 import type { ContainerRunContext } from '../engine/ContainerEngine.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import { containerHome, containerName, imageName, projectLabel } from './naming.ts'
+import { containerHome, containerName, projectLabel } from './naming.ts'
 import {
   hostMountArguments,
   moduleArguments,
@@ -66,6 +66,6 @@ export function appleRunArguments(
     // is not published: ampul connects to the container's address instead.
     ...tunnelEnvironmentArguments(context),
     ...timeZoneArguments(context.timeZone),
-    imageName(project.name),
+    context.image,
   ]
 }

@@ -15,6 +15,7 @@ const project: ProjectSettings = {
 }
 
 const context: ContainerRunContext = {
+  image: 'ampul-tools:0123456789abcdef',
   isRootlessPodman: false,
   hostMounts: [
     { hostPath: '/Users/me/.ssh', containerPath: '/home/dev/.host/ssh', readOnly: true },
@@ -48,7 +49,7 @@ describe('appleRunArguments', () => {
     for (const missing of ['--hostname', '--security-opt', '--privileged', '--userns=keep-id']) {
       assert.ok(!args.includes(missing), `${missing} is not a flag of container run`)
     }
-    assert.equal(args.at(-1), 'ampul-api')
+    assert.equal(args.at(-1), 'ampul-tools:0123456789abcdef')
   })
 
   it('does not publish the tunnel port, which ampul reaches at the container’s address', () => {

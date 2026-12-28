@@ -2,15 +2,15 @@ import { ampulSettings } from '../settings/settingsStore.ts'
 
 export const projectLabel = 'ampul.project'
 export const cacheLabel = 'ampul.cache'
+export const imageLabel = 'ampul.image'
+export const buildStageLabel = 'ampul.build-stage'
+// Images are named after what they hold, not after a project, so projects can share one.
+export const imageRepository = 'ampul-tools'
 export const sharedCacheVolume = 'ampul-cache'
 
 const resourcePrefix = 'ampul-'
 
 export function containerName(projectName: string): string {
-  return resourcePrefix + projectName
-}
-
-export function imageName(projectName: string): string {
   return resourcePrefix + projectName
 }
 

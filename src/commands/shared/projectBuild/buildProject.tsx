@@ -1,3 +1,4 @@
+import type { ImageBuildOptions } from '../../../containers/imageBuild.ts'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
 import { ensurePortForwarding } from '../../../forwarding/portForwarding.ts'
 import type { ProjectSettings } from '../../../projects/ProjectSettings.ts'
@@ -23,6 +24,7 @@ export async function buildProject(
   engine: ContainerEngine,
   project: ProjectSettings,
   interactive: boolean,
+  options: ImageBuildOptions = {},
 ): Promise<number> {
   const failedClones: string[] = []
   const recordCloneFailures = (repositories: string[]) => {
@@ -30,7 +32,7 @@ export async function buildProject(
   }
   const result = await runTasks(
     [
-      imageTask(engine, project),
+      imageTask(engine, project, options),
       containerTask(engine, project),
       setupTask(engine, project),
       ...cloneTasks(engine, project, recordCloneFailures),

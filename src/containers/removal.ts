@@ -1,21 +1,13 @@
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
 import { requireContainersRemoved } from './containerCreation.ts'
-import { cacheLabel, imageName, projectLabel } from './naming.ts'
+import { buildStageLabel, cacheLabel, imageLabel, projectLabel } from './naming.ts'
 
-const ampulLabels = [projectLabel, cacheLabel]
+const ampulLabels = [projectLabel, imageLabel, buildStageLabel, cacheLabel]
 
 // What the engine could not remove does not stop the rest: it shows as a warning.
 function warnAbout(what: string, failures: string[], context: TaskContext): void {
   if (failures.length > 0) context.warn(`${what} could not be removed: ${failures.join(' ')}`)
-}
-
-export async function removeImage(
-  engine: ContainerEngine,
-  projectName: string,
-  context: TaskContext,
-): Promise<void> {
-  warnAbout('The image', await engine.removeImages([imageName(projectName)]), context)
 }
 
 export async function removeProjectVolumes(
@@ -38,7 +30,7 @@ export async function removeEveryAmpulImage(
 ): Promise<void> {
   for (const label of ampulLabels) {
     const identifiers = await engine.identifiersWithLabel('images', label)
-    warnAbout('An image', await engine.removeImages(identifiers), context)
+    warnAbout('An image', await engine.removeImages(identifiers, { evenWhenUsed: true }), context)
   }
 }
 

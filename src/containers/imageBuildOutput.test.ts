@@ -29,6 +29,17 @@ describe('image build output', () => {
     assert.equal(parseBuildStep('Get:15 http://ports.ubuntu.com resolute InRelease'), undefined)
   })
 
+  it('leaves out the steps of the downloads stage, which runs beside the installs', () => {
+    assert.equal(
+      parseBuildStep('#9 [downloads 2/2] RUN /opt/ampul/prefetch-downloads.sh runtime'),
+      undefined,
+    )
+    assert.equal(
+      parseBuildStep('#9 [linux/arm64 downloads 1/2] COPY modules/ /opt/ampul/modules/'),
+      undefined,
+    )
+  })
+
   it('names the module a step installs', () => {
     const modules = [
       {

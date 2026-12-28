@@ -88,7 +88,7 @@ const columns: TableColumn[] = [
 
 function explanation(rows: ImageRow[]): string {
   const totalBytes = rows.reduce((total, row) => total + (row.sizeBytes ?? 0), 0)
-  return `${pluralize(rows.length, 'image')}, ${formatBytes(totalBytes)}. ampul names each project’s image ampul-<project>.`
+  return `${pluralize(rows.length, 'image')}, ${formatBytes(totalBytes)}. ampul’s images are called ampul-tools; projects with the same tools share one.`
 }
 
 export function ImagesSection(props: SectionProps) {

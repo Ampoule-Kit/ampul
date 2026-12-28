@@ -1,3 +1,4 @@
+import { buildStageLabel } from '../../containers/naming.ts'
 import type { ImageBuildCommand } from '../ContainerEngine.ts'
 import type { EngineFault, HealthCheck } from '../engineDiagnosis.ts'
 import type { EngineManagement } from '../management/EngineManagement.ts'
@@ -46,5 +47,19 @@ export class PodmanEngine extends DockerCompatibleEngine {
 
   imageBuildCommand(buildArguments: string[]): ImageBuildCommand {
     return { arguments: buildArguments }
+  }
+
+  // Podman has no build cache apart from its images: it keeps every step as an image without a
+  // name. Those of a build that is still running are left alone.
+  override async removeOldBuildCache(): Promise<void> {
+    await this.capture([
+      'image',
+      'prune',
+      '--force',
+      '--filter',
+      `label=${buildStageLabel}`,
+      '--filter',
+      'until=1h',
+    ])
   }
 }

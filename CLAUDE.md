@@ -34,6 +34,8 @@ npm run modules:update-version -- <module>[@<version>|:<download>] [<version>]
 - The module catalog is `modules/` plus `image/base-image.json`. It is not in the binary: CI
   publishes it signed, and `ampul update` installs it. Run from source, ampul reads the checkout's.
 - `container/` scripts that run inside the container.
+- An image is named after a hash of its recipe (`src/containers/imageRecipe.ts`), so projects share
+  it and an unchanged one is never built again. Keep anything specific to a project out of it.
 - `scripts/` build, installer and module maintenance.
 
 ## Rules

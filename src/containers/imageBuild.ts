@@ -1,13 +1,8 @@
-import { loadBaseImage } from '../catalog/baseImage.ts'
-import { catalogDirectory } from '../catalog/catalogDirectory.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
-import type { ModuleInstall } from '../modules/ModuleDefinition.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
-import { moduleInstalls } from '../modules/moduleSelection.ts'
 import { describeConflict, selectionConflicts } from '../modules/mutualExclusion.ts'
 import { Problem } from '../problems/Problem.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import { containerOwnerIds } from '../system/platform.ts'
 import type { TaskContext } from '../tasks/TaskRunner.ts'
 import { buildContextDirectory } from './buildContext.ts'
 import { writeContainerfile } from './containerfile.ts'
@@ -17,70 +12,95 @@ import {
   isOutOfMemoryMessage,
   parseBuildStep,
 } from './imageBuildOutput.ts'
-import { containerUser, imageName, projectLabel } from './naming.ts'
+import { type ImageRecipe, imageRecipe, recipeReferences } from './imageRecipe.ts'
+import { imageLabel } from './naming.ts'
+import { recordProjectImages } from './projectImages.ts'
 
-function imageBuildArguments(project: ProjectSettings, modules: ModuleInstall[]): string[] {
-  const owner = containerOwnerIds()
-  const { image, aptSnapshot } = loadBaseImage(catalogDirectory())
+function imageBuildArguments(
+  project: ProjectSettings,
+  recipe: ImageRecipe,
+  { fresh }: ImageBuildOptions,
+): string[] {
   return [
     'build',
     '--file',
-    writeContainerfile(project.name, modules, { ssh: project.ssh }),
+    writeContainerfile(project.name, recipe.containerfile),
     '--tag',
-    imageName(project.name),
+    recipe.reference,
     '--label',
-    `${projectLabel}=${project.name}`,
-    '--build-arg',
-    `UBUNTU_IMAGE=${image}`,
-    '--build-arg',
-    `APT_SNAPSHOT=${aptSnapshot}`,
-    '--build-arg',
-    `USER_NAME=${containerUser()}`,
-    '--build-arg',
-    `USER_UID=${owner.uid}`,
-    '--build-arg',
-    `USER_GID=${owner.gid}`,
+    `${imageLabel}=true`,
+    ...(fresh ? ['--build-arg', `FRESH_BUILD=${Date.now()}`] : []),
+    ...recipe.buildArguments.flatMap((argument) => ['--build-arg', argument]),
     buildContextDirectory(project.name),
   ]
 }
 
+export interface ImageBuildOptions {
+  // Builds every layer again, even when the image exists.
+  fresh?: boolean
+}
+
+function requireNoConflict(project: ProjectSettings): void {
+  const [conflict] = selectionConflicts(project, moduleCatalog())
+  if (!conflict) return
+  throw new Problem(`${describeConflict(conflict)} in ${project.name}`, {
+    explanation: 'Only one of them can be installed in a project.',
+    fixes: [{ description: 'Choose one of them', command: `ampul config ${project.name}` }],
+  })
+}
+
+// Builds the image of the project's tools, unless it is there already.
 export async function buildImage(
   engine: ContainerEngine,
   project: ProjectSettings,
   context: TaskContext,
+  options: ImageBuildOptions = {},
 ): Promise<void> {
-  let sawOutOfMemory = false
-  const catalog = moduleCatalog()
-  const [conflict] = selectionConflicts(project, catalog)
-  if (conflict) {
-    throw new Problem(`${describeConflict(conflict)} in ${project.name}`, {
-      explanation: 'Only one of them can be installed in a project.',
-      fixes: [{ description: 'Choose one of them', command: `ampul config ${project.name}` }],
-    })
+  requireNoConflict(project)
+  const recipe = imageRecipe(project, await engine.sharesLayersThroughImages())
+  // Recorded first, so another project's clean-up leaves the images alone from the start.
+  recordProjectImages(project.name, recipeReferences(recipe))
+  const isNeeded = async ({ reference }: ImageRecipe) =>
+    options.fresh === true || !(await engine.imageExists(reference))
+  if (!(await isNeeded(recipe))) {
+    context.output(`Nothing changed: using the image ${recipe.reference}\n`)
+    return
   }
-  const modules = moduleInstalls(project, catalog)
-  const command = engine.imageBuildCommand(imageBuildArguments(project, modules))
   await engine.prepareImageBuild(context)
-  let exitCode: number
   try {
-    exitCode = await engine.stream(command.arguments, {
-      environment: command.environment,
-      onOutput: context.output,
-      onLine: (line) => {
-        context.outputLine(line)
-        if (isOutOfMemoryMessage(line)) sawOutOfMemory = true
-        const warning = buildWarning(line)
-        if (warning) context.warn(warning)
-        const step = parseBuildStep(line)
-        if (step) {
-          context.progress(step.number, step.total)
-          context.detail(describeBuildInstruction(step.instruction, modules))
-        }
-      },
-    })
+    if (recipe.sharedImage && (await isNeeded(recipe.sharedImage))) {
+      await runImageBuild(engine, project, recipe.sharedImage, context, options)
+    }
+    await runImageBuild(engine, project, recipe, context, options)
   } finally {
     await engine.finishImageBuild()
   }
+}
+
+async function runImageBuild(
+  engine: ContainerEngine,
+  project: ProjectSettings,
+  recipe: ImageRecipe,
+  context: TaskContext,
+  options: ImageBuildOptions,
+): Promise<void> {
+  const command = engine.imageBuildCommand(imageBuildArguments(project, recipe, options))
+  let sawOutOfMemory = false
+  const exitCode = await engine.stream(command.arguments, {
+    environment: command.environment,
+    onOutput: context.output,
+    onLine: (line) => {
+      context.outputLine(line)
+      if (isOutOfMemoryMessage(line)) sawOutOfMemory = true
+      const warning = buildWarning(line)
+      if (warning) context.warn(warning)
+      const step = parseBuildStep(line)
+      if (step) {
+        context.progress(step.number, step.total)
+        context.detail(describeBuildInstruction(step.instruction, recipe.installs))
+      }
+    },
+  })
   if (exitCode !== 0) throw imageBuildFailed(project, engine, sawOutOfMemory)
 }
 

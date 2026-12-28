@@ -14,6 +14,7 @@ const project: ProjectSettings = {
 }
 
 const noHostSetup = {
+  image: 'ampul-tools:0123456789abcdef',
   isRootlessPodman: false,
   hostMounts: [],
   modules: [],

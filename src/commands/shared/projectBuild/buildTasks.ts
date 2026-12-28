@@ -4,8 +4,9 @@ import {
   copyDotfilesIntoContainer,
   runContainerSetup,
 } from '../../../containers/containerSetup.ts'
-import { buildImage } from '../../../containers/imageBuild.ts'
+import { buildImage, type ImageBuildOptions } from '../../../containers/imageBuild.ts'
 import { cloneRepositories } from '../../../containers/projectCode.ts'
+import { removeUnusedImages } from '../../../containers/projectImages.ts'
 import type { ContainerEngine } from '../../../engine/ContainerEngine.ts'
 import { lanSupport, sharedNetworkConflict } from '../../../lan/lanSupport.ts'
 import type { ProjectSettings } from '../../../projects/ProjectSettings.ts'
@@ -13,8 +14,15 @@ import { hasPublicSshKey, sshHostName, syncHostSshConfig } from '../../../ssh/ho
 import type { Task } from '../../../tasks/TaskRunner.ts'
 import { pluralize } from '../../../text/prose.ts'
 
-export function imageTask(engine: ContainerEngine, project: ProjectSettings): Task {
-  return { title: 'Build the image', run: (context) => buildImage(engine, project, context) }
+export function imageTask(
+  engine: ContainerEngine,
+  project: ProjectSettings,
+  options: ImageBuildOptions,
+): Task {
+  return {
+    title: 'Build the image',
+    run: (context) => buildImage(engine, project, context, options),
+  }
 }
 
 export function containerTask(engine: ContainerEngine, project: ProjectSettings): Task {
@@ -23,6 +31,7 @@ export function containerTask(engine: ContainerEngine, project: ProjectSettings)
     run: async (context) => {
       await removeContainer(engine, project.name)
       await createContainer(engine, project, context)
+      await removeUnusedImages(engine, context)
       if (!project.lan.enabled) return
       const support = await lanSupport(engine)
       const conflict = sharedNetworkConflict(support, project)

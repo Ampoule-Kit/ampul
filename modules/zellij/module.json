@@ -2,7 +2,7 @@
   "label": "Zellij",
   "description": "A terminal multiplexer.",
   "version": "0.46.2",
-  "selectedByDefault": true,
+  "selectedByDefault": false,
   "downloads": [
     {
       "url": "https://github.com/zellij-org/zellij/releases/download/v{version}/zellij-{arch}-unknown-linux-gnu.tar.gz",

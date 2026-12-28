@@ -99,7 +99,7 @@ Your code is in `~/work` inside the container, and every shell starts there. You
 | `ampul ls`             | Lists your projects, their status, forwarded ports and code. Use `--json` for scripts.                                                                                                                                                                                                                                |
 | `ampul ports [name]`   | Shows who can reach each port of a project, and opens or closes ports to your network.                                                                                                                                                                                                                                |
 | `ampul config [name]`  | Changes where a project's code comes from, its tools, its CPUs and memory, or its SSH access.                                                                                                                                                                                                                         |
-| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again.                                                                                                                                                                                                                                                 |
+| `ampul rebuild [name]` | Rebuilds a project with fresh config, cloning its repositories again. `--fresh` also installs every tool again.                                                                                                                                                                                                       |
 | `ampul setup [name]`   | Reapplies your dotfiles, git and SSH without rebuilding. Use `-c` to only push your latest dotfiles.                                                                                                                                                                                                                  |
 | `ampul rm [name]`      | Removes a project and everything that belongs to it. Mounted folders on your machine are kept.                                                                                                                                                                                                                        |
 | `ampul purge`          | Removes every ampul project, container, image and volume.                                                                                                                                                                                                                                                             |
@@ -141,10 +141,10 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                                                    | Notes                                                                                                                |
 | ------------------- | :-----: | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Neovim**          |   ✅    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
-| **tree-sitter CLI** |   ✅    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
+| **Nelix**           |   ✅    | 27.01                                                       | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
 | **Helix**           |   ➖    | 25.07.1                                                     | Modal editor, `hx`, with language server support built in.                                                           |
-| **Nelix**           |   ➖    | 27.01                                                       | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
+| **Neovim**          |   ➖    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
+| **tree-sitter CLI** |   ➖    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
 
 #### Terminal tools
 
@@ -152,11 +152,11 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | ----------- | :-----: | -------------- | ------------------------------------------------- |
 | **lazygit** |   ✅    | 0.68.0         | Terminal UI for git.                              |
 | **Yazi**    |   ✅    | 26.9.1         | Terminal file manager.                            |
-| **Zellij**  |   ✅    | 0.46.2         | Terminal multiplexer.                             |
+| **Zellij**  |   ➖    | 0.46.2         | Terminal multiplexer.                             |
 | **tmux**    |   ➖    | Ubuntu package | Terminal multiplexer, if you prefer it to Zellij. |
 | **lsd**     |   ✅    | 1.2.0          | `ls` with colours and icons.                      |
-| **ripgrep** |   ✅    | Ubuntu package | Fast recursive search, `rg`.                      |
-| **fd**      |   ✅    | Ubuntu package | A fast, friendly `find`.                          |
+| **ripgrep** |   ➖    | Ubuntu package | Fast recursive search, `rg`.                      |
+| **fd**      |   ➖    | Ubuntu package | A fast, friendly `find`.                          |
 | **fzf**     |   ✅    | Ubuntu package | Fuzzy finder.                                     |
 | **yq**      |   ➖    | 4.55.1         | jq for YAML, JSON, TOML and XML.                  |
 
@@ -173,8 +173,8 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                                                                        | Notes                                                                     |
 | ------------------- | :-----: | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Node.js**         |   ✅    | **26 LTS** · 26.15.1<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
-| **build-essential** |   ✅    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
+| **Node.js**         |   ➖    | **26 LTS** · 26.15.1<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
+| **build-essential** |   ➖    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
 | **Python**          |   ➖    | Ubuntu package                                                                  | Python 3 with pip, venv and development headers.                          |
 | **Java (Temurin)**  |   ➖    | **25 LTS** · 25.0.5.1+2<br>**21 LTS** · 21.0.13.1+2<br>**17 LTS** · 17.0.21.1+2 | Eclipse Temurin JDK with `JAVA_HOME` set.                                 |
 | **Go**              |   ➖    | **1.27** · 1.27.5<br>**1.26** · 1.26.12                                         | Module cache kept across rebuilds. `go install` puts tools in `~/go/bin`. |
@@ -250,7 +250,7 @@ The tools ampul offers, and the version each is pinned to, come from the module 
 
 `ampul update` downloads the latest catalog for your ampul, checks that it is signed by the ampul project, and installs it. ampul never updates the catalog on its own, and projects only get the new versions when they are rebuilt. When a catalog needs a newer ampul, older ampul versions keep the newest catalog they can read, and `ampul update` says that a newer one exists.
 
-Every download is pinned with its checksum. Ubuntu packages, including the ones the base image installs, come from the [Ubuntu snapshot](https://snapshot.ubuntu.com) the catalog names, so a rebuild installs the same package versions until the catalog moves the snapshot on. Only `ca-certificates` comes from the live archive, since the snapshot server can only be reached over HTTPS. If the snapshot server can't be reached, the build installs the latest packages from the live archive instead and warns about it. As of apt 3.2.1, apt only warns when it can't read a snapshot and then finds no packages, so ampul runs `apt-get update --error-on=any` to notice.
+Every download is pinned with its checksum. Ubuntu packages, including the ones the base image installs, come from the [Ubuntu snapshot](https://snapshot.ubuntu.com) the catalog names, so a rebuild installs the same package versions until the catalog moves the snapshot on. Only `ca-certificates` comes from the live archive, since the snapshot server can only be reached over HTTPS. If the snapshot server can't be reached, the build installs the latest packages from the live archive instead and warns about it; run `ampul rebuild <name> --fresh` later to get the pinned ones. As of apt 3.2.1, apt only warns when it can't read a snapshot, so ampul runs `apt-get update --error-on=any` to notice.
 
 You work as the user `dev`, or the `containerUser` in your [settings](#settingsjson), with passwordless `sudo`.
 
@@ -325,14 +325,36 @@ Under the list, ampul explains the port you're on: where devices reach it, why a
 
 Select the container engine to run Podman, docker and docker compose inside your project. Databases and services started by tools such as Aspire, docker compose or Testcontainers then run inside the project, just as they would on a normal machine, and the ports they publish are forwarded to your machine like any other. Health checks run too, so tools that wait for a container to be healthy work as they are. Their images and data are kept across rebuilds and removed with `ampul rm`.
 
+### Builds and disk space
+
+`ampul rebuild` only does the work that is needed:
+
+- **Nothing changed in the tools:** the image stays as it is, and only the container is replaced, which takes seconds.
+- **You changed a project's tools:** the default tools are reused as they are. Tools after the change are installed again, from the downloads ampul keeps.
+- **`ampul update` brought new versions:** the image is built again, but only what is new is downloaded. Downloads, Ubuntu packages and package lists are kept in the container engine's build cache, and shared by all projects. A download no build has used for 30 days is removed.
+
+An image is named after what it holds, `ampul-tools:<hash>`, not after a project. Projects with the same tools and versions share one image, so another one takes no extra space. Projects with different tools share the layers they have in common, with Podman and Docker. The default tools come first in every image, so keep them if you want projects to share the most. With Docker's containerd image store only the default tools are shared, so a tool you add to several projects, such as Neovim, takes its space in each.
+
+After every rebuild and `ampul rm`, ampul removes the images that no project uses any more. With Docker it also removes the layers ampul left in Docker's build cache: right away when Docker uses its containerd image store, which keeps a second copy of them with the image, and otherwise once they are a day old. With Podman it removes what builds that failed left behind, once that is an hour old. The downloads stay. Images and build cache that aren't ampul's are never removed.
+
+To free more space yourself:
+
+| To free                            | Run                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| Everything in Docker's build cache | `docker builder prune --all`                                                     |
+| Apple container's build cache      | `container builder delete --force`, or delete it on the container runtime screen |
+| Package caches, which ampul keeps  | Remove folders in `~/.cache` inside a project                                    |
+
+To install every tool in the image again, for example because one is broken, run `ampul rebuild <name> --fresh`.
+
 ### What survives a rebuild
 
-| Kept                                                 | Replaced                                    |
-| ---------------------------------------------------- | ------------------------------------------- |
-| Package caches in `~/.cache`                         | Cloned repositories, which are cloned again |
-| Mounted folders, which stay on your machine          | Installed tools, and links to your dotfiles |
-| Images and data of containers run inside the project | Everything else in the container            |
-| Project settings                                     | Files in `~/work` of an isolated project    |
+| Kept                                                                    | Replaced                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------- |
+| Package caches in `~/.cache`, and Neovim's plugins and language servers | Cloned repositories, which are cloned again |
+| Mounted folders, which stay on your machine                             | Installed tools, and links to your dotfiles |
+| Images and data of containers run inside the project                    | Everything else in the container            |
+| Project settings                                                        | Files in `~/work` of an isolated project    |
 
 ## Make it yours
 
@@ -431,7 +453,7 @@ Everything above works the same on every system. The differences are in how you 
 
 - **Apple container** (recommended) runs each container in its own small virtual machine. Install it with `brew install container`, then start its service with `container system start`; ampul offers to start the service when it isn't running.
 - **Memory with Apple container:** each project gets its own CPUs and memory: 4 CPUs and 4 GB, or 8 GB when it has the container engine. Change them in `ampul config`, from 2 to 16 of each in steps of 2: it warns when a choice leaves macOS fewer than 3 CPUs or 4 GB, and won't offer more than your Mac has. They apply when you rebuild. A virtual machine keeps the memory its apps freed until it stops, so stop projects you aren't using with `ampul stop`, and macOS gets their memory back.
-- **Builds with Apple container** run in a separate virtual machine, the builder. ampul starts it for each build with 2 CPUs fewer than your Mac has (at most 8) and half your Mac's memory less 2 GB (4 to 8 GB), and stops it afterwards to give the memory back. It keeps its build cache when it stops, so later builds are quick. A builder started at another size starts without its cache.
+- **Builds with Apple container** run in a separate virtual machine, the builder. ampul starts it for each build with 2 CPUs fewer than your Mac has (at most 8) and half your Mac's memory less 2 GB (4 to 8 GB), and stops it afterwards to give the memory back. It is not started when the image needs no build. It keeps its build cache when it stops, so later builds are quick. A builder started at another size starts without its cache.
 - **Package caches with Apple container:** a volume can be used by only one running container at a time, so each project has its own `~/.cache`, kept across rebuilds and removed with `ampul rm`, instead of one shared by every project.
 - **Hostname with Apple container:** inside a project it is `ampul-<project>` rather than `<project>`, so your shell prompt shows the longer name. See the known issues below.
 - **SSH with Apple container:** the container uses your Mac's SSH agent, so keys you added there work inside, and a passphrase you enter in the container is kept by your Mac's agent.
@@ -457,7 +479,7 @@ ampul works around these, or can't, as of Apple container 1.7.1. Check them agai
 - **A volume is formatted without a directory index**, so creating a file in a folder that holds many files gets slower the more it holds. A Postgres database that is cleared before every test can make a test run many times slower. The container engine formats its volume again as a normal ext4 the first time it starts, keeping the images, containers and volumes it holds.
 - **There is no `--privileged`.** A project with the container engine gets every capability with `--cap-add ALL --masked-path NONE --read-only-path NONE` instead.
 - **`container exec --tty` leaves output processing on** in your terminal, so each line feed a program sends arrives as a carriage return and a line feed. ampul turns it off once the shell has started, as Podman and Docker do themselves.
-- **There is no `--hostname`, and a container may not change its own.** With Apple container, the hostname inside a project, which your shell prompt shows, is `ampul-<project>`. With Podman and Docker it is `<project>`. The names of containers, images and volumes are `ampul-<project>` with every engine.
+- **There is no `--hostname`, and a container may not change its own.** With Apple container, the hostname inside a project, which your shell prompt shows, is `ampul-<project>`. With Podman and Docker it is `<project>`. The names of containers and volumes start with `ampul-<project>` with every engine.
 
 | What             | Location                                                       |
 | ---------------- | -------------------------------------------------------------- |

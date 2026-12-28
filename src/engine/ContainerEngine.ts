@@ -20,6 +20,7 @@ import { type RuntimeName, runtimeCommands, runtimeDisplayNames } from './runtim
 import type { RuntimeSelection } from './runtimeSelection.ts'
 
 export interface ContainerRunContext {
+  image: string
   isRootlessPodman: boolean
   hostMounts: HostMount[]
   modules: ModuleDefinition[]
@@ -37,6 +38,11 @@ export interface LabelledContainer {
 }
 
 export type ResourceKind = 'containers' | 'images' | 'volumes'
+
+export interface ImageRemovalOptions {
+  // With Podman this removes the containers that use the image too.
+  evenWhenUsed: boolean
+}
 
 export interface VolumeSpecification {
   name: string
@@ -139,6 +145,9 @@ export abstract class ContainerEngine {
 
   abstract containerId(container: string): Promise<string | undefined>
 
+  // The image the container was created from, as `run` takes it.
+  abstract containerImage(container: string): Promise<string | undefined>
+
   // The environment the container was created with, one NAME=value per line.
   abstract containerEnvironment(container: string): Promise<string>
 
@@ -162,6 +171,23 @@ export abstract class ContainerEngine {
     return Promise.resolve()
   }
 
+  abstract imageExists(reference: string): Promise<boolean>
+
+  // The images with one of the labels that no container uses, besides the ones to keep.
+  abstract unusedImages(labels: string[], referencesToKeep: string[]): Promise<string[]>
+
+  // Whether the default tools are built as an image of their own, for the images of projects to
+  // start from. Most engines share the layers of images that were built from the same steps.
+  sharesLayersThroughImages(): Promise<boolean> {
+    return Promise.resolve(false)
+  }
+
+  // Drops what builds of ampul images left in the engine's build cache, where that is
+  // kept apart from the images and can be told from the cache of other builds.
+  removeOldBuildCache(): Promise<void> {
+    return Promise.resolve()
+  }
+
   async ensureVolume(volume: VolumeSpecification): Promise<void> {
     const { exitCode } = await this.capture(['volume', 'inspect', volume.name])
     if (exitCode === 0) return
@@ -181,7 +207,7 @@ export abstract class ContainerEngine {
     return this.remove(['rm', '--force'], identifiers)
   }
 
-  abstract removeImages(identifiers: string[]): Promise<string[]>
+  abstract removeImages(identifiers: string[], options: ImageRemovalOptions): Promise<string[]>
 
   abstract removeVolumes(names: string[]): Promise<string[]>
 

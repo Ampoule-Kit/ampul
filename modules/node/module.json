@@ -1,7 +1,7 @@
 {
   "label": "Node.js",
   "description": "Node.js with npm, for JavaScript and TypeScript. Neovim's language servers run on it.",
-  "selectedByDefault": true,
+  "selectedByDefault": false,
   "packages": [
     "libatomic1"
   ],
