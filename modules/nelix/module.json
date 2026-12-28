@@ -5,7 +5,7 @@
   "selectedByDefault": true,
   "downloads": [
     {
-      "url": "https://github.com/MorneVenter/nelix/releases/download/{version}/nelix-{version}-{arch}-linux.tar.xz",
+      "url": "https://github.com/Ampoule-Kit/nelix/releases/download/{version}/nelix-{version}-{arch}-linux.tar.xz",
       "architectures": {
         "arm64": "aarch64",
         "amd64": "x86_64"
