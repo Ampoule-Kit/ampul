@@ -1,13 +1,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { ModuleInstall } from '../modules/ModuleDefinition.ts'
+import type { ModuleCatalog, ModuleInstall } from '../modules/ModuleDefinition.ts'
 import { resourcePath } from '../resources/resourceDirectory.ts'
 import { ampulPaths } from '../system/platform.ts'
-import { containerHome } from './naming.ts'
+import { inLayerOrder } from './layerOrder.ts'
+import { buildStageLabel, containerHome } from './naming.ts'
 
+export const downloadsStageName = 'downloads'
 const downloadCacheMount = '--mount=type=cache,target=/var/cache/ampul'
 const homePlaceholder = '{home}'
+const prefetchedMarker = '/opt/ampul/downloads-prefetched'
 const installedModulesFile = '/opt/ampul/installed-modules'
+// Podman keeps a side stage, and the steps of a build that failed, as an image without a name.
+const stageLabelInstruction = `LABEL ${buildStageLabel}=true`
 
 function readImageFile(name: string): string {
   return fs.readFileSync(resourcePath('image', name), 'utf8').trim()
@@ -27,6 +32,22 @@ function moduleInstructions(
   return [
     ...(isFirstOfModule ? [`COPY modules/${install.id}/ /opt/ampul/modules/${install.id}/`] : []),
     `RUN ${downloadCacheMount} ${installCommand(install)}`,
+  ].join('\n')
+}
+
+// Downloads every tool's files while the install steps run: engines that can build stages at the
+// same time do, and the others download several files at once before the first install.
+function downloadsStage(installs: ModuleInstall[]): string | undefined {
+  const withDownloads = installs.filter((install) => install.downloads.length > 0)
+  if (withDownloads.length === 0) return undefined
+  const targets = withDownloads.map((install) =>
+    install.hasVersionChoice ? `${install.id}@${install.versionId}` : install.id,
+  )
+  return [
+    `FROM base AS ${downloadsStageName}`,
+    stageLabelInstruction,
+    'COPY modules/ /opt/ampul/modules/',
+    `RUN ${downloadCacheMount} /opt/ampul/prefetch-downloads.sh ${targets.join(' ')}`,
   ].join('\n')
 }
 
@@ -60,26 +81,65 @@ export interface ImageOptions {
   ssh: boolean
 }
 
-export function containerfileFor(modules: ModuleInstall[], options?: ImageOptions): string {
-  const sections = [
-    readImageFile('base.Containerfile'),
-    'FROM base AS ampul',
-    ...modules.map(moduleInstructions),
-    installedModulesInstruction(modules),
-    environmentInstruction(modules),
-    options?.ssh ? readImageFile('ssh.Containerfile') : undefined,
-    readImageFile('user.Containerfile'),
-  ]
+type Section = string | undefined
+
+function joinSections(sections: Section[]): string {
   return sections.filter(Boolean).join('\n\n') + '\n'
 }
 
-export function writeContainerfile(
-  projectName: string,
-  modules: ModuleInstall[],
-  options: ImageOptions,
+function toolSections(baseStage: string, installs: ModuleInstall[]): Section[] {
+  const downloads = downloadsStage(installs)
+  return [
+    baseStage,
+    downloads,
+    `FROM base AS ampul\n${stageLabelInstruction}`,
+    ...installs.map(moduleInstructions),
+    // Makes the downloads stage part of the build, without any tool's layer depending on it.
+    downloads && `COPY --from=${downloadsStageName} ${prefetchedMarker} ${prefetchedMarker}`,
+  ]
+}
+
+// What comes after the tools: which ones there are, their environment and the user.
+function projectSections(installs: ModuleInstall[], options: ImageOptions | undefined): Section[] {
+  return [
+    installedModulesInstruction(installs),
+    environmentInstruction(installs),
+    options?.ssh ? readImageFile('ssh.Containerfile') : undefined,
+    readImageFile('user.Containerfile'),
+  ]
+}
+
+export function containerfileFor(
+  installs: ModuleInstall[],
+  catalog: ModuleCatalog,
+  options?: ImageOptions,
 ): string {
+  return joinSections([
+    ...toolSections(readImageFile('base.Containerfile'), inLayerOrder(installs, catalog)),
+    ...projectSections(installs, options),
+  ])
+}
+
+// An image with only tools, for the images of projects to start from.
+export function sharedContainerfileFor(sharedInstalls: ModuleInstall[]): string {
+  return joinSections(toolSections(readImageFile('base.Containerfile'), sharedInstalls))
+}
+
+export function containerfileOnSharedImage(
+  sharedImage: string,
+  ownInstalls: ModuleInstall[],
+  allInstalls: ModuleInstall[],
+  options?: ImageOptions,
+): string {
+  return joinSections([
+    ...toolSections(`FROM ${sharedImage} AS base`, ownInstalls),
+    ...projectSections(allInstalls, options),
+  ])
+}
+
+export function writeContainerfile(projectName: string, content: string): string {
   const file = path.join(ampulPaths.cache, 'builds', `${projectName}.Containerfile`)
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, containerfileFor(modules, options))
+  fs.writeFileSync(file, content)
   return file
 }

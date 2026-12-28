@@ -9,6 +9,7 @@ import {
   ContainerEngine,
   type ContainerRunContext,
   type ImageBuildCommand,
+  type ImageRemovalOptions,
   type LabelledContainer,
   type Reachability,
   type ResourceKind,
@@ -25,6 +26,7 @@ import { appleHealthChecks } from './appleHealth.ts'
 import { AppleManagement } from './appleManagement.ts'
 import {
   type AppleContainer,
+  type AppleImage,
   type AppleSystemStatus,
   matchesLabelFilter,
   parseContainers,
@@ -32,6 +34,7 @@ import {
   parseSystemStatus,
   parseVolumes,
   shortImageReference,
+  unusedImageReferences,
 } from './appleOutput.ts'
 import { diagnoseAppleEngine } from './appleReadiness.ts'
 
@@ -182,8 +185,7 @@ export class AppleContainerEngine extends ContainerEngine {
       return (await this.labelledContainers(label)).map((container) => container.name)
     }
     if (kind === 'images') {
-      const { stdout } = await this.capture(['image', 'ls', '--format', 'json'])
-      return parseImages(stdout)
+      return (await this.allImages())
         .filter((image) => matchesLabelFilter(image.labels, label))
         .map((image) => shortImageReference(image.reference))
     }
@@ -193,7 +195,38 @@ export class AppleContainerEngine extends ContainerEngine {
       .map((volume) => volume.name)
   }
 
-  removeImages(identifiers: string[]): Promise<string[]> {
+  private async allImages(): Promise<AppleImage[]> {
+    const { exitCode, stdout } = await this.capture(['image', 'ls', '--format', 'json'])
+    return exitCode === 0 ? parseImages(stdout) : []
+  }
+
+  async imageExists(reference: string): Promise<boolean> {
+    return (await this.allImages()).some(
+      (image) => shortImageReference(image.reference) === reference,
+    )
+  }
+
+  async containerImage(container: string): Promise<string | undefined> {
+    return (await this.inspect(container))?.image
+  }
+
+  async unusedImages(labels: string[], referencesToKeep: string[]): Promise<string[]> {
+    const [images, containers] = await Promise.all([
+      this.allImages(),
+      this.capture(['ls', '--all', '--format', 'json']),
+    ])
+    // Without the list of containers, no image can be taken for an unused one.
+    if (containers.exitCode !== 0) return []
+    return unusedImageReferences(
+      images,
+      parseContainers(containers.stdout),
+      labels,
+      referencesToKeep,
+    )
+  }
+
+  // Unlike Podman's, --force only passes over images that do not exist.
+  removeImages(identifiers: string[], _options: ImageRemovalOptions): Promise<string[]> {
     return this.remove(['image', 'rm', '--force'], identifiers)
   }
 

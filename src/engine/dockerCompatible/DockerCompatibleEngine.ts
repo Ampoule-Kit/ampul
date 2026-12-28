@@ -6,6 +6,7 @@ import { listedValues } from '../../text/lines.ts'
 import {
   ContainerEngine,
   type ContainerRunContext,
+  type ImageRemovalOptions,
   type LabelledContainer,
   type Reachability,
   type ResourceKind,
@@ -14,6 +15,7 @@ import {
   type VolumeSpecification,
 } from '../ContainerEngine.ts'
 import type { EngineFault } from '../engineDiagnosis.ts'
+import { withoutIdPrefix } from './dockerOutput.ts'
 
 const listCommands: Record<ResourceKind, string[]> = {
   containers: ['ps', '--all'],
@@ -132,14 +134,80 @@ export abstract class DockerCompatibleEngine extends ContainerEngine {
     const { stdout } = await this.capture([
       ...listCommands[kind],
       '--quiet',
+      ...(kind === 'volumes' ? [] : ['--no-trunc']),
       '--filter',
       `label=${label}`,
     ])
     return [...new Set(listedValues(stdout))]
   }
 
-  removeImages(identifiers: string[]): Promise<string[]> {
-    return this.remove(['rmi', '--force'], identifiers)
+  async containerImage(container: string): Promise<string | undefined> {
+    const { exitCode, stdout } = await this.capture([
+      'container',
+      'inspect',
+      '--format',
+      '{{.Image}}',
+      container,
+    ])
+    return exitCode === 0 ? stdout.trim() || undefined : undefined
+  }
+
+  async imageExists(reference: string): Promise<boolean> {
+    return (await this.imageIds([reference])).length > 0
+  }
+
+  // References that do not exist are left out.
+  private async imageIds(references: string[]): Promise<string[]> {
+    if (references.length === 0) return []
+    const { stdout } = await this.capture([
+      'image',
+      'inspect',
+      '--format',
+      '{{.Id}}',
+      ...references,
+    ])
+    return listedValues(stdout).map(withoutIdPrefix)
+  }
+
+  // Undefined when the engine did not say, so no image is then taken for an unused one.
+  private async imageIdsInUse(): Promise<string[] | undefined> {
+    const listed = await this.capture(['ps', '--all', '--quiet', '--no-trunc'])
+    if (listed.exitCode !== 0) return undefined
+    const containers = listedValues(listed.stdout)
+    if (containers.length === 0) return []
+    const { exitCode, stdout } = await this.capture([
+      'container',
+      'inspect',
+      '--format',
+      '{{.Image}}',
+      ...containers,
+    ])
+    return exitCode === 0 ? listedValues(stdout).map(withoutIdPrefix) : undefined
+  }
+
+  async unusedImages(labels: string[], referencesToKeep: string[]): Promise<string[]> {
+    const [inUse, kept, ...labelled] = await Promise.all([
+      this.imageIdsInUse(),
+      this.imageIds(referencesToKeep),
+      ...labels.map((label) => this.identifiersWithLabel('images', label)),
+    ])
+    if (inUse === undefined) return []
+    const used = new Set([...inUse, ...kept])
+    const unused = [...new Set(labelled.flat().map(withoutIdPrefix))].filter((id) => !used.has(id))
+    return this.namesOfImages(unused)
+  }
+
+  // Every name of the images, or the ID of one without a name. An image with several names, which
+  // recipes with the same result share, can't be removed by its ID.
+  private async namesOfImages(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return []
+    const format = '{{range .RepoTags}}{{println .}}{{else}}{{.Id}}{{end}}'
+    const { stdout } = await this.capture(['image', 'inspect', '--format', format, ...ids])
+    return listedValues(stdout)
+  }
+
+  removeImages(identifiers: string[], options: ImageRemovalOptions): Promise<string[]> {
+    return this.remove(options.evenWhenUsed ? ['rmi', '--force'] : ['rmi'], identifiers)
   }
 
   removeVolumes(names: string[]): Promise<string[]> {

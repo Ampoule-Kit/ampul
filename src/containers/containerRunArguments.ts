@@ -1,13 +1,7 @@
 import type { ContainerRunContext } from '../engine/ContainerEngine.ts'
 import { tunnelPublishArgument } from '../forwarding/tunnel.ts'
 import type { ProjectSettings } from '../projects/ProjectSettings.ts'
-import {
-  containerHome,
-  containerName,
-  imageName,
-  projectLabel,
-  sharedCacheVolume,
-} from './naming.ts'
+import { containerHome, containerName, projectLabel, sharedCacheVolume } from './naming.ts'
 import {
   hostMountArguments,
   moduleArguments,
@@ -57,6 +51,6 @@ export function containerRunArguments(
     ...moduleArguments(project, context, ['--privileged']),
     ...networkArguments(context),
     ...timeZoneArguments(context.timeZone),
-    imageName(project.name),
+    context.image,
   ]
 }

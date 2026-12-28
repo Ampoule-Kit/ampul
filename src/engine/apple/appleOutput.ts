@@ -214,3 +214,19 @@ export function matchesLabelFilter(labels: Record<string, string>, filter: strin
   if (separator < 0) return Object.hasOwn(labels, filter)
   return labels[filter.slice(0, separator)] === filter.slice(separator + 1)
 }
+
+export function unusedImageReferences(
+  images: AppleImage[],
+  containers: AppleContainer[],
+  labels: string[],
+  referencesToKeep: string[],
+): string[] {
+  const used = new Set([
+    ...containers.map((container) => shortImageReference(container.image)),
+    ...referencesToKeep,
+  ])
+  return images
+    .filter((image) => labels.some((label) => matchesLabelFilter(image.labels, label)))
+    .map((image) => shortImageReference(image.reference))
+    .filter((reference) => !used.has(reference))
+}

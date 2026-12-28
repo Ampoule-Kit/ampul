@@ -15,6 +15,7 @@ import { unsharedFoldersIn, unsharedFoldersProblem } from './folderSharing.ts'
 import { type HostMount, hostConfigMounts } from './hostConfigMounts.ts'
 import { containerName, moduleVolumeName, projectLabel } from './naming.ts'
 import { codeMounts, foldersMountedEmpty } from './projectCode.ts'
+import { recordedProjectImages } from './projectImages.ts'
 
 export async function removeContainer(engine: ContainerEngine, projectName: string): Promise<void> {
   await stopPortForwarding(projectName)
@@ -31,6 +32,8 @@ export async function createContainer(
   project: ProjectSettings,
   context: TaskContext,
 ): Promise<void> {
+  const [image] = recordedProjectImages(project.name)
+  if (image === undefined) throw new Error(`No image was built for ${project.name}`)
   const folderMounts = codeMounts(project)
   const modules = installationOrder(project, moduleCatalog())
   const cacheVolume = engine.cacheVolume(project.name)
@@ -47,6 +50,7 @@ export async function createContainer(
     ...[cacheVolume, ...moduleVolumes].map((volume) => engine.ensureVolume(volume)),
   ])
   const runArguments = engine.runArguments(project, {
+    image,
     isRootlessPodman,
     hostMounts: [...configMounts, ...folderMounts],
     modules,

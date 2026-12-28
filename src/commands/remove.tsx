@@ -2,7 +2,8 @@ import { Text } from 'ink'
 import { type CommandDefinition, type Invocation, yesFlag } from '../cli/CommandDefinition.ts'
 import { removeContainer } from '../containers/containerCreation.ts'
 import { sharedCacheVolume } from '../containers/naming.ts'
-import { removeImage, removeProjectVolumes } from '../containers/removal.ts'
+import { forgetProjectImages, removeUnusedImages } from '../containers/projectImages.ts'
+import { removeProjectVolumes } from '../containers/removal.ts'
 import { moduleCatalog } from '../modules/moduleCatalog.ts'
 import { moduleVolumes } from '../modules/moduleSelection.ts'
 import { codeOnlyInContainer } from '../projects/codeSources.ts'
@@ -33,7 +34,7 @@ async function run(invocation: Invocation): Promise<number> {
     title: `Removing ${project.name} cannot be undone.`,
     lost: [
       codeLost ? `The container, with the ${codeLost}` : 'The container',
-      'The image',
+      'The image, unless another project with the same tools uses it',
       ...moduleVolumes(project, moduleCatalog()).map((volume) => volume.contents),
       ...(cacheIsShared ? [] : ['Its package cache in ~/.cache']),
       `The settings in ${displayPath(projectSettingsFile(project.name))}`,
@@ -48,7 +49,13 @@ async function run(invocation: Invocation): Promise<number> {
   const result = await runTasks(
     [
       { title: 'Remove the container', run: () => removeContainer(engine, project.name) },
-      { title: 'Remove the image', run: (context) => removeImage(engine, project.name, context) },
+      {
+        title: 'Remove the image, unless another project uses it',
+        run: (context) => {
+          forgetProjectImages(project.name)
+          return removeUnusedImages(engine, context)
+        },
+      },
       {
         title: 'Remove the data the tools kept',
         run: (context) => removeProjectVolumes(engine, project.name, context),
@@ -85,7 +92,7 @@ export const removeCommand: CommandDefinition = {
   ],
   flags: [yesFlag],
   description: [
-    'Deletes the project’s container (and with it the cloned repositories or isolated files in ~/work), its image, the data of containers that ran inside it, and its settings. The shared package cache and every folder on this machine are kept. With Apple container, each project has its own package cache, which goes with it.',
+    'Deletes the project’s container (and with it the cloned repositories or isolated files in ~/work), its image unless another project uses it, the data of containers that ran inside it, and its settings. The shared package cache and every folder on this machine are kept. With Apple container, each project has its own package cache, which goes with it.',
     'It shows exactly what goes before asking you to confirm.',
   ],
   examples: [

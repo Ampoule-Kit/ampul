@@ -1,4 +1,3 @@
-import { imageName } from '../../containers/naming.ts'
 import { moduleCatalog } from '../../modules/moduleCatalog.ts'
 import { installationOrder } from '../../modules/moduleSelection.ts'
 import type { CodeSource, ProjectSettings } from '../../projects/ProjectSettings.ts'
@@ -35,7 +34,7 @@ function containerStepDescription(project: ProjectSettings): string {
 
 export function plannedSteps(project: ProjectSettings): string[] {
   return [
-    `Build the image ${imageName(project.name)}. The first build downloads every tool and takes a few minutes; later builds reuse the cache.`,
+    'Build the image. The first build downloads every tool and takes a few minutes. Later builds only download what changed, and a project with the same tools as another uses its image.',
     containerStepDescription(project),
     setupStepDescription(project),
     codeStepDescription(project.codeSource),

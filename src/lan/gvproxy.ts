@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { containerName, imageName } from '../containers/naming.ts'
+import { containerName } from '../containers/naming.ts'
 import type { ContainerEngine } from '../engine/ContainerEngine.ts'
 import type { PortKey } from './portKeys.ts'
 
@@ -87,6 +87,8 @@ export function gvproxyClient(
     if (inContainer.exitCode === 0) return inContainer.stdout
     // The container has stopped: run the same request from a short-lived container on the
     // same network, so ports are not left open on this machine.
+    const image = await engine.containerImage(container)
+    if (image === undefined) return ''
     const helper = await engine.capture([
       'run',
       '--rm',
@@ -94,7 +96,7 @@ export function gvproxyClient(
       network,
       '--entrypoint',
       scriptArguments[0] ?? 'bash',
-      imageName(projectName),
+      image,
       ...scriptArguments.slice(1),
     ])
     return helper.stdout

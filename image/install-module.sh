@@ -4,12 +4,7 @@
 MODULE_ID=$1
 VERSION_ID=${2:-}
 MODULE_DIR=/opt/ampul/modules/$MODULE_ID
-MODULE_FILE=$MODULE_DIR/module.json
-
-if [ -n "$VERSION_ID" ]; then
-  MODULE_FILE=$(mktemp --suffix=.json)
-  module_version_file "$MODULE_DIR/module.json" "$VERSION_ID" >"$MODULE_FILE"
-fi
+MODULE_FILE=$(module_file_for "$MODULE_ID" "$VERSION_ID")
 
 install_packages() {
   local packages
@@ -44,10 +39,8 @@ link_commands() {
 }
 
 install_download() {
-  local index=$1 url file folder
-  url=$(download_url "$MODULE_FILE" "$index" "$ARCH")
-  file=$(download_verified "$url" "$(download_checksum_algorithm "$MODULE_FILE" "$index")" \
-    "$(download_checksum "$MODULE_FILE" "$index" "$ARCH")")
+  local index=$1 file folder
+  file=$(download_of_module "$MODULE_FILE" "$index")
   folder=$(download_field "$MODULE_FILE" "$index" .installTo)
   if [ "$(download_field "$MODULE_FILE" "$index" .sharedFolder)" = true ]; then
     mkdir -p "$folder"

@@ -24,8 +24,9 @@ for index in "$work"/*.gz; do
 done >"$work/versions.txt"
 
 # The base image's packages, and every module's packages.
-base=$(sed -n '/apt-get install/,/rm -rf/p' "$repo/image/base.Containerfile" |
-  grep -vE 'apt-get|rm -rf' | tr -d '\\' | xargs)
+base=$(sed -n '/apt-install.sh \\$/,/^$/p' "$repo/image/base.Containerfile" |
+  grep -v 'apt-install' | tr -d '\\' | xargs)
+base="ca-certificates $base"
 modules=$(jq -r '[(.packages // [])[], ((.versions // [])[] | (.packages // [])[])] | .[]' "$repo"/modules/*/module.json | xargs)
 
 printf '%-24s %-30s %-30s %-30s %s\n' PACKAGE RELEASE NEWEST HERE ''
