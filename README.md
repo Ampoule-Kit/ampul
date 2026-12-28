@@ -29,18 +29,43 @@ That is the idea behind the name: each project lives in its own sealed container
 
 ## Requirements
 
-- [Node.js](https://nodejs.org) 26 or newer, with npm 11 or newer. These are only needed to build ampul; the installed binary carries its own runtime.
 - git.
 - A container engine:
   - On macOS: [Apple container](https://github.com/apple/container) (recommended), [Podman](https://podman.io) or Docker. Apple container needs a Mac with Apple silicon and macOS 26 or newer.
   - On Linux and Windows: [Podman](https://podman.io) (recommended) or Docker.
+- To [build ampul from source](#from-source): [Node.js](https://nodejs.org) 26 or newer, with npm 11 or newer. The installed binary carries its own runtime.
 
 ampul runs on macOS, Linux and Windows. See [platform notes](#platform-notes) for how to set up the container engine on yours and where ampul keeps its files.
 
 ## Install
 
+On macOS and Linux, install ampul with [Homebrew](#homebrew). On Windows, or to work on ampul itself, build it [from source](#from-source).
+
+The first time ampul runs, it asks which container runtime to use and what to call your user in the containers, and saves the answers in [`settings.json`](#settingsjson).
+
+### Homebrew
+
 ```sh
-git clone <repository-url> ampul
+brew install ampoule-kit/tap/ampul
+```
+
+This installs the binary of the latest release from ampul's own [tap](https://github.com/Ampoule-Kit/homebrew-tap). On Linux it needs `libatomic`: on Debian and Ubuntu, install it with `sudo apt install libatomic1`.
+
+Then download the [module catalog](#tool-versions-and-the-module-catalog), and check that your machine is ready:
+
+```sh
+ampul update
+ampul doctor
+```
+
+To update ampul, run `brew update`, then `brew upgrade ampul`. The tap looks for new releases every hour. To get new tool versions, run `ampul update`.
+
+If you built ampul from source before, [uninstall that copy](#uninstall) first, or it may start instead of this one. You can keep your projects.
+
+### From source
+
+```sh
+git clone https://github.com/Ampoule-Kit/ampul.git
 cd ampul
 npm run cli:install
 ```
@@ -48,8 +73,6 @@ npm run cli:install
 This builds a single `ampul` binary and installs it to your user's program folder (see [platform notes](#platform-notes)). To install it somewhere else, set the `AMPUL_BIN_DIR` environment variable to that folder before running the install.
 
 When it finishes, it downloads the [module catalog](#tool-versions-and-the-module-catalog) with `ampul update` and runs `ampul doctor` to check that your machine is ready. To update ampul, pull the repo and run `npm run cli:install` again. To get new tool versions, run `ampul update`.
-
-The first time ampul runs, it asks which container runtime to use and what to call your user in the containers, and saves the answers in [`settings.json`](#settingsjson).
 
 ## Quick start
 
@@ -489,6 +512,8 @@ ampul works around these, or can't, as of Apple container 1.7.1. Check them agai
 | Logs             | `~/.local/state/ampul/logs/<name>`, or under `$XDG_STATE_HOME` |
 | Module catalog   | `~/.local/state/ampul/catalog`, or under `$XDG_STATE_HOME`     |
 
+With Homebrew, the binary is in the `bin` folder of `brew --prefix` instead.
+
 ### Linux
 
 - **Podman** runs natively, with no virtual machine. Install it from your distribution, for example `sudo apt install podman`.
@@ -535,11 +560,21 @@ Start with `ampul doctor`. It checks everything ampul depends on and tells you h
 
 ## Uninstall
 
+If you installed ampul with Homebrew, run `ampul purge` first if you also want to remove all your projects, then:
+
+```sh
+brew uninstall ampul
+```
+
+If you built it from source, run this in your clone of the repo:
+
 ```sh
 npm run cli:uninstall
 ```
 
-This offers to remove all your projects first, then deletes the `ampul` binary. Your settings and dotfiles in `~/.config/ampul` and your clone of the repo are left as they are.
+This offers to remove all your projects first, then deletes the `ampul` binary. It deletes every `ampul` on your `PATH`, so run it before you install ampul with Homebrew, not after.
+
+Both ways leave your settings and dotfiles in `~/.config/ampul` as they are, and your clone of the repo.
 
 ## License
 
