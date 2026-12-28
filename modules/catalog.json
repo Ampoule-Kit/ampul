@@ -3,10 +3,10 @@
     {
       "title": "Editor",
       "modules": [
-        "neovim",
-        "tree-sitter",
+        "nelix",
         "helix",
-        "nelix"
+        "neovim",
+        "tree-sitter"
       ]
     },
     {

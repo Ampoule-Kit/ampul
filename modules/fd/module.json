@@ -1,7 +1,7 @@
 {
   "label": "fd",
   "description": "A fast, friendly find, the fd command.",
-  "selectedByDefault": true,
+  "selectedByDefault": false,
   "packages": [
     "fd-find"
   ],

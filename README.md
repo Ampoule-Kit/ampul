@@ -141,10 +141,10 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                                                    | Notes                                                                                                                |
 | ------------------- | :-----: | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Neovim**          |   ✅    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
-| **tree-sitter CLI** |   ✅    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
+| **Nelix**           |   ✅    | 27.01                                                       | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
 | **Helix**           |   ➖    | 25.07.1                                                     | Modal editor, `hx`, with language server support built in.                                                           |
-| **Nelix**           |   ➖    | 27.01                                                       | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
+| **Neovim**          |   ➖    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
+| **tree-sitter CLI** |   ➖    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
 
 #### Terminal tools
 
@@ -155,8 +155,8 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **Zellij**  |   ✅    | 0.46.2         | Terminal multiplexer.                             |
 | **tmux**    |   ➖    | Ubuntu package | Terminal multiplexer, if you prefer it to Zellij. |
 | **lsd**     |   ✅    | 1.2.0          | `ls` with colours and icons.                      |
-| **ripgrep** |   ✅    | Ubuntu package | Fast recursive search, `rg`.                      |
-| **fd**      |   ✅    | Ubuntu package | A fast, friendly `find`.                          |
+| **ripgrep** |   ➖    | Ubuntu package | Fast recursive search, `rg`.                      |
+| **fd**      |   ➖    | Ubuntu package | A fast, friendly `find`.                          |
 | **fzf**     |   ✅    | Ubuntu package | Fuzzy finder.                                     |
 | **yq**      |   ➖    | 4.55.1         | jq for YAML, JSON, TOML and XML.                  |
 
@@ -173,8 +173,8 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                                                                        | Notes                                                                     |
 | ------------------- | :-----: | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Node.js**         |   ✅    | **26 LTS** · 26.15.1<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
-| **build-essential** |   ✅    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
+| **Node.js**         |   ➖    | **26 LTS** · 26.15.1<br>**24 LTS** · 24.24.0<br>**22 LTS** · 22.24.0            | With npm.                                                                 |
+| **build-essential** |   ➖    | Ubuntu package                                                                  | gcc, g++ and make, for native npm packages and Python wheels.             |
 | **Python**          |   ➖    | Ubuntu package                                                                  | Python 3 with pip, venv and development headers.                          |
 | **Java (Temurin)**  |   ➖    | **25 LTS** · 25.0.5.1+2<br>**21 LTS** · 21.0.13.1+2<br>**17 LTS** · 17.0.21.1+2 | Eclipse Temurin JDK with `JAVA_HOME` set.                                 |
 | **Go**              |   ➖    | **1.27** · 1.27.5<br>**1.26** · 1.26.12                                         | Module cache kept across rebuilds. `go install` puts tools in `~/go/bin`. |
@@ -333,7 +333,7 @@ Select the container engine to run Podman, docker and docker compose inside your
 - **You changed a project's tools:** the default tools are reused as they are. Tools after the change are installed again, from the downloads ampul keeps.
 - **`ampul update` brought new versions:** the image is built again, but only what is new is downloaded. Downloads, Ubuntu packages and package lists are kept in the container engine's build cache, and shared by all projects. A download no build has used for 30 days is removed.
 
-An image is named after what it holds, `ampul-tools:<hash>`, not after a project. Projects with the same tools and versions share one image, so another one takes no extra space. Projects with different tools share the layers they have in common, with Podman and Docker. The default tools come first in every image, so keep them if you want projects to share the most.
+An image is named after what it holds, `ampul-tools:<hash>`, not after a project. Projects with the same tools and versions share one image, so another one takes no extra space. Projects with different tools share the layers they have in common, with Podman and Docker. The default tools come first in every image, so keep them if you want projects to share the most. With Docker's containerd image store only the default tools are shared, so a tool you add to several projects, such as Neovim, takes its space in each.
 
 After every rebuild and `ampul rm`, ampul removes the images that no project uses any more. With Docker it also removes the layers ampul left in Docker's build cache: right away when Docker uses its containerd image store, which keeps a second copy of them with the image, and otherwise once they are a day old. With Podman it removes what builds that failed left behind, once that is an hour old. The downloads stay. Images and build cache that aren't ampul's are never removed.
 

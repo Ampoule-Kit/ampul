@@ -1,7 +1,7 @@
 {
   "label": "build-essential",
   "description": "gcc, g++ and make, for native npm packages, Python wheels and Neovim's parsers.",
-  "selectedByDefault": true,
+  "selectedByDefault": false,
   "packages": [
     "build-essential"
   ],
