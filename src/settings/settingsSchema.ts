@@ -17,7 +17,7 @@ const containerUserSchema = z
   .refine((name) => name !== 'root', 'root already exists in every container')
 
 const ampulSettingsSchema = z.strictObject({
-  runtime: z.enum(runtimeChoices).default('auto'),
+  runtime: z.enum(runtimeChoices).default('podman'),
   containerUser: containerUserSchema.default('dev'),
   ignoredPorts: z.array(z.int().min(1).max(highestPort)).default([]),
 })

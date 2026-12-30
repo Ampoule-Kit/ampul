@@ -114,7 +114,7 @@ export function overviewManualPage(commands: CommandDefinition[]): string {
       body: definitionList([
         [
           displayPath(ampulPaths.settings),
-          'Your settings: runtime (auto, apple on macOS, podman or docker), containerUser, and ignoredPorts, the ports never forwarded. ampul creates it the first time it runs.',
+          'Your settings: runtime (podman by default, docker, apple on macOS, or auto), containerUser, and ignoredPorts, the ports never forwarded. ampul creates it the first time it runs.',
         ],
         [
           displayPath(ampulPaths.dotfiles),
@@ -129,7 +129,7 @@ export function overviewManualPage(commands: CommandDefinition[]): string {
       body: definitionList([
         [
           'AMPUL_RUNTIME',
-          'apple (macOS only), podman or docker. Overrides the runtime in settings.json.',
+          'podman, docker or apple (macOS only). Overrides the runtime in settings.json.',
         ],
         ['NO_COLOR', 'Turns colors off.'],
       ]),

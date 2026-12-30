@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { Text } from 'ink'
 import { findRuntimeExecutable } from '../engine/runtimeExecutable.ts'
-import { runtimeDisplayNames } from '../engine/runtimeNames.ts'
+import { type RuntimeName, runtimeDisplayNames } from '../engine/runtimeNames.ts'
 import { automaticRuntimeOrder } from '../engine/runtimeSelection.ts'
 import { ampulPaths, displayPath, isMacOS } from '../system/platform.ts'
 import { Bullet, Callout } from '../ui/components/Callout.tsx'
@@ -25,23 +25,29 @@ function runtimeLabel(choice: RuntimeChoice): string {
 }
 
 function runtimeOptions(): SelectOption<RuntimeChoice>[] {
+  const [preferred = 'podman', ...others] = automaticRuntimeOrder(isMacOS)
   return [
+    runtimeOption(preferred),
     {
       value: 'auto',
       label: automaticRuntimeLabel,
       description: isMacOS
-        ? 'Apple container when it is installed, then Podman, then Docker.'
+        ? 'Podman when it is installed, then Docker, then Apple container.'
         : 'Podman when it is installed, otherwise Docker.',
     },
-    ...automaticRuntimeOrder(isMacOS).map((name) => ({
-      value: name,
-      label: runtimeDisplayNames[name],
-      hint: [
-        ...(name === 'apple' ? ['recommended'] : []),
-        findRuntimeExecutable(name) ? 'installed' : 'not installed',
-      ].join(' · '),
-    })),
+    ...others.map(runtimeOption),
   ]
+}
+
+function runtimeOption(name: RuntimeName): SelectOption<RuntimeChoice> {
+  return {
+    value: name,
+    label: runtimeDisplayNames[name],
+    hint: [
+      ...(name === defaultSettings.runtime ? ['default'] : []),
+      findRuntimeExecutable(name) ? 'installed' : 'not installed',
+    ].join(' · '),
+  }
 }
 
 function askForRuntime(): Promise<RuntimeChoice> {
@@ -51,7 +57,11 @@ function askForRuntime(): Promise<RuntimeChoice> {
         title="Which container runtime should ampul use?"
         explanation="The AMPUL_RUNTIME environment variable can still override it for a single command."
       >
-        <SelectList options={runtimeOptions()} initialValue="auto" onSelect={finish} />
+        <SelectList
+          options={runtimeOptions()}
+          initialValue={defaultSettings.runtime}
+          onSelect={finish}
+        />
       </Question>
     ),
     (answer) => <AnsweredQuestion title="Container runtime" answer={runtimeLabel(answer)} />,

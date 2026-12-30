@@ -30,9 +30,9 @@ That is the idea behind the name: each project lives in its own sealed container
 ## Requirements
 
 - git.
-- A container engine:
-  - On macOS: [Apple container](https://github.com/apple/container) (recommended), [Podman](https://podman.io) or Docker. Apple container needs a Mac with Apple silicon and macOS 26 or newer.
-  - On Linux and Windows: [Podman](https://podman.io) (recommended) or Docker.
+- A container engine. ampul uses [Podman](https://podman.io) by default on every system. To use another, see [choose a container runtime](#choose-a-container-runtime).
+  - On macOS: Podman, Docker or [Apple container](https://github.com/apple/container). Apple container needs a Mac with Apple silicon and macOS 26 or newer.
+  - On Linux and Windows: Podman or Docker.
 - To [build ampul from source](#from-source): [Node.js](https://nodejs.org) 26 or newer, with npm 11 or newer. The installed binary carries its own runtime.
 
 ampul runs on macOS, Linux and Windows. See [platform notes](#platform-notes) for how to set up the container engine on yours and where ampul keeps its files.
@@ -41,7 +41,7 @@ ampul runs on macOS, Linux and Windows. See [platform notes](#platform-notes) fo
 
 On macOS and Linux, install ampul with [Homebrew](#homebrew). On Windows, or to work on ampul itself, build it [from source](#from-source).
 
-The first time ampul runs, it asks which container runtime to use and what to call your user in the containers, and saves the answers in [`settings.json`](#settingsjson).
+The first time ampul runs, it asks which container runtime to use, with Podman chosen, and what to call your user in the containers, and saves the answers in [`settings.json`](#settingsjson).
 
 ### Homebrew
 
@@ -447,26 +447,39 @@ ampul writes every setting into the file, with its current value:
 ```json
 {
   "ampulVersion": "1.0.3",
-  "runtime": "auto",
+  "runtime": "podman",
   "containerUser": "dev",
   "ignoredPorts": []
 }
 ```
 
-| Setting         | Meaning                                                                                                                                  | Default |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `ampulVersion`  | The version of ampul that last wrote the file. ampul keeps it up to date.                                                                |         |
-| `runtime`       | `auto` uses Apple container on macOS when it is installed, then Podman, then Docker. `apple`, `podman` or `docker` always uses that one. | `auto`  |
-| `containerUser` | Your user in the containers: lowercase letters, digits, `-` and `_`. Run `ampul rebuild` for a project to use a new name.                | `dev`   |
-| `ignoredPorts`  | Ports that are never [forwarded](#ports) to your machine, such as `[9229]`. Applies to projects started after the change.                | `[]`    |
+| Setting         | Meaning                                                                                                                                                                                                 | Default  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `ampulVersion`  | The version of ampul that last wrote the file. ampul keeps it up to date.                                                                                                                               |          |
+| `runtime`       | `podman`, `docker` or `apple` always uses that one; see [choose a container runtime](#choose-a-container-runtime). `auto` uses Podman when it is installed, then Docker, then Apple container on macOS. | `podman` |
+| `containerUser` | Your user in the containers: lowercase letters, digits, `-` and `_`. Run `ampul rebuild` for a project to use a new name.                                                                               | `dev`    |
+| `ignoredPorts`  | Ports that are never [forwarded](#ports) to your machine, such as `[9229]`. Applies to projects started after the change.                                                                               | `[]`     |
 
 ampul checks the file every time it starts. A file that isn't JSON, a setting it doesn't know or a value of the wrong type stops it with a message saying what to fix. A setting you remove comes back with its default.
 
 After an update, ampul reads the file as it is and, when it still fits, records the new version in it. When a setting has changed in a way the file no longer fits, ampul says the file does not work with this version and lists what to fix. Delete the file to answer the first-run questions again.
 
-To choose a runtime for a single command, set the `AMPUL_RUNTIME` environment variable to `apple`, `podman` or `docker`. `apple` works on macOS only.
+On macOS, a `settings.json` from an earlier ampul with `"runtime": "auto"` keeps the runtime `auto` chose then: ampul writes `apple`, `podman` or `docker` into it, so your projects stay where they are. Up to ampul 5.0.0, `auto` chose Apple container on macOS when it was installed.
 
-On macOS, a `settings.json` written before ampul 3.0.0 with `"runtime": "auto"` keeps the runtime `auto` chose then: ampul writes `podman` or `docker` into it, so your projects stay where they are. To move to Apple container, set it to `apple` and run `ampul rebuild` for each project.
+### Choose a container runtime
+
+ampul uses Podman by default. To use Docker, or Apple container on a Mac:
+
+1. Install the runtime and start it:
+   - Docker: Docker Desktop, or on macOS Colima, OrbStack or Rancher Desktop. On Linux, [Docker Engine](https://docs.docker.com/engine/install/).
+   - Apple container (macOS 26 or newer on Apple silicon): `brew install container`, then `container system start`.
+2. In [`settings.json`](#settingsjson), change `"runtime": "podman"` to `"runtime": "docker"` or `"runtime": "apple"`. Or delete the file and answer the first-run questions again.
+3. Run `ampul doctor` to check that ampul reaches the runtime.
+4. Run `ampul rebuild <project>` for each project you already have. Each runtime keeps its own containers, images and volumes, so a project built with Podman isn't there under Docker or Apple container until you rebuild it. Your code and project settings stay as they are.
+
+To use a runtime for a single command, set the `AMPUL_RUNTIME` environment variable to `podman`, `docker` or `apple`, for example `AMPUL_RUNTIME=docker ampul ls`. `apple` works on macOS only.
+
+What changes with each runtime on your system is in the [platform notes](#platform-notes). LAN access needs Podman.
 
 ## Platform notes
 
@@ -474,13 +487,13 @@ Everything above works the same on every system. The differences are in how you 
 
 ### macOS
 
-- **Apple container** (recommended) runs each container in its own small virtual machine. Install it with `brew install container`, then start its service with `container system start`; ampul offers to start the service when it isn't running.
+- **Apple container** runs each container in its own small virtual machine. Install it with `brew install container`, then start its service with `container system start`; ampul offers to start the service when it isn't running.
 - **Memory with Apple container:** each project gets its own CPUs and memory: 4 CPUs and 4 GB, or 8 GB when it has the container engine. Change them in `ampul config`, from 2 to 16 of each in steps of 2: it warns when a choice leaves macOS fewer than 3 CPUs or 4 GB, and won't offer more than your Mac has. They apply when you rebuild. A virtual machine keeps the memory its apps freed until it stops, so stop projects you aren't using with `ampul stop`, and macOS gets their memory back.
 - **Builds with Apple container** run in a separate virtual machine, the builder. ampul starts it for each build with 2 CPUs fewer than your Mac has (at most 8) and half your Mac's memory less 2 GB (4 to 8 GB), and stops it afterwards to give the memory back. It is not started when the image needs no build. It keeps its build cache when it stops, so later builds are quick. A builder started at another size starts without its cache.
 - **Package caches with Apple container:** a volume can be used by only one running container at a time, so each project has its own `~/.cache`, kept across rebuilds and removed with `ampul rm`, instead of one shared by every project.
 - **Hostname with Apple container:** inside a project it is `ampul-<project>` rather than `<project>`, so your shell prompt shows the longer name. See the known issues below.
 - **SSH with Apple container:** the container uses your Mac's SSH agent, so keys you added there work inside, and a passphrase you enter in the container is kept by your Mac's agent.
-- **Podman** runs containers inside a Linux virtual machine, called the Podman machine. Install it with `brew install podman`; ampul offers to create and start the machine for you.
+- **Podman**, the default, runs containers inside a Linux virtual machine, called the Podman machine. Install it with `brew install podman`; ampul offers to create and start the machine for you.
 - **Memory with Podman:** builds need it, so give the Podman machine at least 4 GB, or 6 to 8 GB for larger projects. `ampul doctor` checks this and shows the command to change it.
 - **Docker:** use Docker Desktop, Colima, OrbStack or Rancher Desktop. ampul tells them apart by the Docker context you use.
 - **Stopping and starting the runtime** with `S` stops Apple container's service with `container system stop`, the Podman machine with `podman machine stop`, Docker Desktop with `docker desktop stop` (or by quitting the app on versions before 4.37), Colima with `colima stop`, OrbStack with `orb stop` and Rancher Desktop with `rdctl shutdown`, after stopping every container. Starting runs their start commands and waits until the runtime answers.

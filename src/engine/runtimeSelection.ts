@@ -36,10 +36,10 @@ function requestedRuntime(): { name: string; origin: string } | undefined {
   return { name: runtime, origin: displayPath(ampulPaths.settings) }
 }
 
-// The runtimes ampul tries, in order, when none is chosen: Apple's container comes first on
-// macOS, and is never used anywhere else.
+// The runtimes ampul tries, in order, when none is chosen: Podman first everywhere, then Docker.
+// Apple's container comes last on macOS, and is never used anywhere else.
 export function automaticRuntimeOrder(onMacOS: boolean): RuntimeName[] {
-  return onMacOS ? ['apple', 'podman', 'docker'] : ['podman', 'docker']
+  return onMacOS ? ['podman', 'docker', 'apple'] : ['podman', 'docker']
 }
 
 export type ExecutableFinder = (runtime: RuntimeName) => string | undefined
@@ -48,14 +48,6 @@ export function automaticRuntime(
   find: ExecutableFinder,
   onMacOS: boolean,
 ): RuntimeSelection | undefined {
-  const apple = onMacOS ? find('apple') : undefined
-  if (apple) {
-    return {
-      name: 'apple',
-      executable: apple,
-      reason: 'Apple container is installed; ampul prefers it on macOS.',
-    }
-  }
   const podman = find('podman')
   const docker = find('docker')
   if (podman) {
@@ -66,6 +58,14 @@ export function automaticRuntime(
   }
   if (docker) {
     return { name: 'docker', executable: docker, reason: 'Docker is installed; Podman is not.' }
+  }
+  const apple = onMacOS ? find('apple') : undefined
+  if (apple) {
+    return {
+      name: 'apple',
+      executable: apple,
+      reason: 'Apple container is installed; Podman and Docker are not.',
+    }
   }
   return undefined
 }
@@ -79,7 +79,7 @@ export function selectRuntime(): RuntimeSelection {
 }
 
 function selectRequestedRuntime(name: string, origin: string): RuntimeSelection {
-  const supported = isMacOS ? 'apple, podman or docker' : 'podman or docker'
+  const supported = isMacOS ? 'podman, docker or apple' : 'podman or docker'
   if (!isRuntimeName(name)) {
     throw new Problem(`'${name}' is not a container runtime ampul supports`, {
       explanation: `${origin} asks for '${name}'. ampul works with ${supported}.`,
@@ -97,10 +97,15 @@ function selectRequestedRuntime(name: string, origin: string): RuntimeSelection 
   if (!executable) {
     throw new Problem(`${runtimeDisplayNames[name]} is not installed`, {
       explanation: `${origin} asks for ${name}, but there is no ${command} command on your PATH.`,
-      fixes: [...installFixes(name), { description: `Or change ${origin}` }],
+      fixes: [...installFixes(name), { description: otherRuntimeFix(name, origin) }],
     })
   }
   return { name, executable, reason: `Chosen in ${origin}.` }
+}
+
+function otherRuntimeFix(name: RuntimeName, origin: string): string {
+  const others = runtimeNames.filter((other) => other !== name && runtimeRunsHere(other, isMacOS))
+  return `Or use ${others.join(' or ')} instead: set it in ${origin}`
 }
 
 function installFixes(runtime: RuntimeName): ProblemFix[] {
@@ -135,11 +140,10 @@ function installFixes(runtime: RuntimeName): ProblemFix[] {
 
 function noRuntimeInstalled(): Problem {
   const [first = 'podman', ...others] = automaticRuntimeOrder(isMacOS)
-  const names = automaticRuntimeOrder(isMacOS).map((name) => runtimeDisplayNames[name])
   return new Problem('No container runtime is installed', {
     explanation: isMacOS
-      ? `ampul runs every project in a container, so it needs ${names[0]} (preferred), ${names[1]} or ${names[2]} on this machine.`
-      : 'ampul runs every project in a container, so it needs Podman (preferred) or Docker on this machine.',
+      ? 'ampul runs every project in a container, so it needs Podman (the default), Docker or Apple container on this machine.'
+      : 'ampul runs every project in a container, so it needs Podman (the default) or Docker on this machine.',
     fixes: [
       ...installFixes(first),
       ...others.flatMap((name) => installFixes(name).map(asAlternative)),

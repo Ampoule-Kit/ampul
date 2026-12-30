@@ -12,11 +12,11 @@ function installed(...names: RuntimeName[]): ExecutableFinder {
 }
 
 describe('automatic runtime', () => {
-  it('prefers Apple container, then Podman, then Docker on macOS', () => {
-    assert.deepEqual(automaticRuntimeOrder(true), ['apple', 'podman', 'docker'])
-    assert.equal(automaticRuntime(installed('apple', 'podman', 'docker'), true)?.name, 'apple')
-    assert.equal(automaticRuntime(installed('podman', 'docker'), true)?.name, 'podman')
-    assert.equal(automaticRuntime(installed('docker'), true)?.name, 'docker')
+  it('prefers Podman, then Docker, then Apple container on macOS', () => {
+    assert.deepEqual(automaticRuntimeOrder(true), ['podman', 'docker', 'apple'])
+    assert.equal(automaticRuntime(installed('apple', 'podman', 'docker'), true)?.name, 'podman')
+    assert.equal(automaticRuntime(installed('apple', 'docker'), true)?.name, 'docker')
+    assert.equal(automaticRuntime(installed('apple'), true)?.name, 'apple')
     assert.equal(automaticRuntime(installed(), true), undefined)
   })
 

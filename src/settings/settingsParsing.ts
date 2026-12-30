@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import type { RuntimeName } from '../engine/runtimeNames.ts'
 import { errorMessage } from '../problems/errorMessage.ts'
 import { Problem, type ProblemFix } from '../problems/Problem.ts'
 import { ampulPaths, displayPath } from '../system/platform.ts'
@@ -12,22 +13,38 @@ export interface ParsedSettingsFile {
   storedVersion: string | undefined
 }
 
-const firstVersionWithAppleContainer = 3
+const firstVersionWithAppleContainer = [3, 0, 0]
+const firstVersionWithPodmanFirst = [5, 0, 1]
 
-// Before 3.0.0, "auto" meant Podman, then Docker. On macOS it now means Apple's container
-// first, which would hide the projects of anyone already using Podman or Docker. A file from an
-// earlier version keeps what "auto" chose for it.
+function versionParts(version: string): number[] {
+  return version.split('.').map((part) => Math.trunc(Number(part)) || 0)
+}
+
+function isBefore(version: string, first: number[]): boolean {
+  const parts = versionParts(version)
+  for (const [index, part] of first.entries()) {
+    const own = parts[index] ?? 0
+    if (own !== part) return own < part
+  }
+  return false
+}
+
+// What "auto" meant has changed twice. Before 3.0.0 it meant Podman, then Docker. From 3.0.0 to
+// 5.0.0, on macOS, it meant Apple's container first. It now means Podman, then Docker, then
+// Apple's container. A file from an earlier version keeps what "auto" chose for it, so the
+// projects of anyone already using a runtime stay where they are.
 export function legacyAutomaticRuntime(
   storedVersion: string | undefined,
   settings: AmpulSettings,
   onMacOS: boolean,
-  isInstalled: (runtime: 'podman' | 'docker') => boolean,
+  isInstalled: (runtime: RuntimeName) => boolean,
 ): AmpulSettings['runtime'] {
   if (!onMacOS || settings.runtime !== 'auto' || storedVersion === undefined) {
     return settings.runtime
   }
-  const major = Math.trunc(Number(storedVersion.split('.')[0] ?? ''))
-  if (!(major < firstVersionWithAppleContainer)) return settings.runtime
+  if (!isBefore(storedVersion, firstVersionWithPodmanFirst)) return settings.runtime
+  const appleFirst = !isBefore(storedVersion, firstVersionWithAppleContainer)
+  if (appleFirst && isInstalled('apple')) return 'apple'
   if (isInstalled('podman')) return 'podman'
   if (isInstalled('docker')) return 'docker'
   return settings.runtime
