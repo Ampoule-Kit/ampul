@@ -1,7 +1,7 @@
 {
   "label": "pnpm",
   "description": "The pnpm package manager for Node.js projects, which is selected with it. Global packages go in ~/.local/share/pnpm.",
-  "version": "12.30.1",
+  "version": "12.31.0",
   "selectedByDefault": false,
   "requires": [
     "node"
@@ -14,8 +14,8 @@
         "amd64": "x64"
       },
       "sha256": {
-        "arm64": "678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322",
-        "amd64": "49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2"
+        "arm64": "5bc2b54b4840527a9490445953c73c15613042f90a17a046aa80d01ea7677327",
+        "amd64": "d944b01e5fd762fef32b70e8ffcfbf52ff59d3c4d68f3c0b0122a4d24ca07c6a"
       },
       "installTo": "/opt/pnpm",
       "commands": [

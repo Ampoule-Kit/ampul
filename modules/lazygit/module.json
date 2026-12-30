@@ -1,7 +1,7 @@
 {
   "label": "lazygit",
   "description": "A terminal UI for git.",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "selectedByDefault": true,
   "downloads": [
     {
@@ -11,8 +11,8 @@
         "amd64": "x86_64"
       },
       "sha256": {
-        "arm64": "13b33efd07da18bb72728c794aafbcd5a5f6dd21ad427a235e4edf161660ccce",
-        "amd64": "a6d8b2b1e193f5a51cd69d7f33009d38842e57740a38099deb0a2865cd7c58a4"
+        "arm64": "ab0770a6fc15f30642f0840b7fa36c50f718b153c4c1d5f81516249b8b3f6f93",
+        "amd64": "d4455e225c3bf0647175fec5469ba0bd0e356f165d6606c0ea7691d7d1f08108"
       },
       "installTo": "/opt/lazygit",
       "commands": [
