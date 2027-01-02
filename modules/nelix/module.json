@@ -1,7 +1,7 @@
 {
   "label": "Nelix",
   "description": "The Nelix modal editor, the nlx command, based on Helix, with a settings menu, a file tree and git review built in.",
-  "version": "27.01",
+  "version": "27.01.1",
   "selectedByDefault": true,
   "downloads": [
     {
@@ -11,8 +11,8 @@
         "amd64": "x86_64"
       },
       "sha256": {
-        "arm64": "71b39d7359ebf2115141109e5729201f4db6a895870a7f62356fcd7b90c85f4c",
-        "amd64": "820ef82be2007d4105c8f49e84e267aa505df884f3fecf065a2c2f27ddf246e5"
+        "arm64": "fce55283200dbf56f8eab4370ea26b8f5c3b17f24185a1da7587cc5092012a1f",
+        "amd64": "43330714943f6f935ac15ea6443b11da9b7ce5bc3e9a7fe6ab9844758f3298d0"
       },
       "installTo": "/opt/nelix",
       "commands": [

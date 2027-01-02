@@ -9,13 +9,7 @@ export type ListensOn = 'all' | 'loopback' | 'nothing'
 // machine, only the container itself, or nobody because the port is taken on this machine.
 // opening and closing are the moments between a change and the forwarder applying it.
 export type PortReach =
-  | 'network'
-  | 'opening'
-  | 'closing'
-  | 'machine'
-  | 'container'
-  | 'busy'
-  | 'idle'
+  'network' | 'opening' | 'closing' | 'machine' | 'container' | 'busy' | 'idle'
 
 export interface PortRow {
   protocol: PortProtocol

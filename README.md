@@ -164,7 +164,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 
 | Tool                | Default | Versions                                                    | Notes                                                                                                                |
 | ------------------- | :-----: | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Nelix**           |   ✅    | 27.01                                                       | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
+| **Nelix**           |   ✅    | 27.01.1                                                     | Modal editor based on Helix, `nlx`, with a settings menu, file tree and git review.                                  |
 | **Helix**           |   ➖    | 25.07.1                                                     | Modal editor, `hx`, with language server support built in.                                                           |
 | **Neovim**          |   ➖    | **0.13** · 0.13.0<br>**0.12** · 0.12.7<br>**0.11** · 0.11.7 | Installs the plugins pinned in your Neovim config. Brings Node.js, tree-sitter CLI, ripgrep, fd and build-essential. |
 | **tree-sitter CLI** |   ➖    | 0.27.3                                                      | Builds Neovim's syntax parsers. Brings build-essential.                                                              |
@@ -190,7 +190,7 @@ Every container runs Ubuntu 26.04 with git, curl, ssh, sudo, jq and bash complet
 | **Claude Code**     |   ✅    | 2.1.358  | Coding agent for the terminal. Start it with `claude`.         |
 | **Codex CLI**       |   ➖    | 0.180.0  | OpenAI's coding agent. Start it with `codex`.                  |
 | **Gemini CLI**      |   ➖    | 0.74.1   | Google's coding agent. Start it with `gemini`. Brings Node.js. |
-| **Antigravity CLI** |   ➖    | 1.6.6    | Google's Antigravity coding agent. Start it with `agy`.        |
+| **Antigravity CLI** |   ➖    | 1.6.7    | Google's Antigravity coding agent. Start it with `agy`.        |
 
 #### Languages
 

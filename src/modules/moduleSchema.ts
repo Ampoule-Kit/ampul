@@ -45,7 +45,7 @@ const moduleDownloadSchema = z
     latestVersion: latestVersionSchema.optional(),
   })
   .refine((download) => download.sha256 ?? download.sha512, {
-    message: 'every download needs a sha256 or sha512 checksum for both architectures',
+    error: 'every download needs a sha256 or sha512 checksum for both architectures',
   })
 
 const moduleVolumeSchema = z.strictObject({

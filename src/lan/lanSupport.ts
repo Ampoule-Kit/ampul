@@ -13,8 +13,7 @@ import { joinInProse } from '../text/prose.ts'
 type LanMode = 'gvproxy' | 'shared-network'
 
 export type LanSupport =
-  | { available: true; mode: LanMode }
-  | { available: false; reason: string; fixes: ProblemFix[] }
+  { available: true; mode: LanMode } | { available: false; reason: string; fixes: ProblemFix[] }
 
 const rootfulMachineCommand =
   'podman machine stop && podman machine set --rootful && podman machine start'
